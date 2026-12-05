@@ -79,7 +79,7 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
         $releaseIntentContent = Get-Content -LiteralPath (Join-Path -Path $workflowRoot -ChildPath 'release_intent.yml') -Raw
         $continuousReleaseContent = Get-Content -LiteralPath (Join-Path -Path $workflowRoot -ChildPath 'continuous_release.yml') -Raw
 
-        $releaseIntentContent | Should -Match 'pull_request_target:'
+        $releaseIntentContent | Should -Match 'pull_request:'
         $releaseIntentContent | Should -Match 'pull-requests:\s+read'
         $releaseIntentContent | Should -Match 'issues:\s+write'
         $releaseIntentContent | Should -Match 'validate-release-intent@[0-9a-f]{40}'
