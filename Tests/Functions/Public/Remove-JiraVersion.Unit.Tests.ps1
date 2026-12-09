@@ -145,7 +145,9 @@ InModuleScope JiraPS {
                 }
 
                 It 'removes a Version using Version as input over the pipeline' {
-                    { Get-JiraVersion -Id $versionID1, $versionID2 | Remove-JiraVersion -Force -ErrorAction Stop } | Should -Not -Throw
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $versions = Get-JiraVersion -Id $versionID1, $versionID2
+                    { $versions | Remove-JiraVersion -Force -ErrorAction Stop } | Should -Not -Throw
                     Should -Invoke 'Get-JiraVersion' -Times 3 -ModuleName JiraPS -Exactly
                     Should -Invoke 'Get-JiraProject' -Times 4 -ModuleName JiraPS -Exactly
                     Should -Invoke 'Invoke-JiraMethod' -Times 1 -ModuleName JiraPS -Exactly -ParameterFilter { $Method -eq 'Delete' -and $URI -like "$jiraServer/rest/api/2/version/$versionID1" }

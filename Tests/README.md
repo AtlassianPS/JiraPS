@@ -402,6 +402,19 @@ Mock Invoke-JiraMethod -ModuleName JiraPS {
 }
 ```
 
+### Piping mocked output
+
+Store a mock's output in a variable before piping it into a command that calls the same mocked command again:
+
+```powershell
+$issue = Get-JiraIssue -Key $issueKey
+$issue | Add-JiraIssueComment -Comment 'Piped'
+```
+
+Since Pester 6.3.0, a call to a mocked command made inside that mock's own body runs the real command.
+While a mock still streams output into a pipeline, Pester counts the commands downstream as part of its body.
+So in `Get-JiraIssue -Key $issueKey | Add-JiraIssueComment`, the call to `Get-JiraIssue` that `Add-JiraIssueComment` makes reaches the real cmdlet, and the test fails with `Unidentified call to Invoke-JiraMethod`.
+
 ## Debugging Mocks
 
 ### Using Write-MockDebugInfo Helper

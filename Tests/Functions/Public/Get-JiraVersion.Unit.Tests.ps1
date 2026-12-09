@@ -256,7 +256,9 @@ InModuleScope JiraPS {
             }
 
             It "gets all Versions using Project as pipe input" {
-                $results = Get-JiraProject -Project $projectKey | Get-JiraVersion
+                # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                $project = Get-JiraProject -Project $projectKey
+                $results = $project | Get-JiraVersion
 
                 $results | Should -Not -BeNullOrEmpty
 

@@ -101,7 +101,9 @@ InModuleScope JiraPS {
         Describe "Input Validation" {
             Context "Type Validation - Positive Cases" {
                 It "Accepts pipeline input from Get-JiraIssue" {
-                    $WatcherResult = Get-JiraIssue -Key $issueKey | Add-JiraIssueWatcher -Watcher 'fred'
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $issue = Get-JiraIssue -Key $issueKey
+                    $WatcherResult = $issue | Add-JiraIssueWatcher -Watcher 'fred'
                     $WatcherResult | Should -BeNullOrEmpty
 
                     # Get-JiraIssue should be called once here, and once inside Add-JiraIssueWatcher (to identify the InputObject parameter)

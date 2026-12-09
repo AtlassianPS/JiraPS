@@ -110,7 +110,9 @@ InModuleScope JiraPS {
                 }
 
                 It "Handles pipeline input from Get-JiraIssue" {
-                    $comments = Get-JiraIssue -Key $issueKey | Get-JiraIssueComment
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $issue = Get-JiraIssue -Key $issueKey
+                    $comments = $issue | Get-JiraIssueComment
 
                     $comments | Should -Not -BeNullOrEmpty
                     $comments.ID | Should -Be 90730
