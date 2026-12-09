@@ -249,8 +249,6 @@ Its console summary always includes the skipped-test count; when any tests skip,
 Integration tests follow the same Pester 6 patterns as unit tests:
 
 ```powershell
-#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
-
 BeforeDiscovery {
     . "$PSScriptRoot/../Helpers/TestTools.ps1"
     . "$PSScriptRoot/../Helpers/IntegrationTestTools.ps1"

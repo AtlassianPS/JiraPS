@@ -13,7 +13,8 @@ This guide explains how to write, run, and debug tests for JiraPS.
 
 ## Test Structure
 
-JiraPS uses [Pester 6.2.0 through 6.x](https://pester.dev/) for unit testing. All test files follow one of two standardized templates based on the function type being tested.
+JiraPS runs its tests with the [Pester](https://pester.dev/) version pinned in `Tools/build.requirements.psd1`.
+All test files follow one of two standardized templates based on the function type being tested.
 
 ### Directory Organization
 
@@ -31,6 +32,7 @@ Tests are organized to mirror the module structure:
 
 ### Key Structure Elements
 
+- **`#requires`**: Declares the Pester versions the file runs with; copy it from the template file.
 - **BeforeDiscovery**: Loads the module before test discovery. Variables need `$script:` prefix.
 - **InModuleScope**: Required wrapper to access module internals. Must be top-level.
 - **Describe Blocks**: Organize tests by category (Signature, Behavior, Input Validation).
@@ -54,8 +56,6 @@ JiraPS uses two primary test templates based on function type:
 **Structure**:
 
 ```powershell
-#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
-
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
 
@@ -156,8 +156,6 @@ Windows PowerShell 5.1 rejects a converter's no-output `AutomationNull` value wh
 **Structure**:
 
 ```powershell
-#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
-
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
 
@@ -532,7 +530,7 @@ See [`Tests/Functions/Add-JiraFilterPermission.Unit.Tests.ps1`](Functions/Add-Ji
 
 ### Tests Not Running
 
-- Ensure Pester 6.2.0 through 6.x is installed: `Install-Module Pester -MinimumVersion 6.2.0 -MaximumVersion 6.999 -Force`
+- Run `./Tools/setup.ps1` to install the Pester version pinned in `Tools/build.requirements.psd1`
 - Check for syntax errors in test file
 - Verify module imports correctly in BeforeDiscovery
 

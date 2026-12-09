@@ -110,7 +110,7 @@ See [`about_JiraPS_MigrationV3`](https://atlassianps.org/docs/JiraPS/about/migra
 
 ### Internal
 
-- Build and test tooling uses AtlassianPS.Standards 0.5.0, Pester 6.2, and PlatyPS 1.0.
+- Build and test tooling uses AtlassianPS.Standards 0.5.0, PlatyPS 1.0, and the Pester version pinned in `Tools/build.requirements.psd1`.
   Shared-standards scripts and workflow actions use the version declared in `Tools/build.requirements.psd1`; dependency updates honor `-WhatIf` before bootstrap side effects.
 - Alpha and beta releases use the shared release route with optional source branch selection, exact candidate validation, and explicit major authorization.
 - Shared standards tooling handles help generation, package validation, environment loading, test-module resolution, and release-note extraction.
