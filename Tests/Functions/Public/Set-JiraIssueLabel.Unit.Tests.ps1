@@ -139,7 +139,9 @@ InModuleScope JiraPS {
                 }
 
                 It "Accepts the output of Get-JiraIssue by pipeline for the -Issue parameter" {
-                    { Get-JiraIssue -Key TEST-001 | Set-JiraIssueLabel -Set 'testLabel1' } | Should -Not -Throw
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $issue = Get-JiraIssue -Key TEST-001
+                    { $issue | Set-JiraIssueLabel -Set 'testLabel1' } | Should -Not -Throw
                     Should -Invoke Get-JiraIssue -ModuleName JiraPS -Exactly -Times 2
                     Should -Invoke Invoke-JiraMethod -ModuleName JiraPS -Exactly -Times 1
                 }

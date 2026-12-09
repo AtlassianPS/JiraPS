@@ -438,7 +438,9 @@ InModuleScope JiraPS {
         Describe "Input Validation" {
             Context "Pipeline Support" {
                 It "handles pipeline input from Get-JiraIssue" {
-                    { Get-JiraIssue -Key $issueKey | Invoke-JiraIssueTransition -Transition 11 } | Should -Not -Throw
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $issue = Get-JiraIssue -Key $issueKey
+                    { $issue | Invoke-JiraIssueTransition -Transition 11 } | Should -Not -Throw
 
                     Should -Invoke Get-JiraIssue -ModuleName JiraPS -Exactly -Times 2
                     Should -Invoke Invoke-JiraMethod -ModuleName JiraPS -Exactly -Times 1

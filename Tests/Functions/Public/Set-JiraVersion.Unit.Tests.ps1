@@ -129,7 +129,9 @@ InModuleScope JiraPS {
                 }
 
                 It "sets an Issue's Version Name using the pipeline" {
-                    $results = Get-JiraVersion -Project $projectKey | Set-JiraVersion -Name "NewName" -ErrorAction Stop
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $versions = Get-JiraVersion -Project $projectKey
+                    $results = $versions | Set-JiraVersion -Name "NewName" -ErrorAction Stop
                     $results | Should -Not -BeNullOrEmpty
                     $results.PSObject.TypeNames[0] | Should -Be 'AtlassianPS.JiraPS.Version'
                     Should -Invoke 'Get-JiraVersion' -Times 2 -ModuleName JiraPS -Exactly

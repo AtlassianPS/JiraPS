@@ -109,7 +109,9 @@ InModuleScope JiraPS {
             }
 
             It "Handles pipeline input from Get-JiraIssue" {
-                $watchers = Get-JiraIssue -Key $issueKey | Get-JiraIssueWatcher
+                # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                $issue = Get-JiraIssue -Key $issueKey
+                $watchers = $issue | Get-JiraIssueWatcher
                 $watchers | Should -Not -BeNullOrEmpty
                 $watchers.name | Should -Be "fred"
                 Should -Invoke Invoke-JiraMethod -ModuleName JiraPS -Exactly 1

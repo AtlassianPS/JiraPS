@@ -116,7 +116,9 @@ InModuleScope JiraPS {
                 }
 
                 It "Accepts pipeline input from Get-JiraIssue" {
-                    { Get-JiraIssue $testIssueKey | Remove-JiraRemoteLink -LinkId 10000 -Force } | Should -Not -Throw
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $issue = Get-JiraIssue $testIssueKey
+                    { $issue | Remove-JiraRemoteLink -LinkId 10000 -Force } | Should -Not -Throw
                     Should -Invoke -CommandName Invoke-JiraMethod -Exactly -Times 1
                 }
 
