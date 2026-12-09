@@ -160,7 +160,7 @@ try {
         Read-DotEnvFile -Path (Join-Path $projectRoot '.env') -ExcludeName (Get-DotEnvExcludedName)
     }
 
-    Import-Module Pester -RequiredVersion $pesterVersion -Force
+    Import-Module Pester -RequiredVersion $pesterVersion -Force -ErrorAction Stop
     Set-Location $projectRoot
 
     $config = New-PesterConfiguration
