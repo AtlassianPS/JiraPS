@@ -71,7 +71,7 @@ If `TestIntegrationServer` fails before teardown, it captures `jira-container.lo
 
 | Workflow / Job                                       | Trigger                                  | Notes                                                                                                                                                                              |
 | ---------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml` → `smoke_tests` (Cloud)                     | every PR + every push to `master`        | Skipped on fork / Dependabot PRs (no secrets); gates continuous delivery via the `CI Result` aggregator                                                                           |
+| `ci.yml` → `smoke_tests` (Cloud)                     | every PR + every push to `master`        | Skipped on fork PRs (no secrets); gates continuous delivery via the `CI Result` aggregator                                                                                        |
 | `integration_tests.yml` → `cloud_integration_tests`  | `0 5 * * 0` + manual `workflow_dispatch` | Full Cloud suite — weekly + manual only; PR-level coverage is the smoke job above                                                                                                  |
 | `integration_tests.yml` → `server_integration_tests` | `0 5 * * 0` + manual `workflow_dispatch` | Never on PRs — ~25 min cold boot is too expensive to gate every PR on; PR-level Server coverage comes from the Server-tagged unit tests in `ci.yml`. Jira boot dominates wall time |
 
@@ -407,7 +407,7 @@ Cloud smoke runs as part of the standard `.github/workflows/ci.yml` pipeline; th
 | Trigger                          | Smoke (`ci.yml`)       | Cloud full (`integration_tests.yml`)  | Server full (`integration_tests.yml`) |
 | -------------------------------- | ---------------------- | ------------------------------------- | ------------------------------------- |
 | Pull Request (first-party)       | ✅                      | ❌ — use `workflow_dispatch` to opt in | ❌ — use `workflow_dispatch` to opt in |
-| Pull Request (fork / Dependabot) | ⚪ skipped (no secrets) | ❌                                     | ❌                                     |
+| Pull Request (fork)              | ⚪ skipped (no secrets) | ❌                                     | ❌                                     |
 | Push to `master`                 | ✅                      | ❌                                     | ❌                                     |
 | Weekly (Sunday at 5 AM UTC)      | —                      | ✅                                     | ✅                                     |
 | Manual (`workflow_dispatch`)     | re-run via Actions UI  | ✅ — pass `track=cloud` (or `both`)    | ✅ — pass `track=server` (or `both`)   |

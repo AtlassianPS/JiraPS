@@ -29,7 +29,6 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
             Where-Object { $_.ModuleName -eq 'AtlassianPS.Standards' } |
             Select-Object -First 1
         $standardsVersion = [string] $standardsRequirement.RequiredVersion
-        $expectedStandardsSha = '7efc986344a4e8c4ffb108d5e3b69f45ef3857c4'
 
         $workflowPaths = Get-ChildItem -Path (Join-Path -Path $projectRoot -ChildPath '.github/workflows') -File -Filter '*.yml' |
             Select-Object -ExpandProperty FullName
@@ -38,7 +37,7 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
             $workflowContent = Get-Content -LiteralPath $workflowPath -Raw
             [regex]::Matches(
                 $workflowContent,
-                "AtlassianPS/AtlassianPS\.Standards/\.github/(?:actions|workflows)/[^@\s]+@(?<ref>[^\s]+)(?:\s+#\s*v(?<version>[0-9]+\.[0-9]+\.[0-9]+))?"
+                "AtlassianPS/AtlassianPS\.Standards/\.github/(?:actions|workflows)/[^@\s]+@(?<ref>[^\s]+)(?:[^\S\r\n]+#[^\S\r\n]*v(?<version>[0-9]+\.[0-9]+\.[0-9]+))?"
             ) | ForEach-Object {
                 [PSCustomObject]@{
                     WorkflowPath = $workflowPath
@@ -48,9 +47,15 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
             }
         }
 
+        # Renovate moves the workflow pins and the build pin in one pull request,
+        # but the GitHub tag and the Gallery release can clear the release-age wait on different days,
+        # so a pull request can arrive with only one of them moved.
         @($workflowActionMatches).Count | Should -BeGreaterThan 0
         ($workflowActionMatches | Select-Object -ExpandProperty Version -Unique) | Should -Be @($standardsVersion)
-        ($workflowActionMatches | Select-Object -ExpandProperty Ref -Unique) | Should -Be @($expectedStandardsSha)
+        foreach ($workflowActionMatch in $workflowActionMatches) {
+            $workflowActionMatch.Ref | Should -Match '^[0-9a-f]{40}$' -Because $workflowActionMatch.WorkflowPath
+        }
+        @($workflowActionMatches | Select-Object -ExpandProperty Ref -Unique) | Should -HaveCount 1
     }
 
     It 'uses safe shared release workflows' {
