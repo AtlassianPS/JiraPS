@@ -37,7 +37,7 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
             $workflowContent = Get-Content -LiteralPath $workflowPath -Raw
             [regex]::Matches(
                 $workflowContent,
-                "AtlassianPS/AtlassianPS\.Standards/\.github/(?:actions|workflows)/[^@\s]+@(?<ref>[^\s]+)(?:[^\S\r\n]+#[^\S\r\n]*v(?<version>[0-9]+\.[0-9]+\.[0-9]+))?"
+                "AtlassianPS/AtlassianPS\.Standards/\.github/(?:actions|workflows)/[^@\s]+@(?<ref>[^\s]+)(?:[^\S\r\n]+#[^\S\r\n]*v(?<version>\S+))?"
             ) | ForEach-Object {
                 [PSCustomObject]@{
                     WorkflowPath = $workflowPath
@@ -51,9 +51,9 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
         # but the GitHub tag and the Gallery release can clear the release-age wait on different days,
         # so a pull request can arrive with only one of them moved.
         @($workflowActionMatches).Count | Should -BeGreaterThan 0
-        ($workflowActionMatches | Select-Object -ExpandProperty Version -Unique) | Should -Be @($standardsVersion)
         foreach ($workflowActionMatch in $workflowActionMatches) {
             $workflowActionMatch.Ref | Should -Match '^[0-9a-f]{40}$' -Because $workflowActionMatch.WorkflowPath
+            $workflowActionMatch.Version | Should -Be $standardsVersion -Because $workflowActionMatch.WorkflowPath
         }
         @($workflowActionMatches | Select-Object -ExpandProperty Ref -Unique) | Should -HaveCount 1
     }
