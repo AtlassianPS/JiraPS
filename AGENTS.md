@@ -111,7 +111,7 @@ Server tests use Dockerized Jira Data Center and can be slow.
 
 - Branch protection should require `CI / CI Result` and `Release Intent`.
 - `ci.yml` skips expensive jobs for docs/instruction-only changes while still emitting `CI Result`.
-- Smoke tests gate first-party PRs and pushes but skip when secrets are unavailable for forks or Dependabot.
+- Smoke tests gate first-party PRs and pushes but skip for forks, which get no secrets.
 - Releases promote CI-tested `master` artifacts through the shared continuous-delivery workflow; release details and the temporary v3 rollout guard live in `.github/ai-context/releasing.md`.
 
 ## Backlog Handling
