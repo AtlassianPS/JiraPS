@@ -94,11 +94,11 @@ InModuleScope JiraPS {
                         Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
                     }
-                    # Other suites create and delete issues in this project in parallel,
-                    # always with keys above the fixture. Jira DC 11 fails the whole search
-                    # with HTTP 500 (getProjectObject on a null issue) when a match is
-                    # deleted mid-query, so project-scoped queries in this file never match
-                    # keys above JIRA_TEST_ISSUE.
+                    # Other suites create and delete issues in this project in parallel.
+                    # Project-wide searches intermittently failed on Jira DC 11 with HTTP 500
+                    # (getProjectObject on a null issue), most likely on a match deleted
+                    # mid-query. Project-scoped queries in this file therefore never match
+                    # keys above JIRA_TEST_ISSUE, which excludes every issue created after it.
                     $jql = "project = $($fixtures.TestProject) AND (key = $($fixtures.TestIssue) OR key < $($fixtures.TestIssue))"
 
                     $results = Get-JiraIssue -Query $jql -ErrorAction Stop
@@ -160,7 +160,7 @@ InModuleScope JiraPS {
                     @($secondPage).Count | Should -Be 0
                 }
 
-                It "supports -PageSize for automatic paging" {
+                It "returns the first result with -PageSize 1" {
                     if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
                         Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
