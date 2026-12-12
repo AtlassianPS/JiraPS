@@ -30,32 +30,30 @@ InModuleScope JiraPS {
         Describe "Get-JiraIssue -Query" {
             Context "Basic JQL Queries" {
                 It "searches for issues using JQL" {
-                    if ([string]::IsNullOrEmpty($fixtures.TestProject)) {
-                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT not configured"
+                    if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
+                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
                     }
-                    # Anchor the project query to the fixture issue when present.
+                    # Anchor the project query to the fixture issue.
                     # Fresh Jira DC boots can briefly return an empty project-only
                     # search while indexing catches up, even though JIRA_TEST_ISSUE
                     # is already resolvable and belongs to the same project.
-                    $jql = if ([string]::IsNullOrEmpty($fixtures.TestIssue)) { "project = $($fixtures.TestProject)" }
-                    else { "project = $($fixtures.TestProject) AND key = $($fixtures.TestIssue)" }
+                    $jql = "project = $($fixtures.TestProject) AND key = $($fixtures.TestIssue)"
 
-                    $results = Get-JiraIssue -Query $jql
+                    $results = Get-JiraIssue -Query $jql -ErrorAction Stop
 
                     $results | Should -Not -BeNullOrEmpty
-                    if ($fixtures.TestIssue) { @($results).Key | Should -Contain $fixtures.TestIssue }
+                    @($results).Key | Should -Contain $fixtures.TestIssue
                 }
 
                 It "returns issue objects" {
-                    if ([string]::IsNullOrEmpty($fixtures.TestProject)) {
-                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT not configured"
+                    if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
+                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
                     }
-                    $jql = if ([string]::IsNullOrEmpty($fixtures.TestIssue)) { "project = $($fixtures.TestProject)" }
-                    else { "project = $($fixtures.TestProject) AND key = $($fixtures.TestIssue)" }
+                    $jql = "project = $($fixtures.TestProject) AND key = $($fixtures.TestIssue)"
 
-                    $results = Get-JiraIssue -Query $jql
+                    $results = Get-JiraIssue -Query $jql -ErrorAction Stop
 
                     $results | Should -Not -BeNullOrEmpty
                     @($results)[0].PSObject.TypeNames[0] | Should -Be 'AtlassianPS.JiraPS.Issue'
@@ -96,12 +94,12 @@ InModuleScope JiraPS {
                         Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
                     }
-                    # Keep this OR query anchored to project-scoped predicates that only
-                    # reference real indexed issues. Jira 11 can intermittently throw a
-                    # backend null-deref when one OR branch targets a non-existent key,
-                    # which flakes the Server workflow without exercising JiraPS logic.
-                    # This still validates OR parsing while avoiding brittle server behavior.
-                    $jql = "project = $($fixtures.TestProject) AND (key = $($fixtures.TestIssue) OR key != $($fixtures.TestIssue))"
+                    # Other suites create and delete issues in this project in parallel,
+                    # always with keys above the fixture. Jira DC 11 fails the whole search
+                    # with HTTP 500 (getProjectObject on a null issue) when a match is
+                    # deleted mid-query, so project-scoped queries in this file never match
+                    # keys above JIRA_TEST_ISSUE.
+                    $jql = "project = $($fixtures.TestProject) AND (key = $($fixtures.TestIssue) OR key < $($fixtures.TestIssue))"
 
                     $results = Get-JiraIssue -Query $jql -ErrorAction Stop
 
@@ -127,20 +125,21 @@ InModuleScope JiraPS {
 
             Context "Pagination" {
                 It "supports -First parameter" {
-                    if ([string]::IsNullOrEmpty($fixtures.TestProject)) {
-                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT not configured"
+                    if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
+                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
                     }
-                    $jql = "project = $($fixtures.TestProject)"
+                    $jql = "project = $($fixtures.TestProject) AND key <= $($fixtures.TestIssue) ORDER BY key DESC"
 
-                    $results = Get-JiraIssue -Query $jql -First 1
+                    $results = Get-JiraIssue -Query $jql -First 1 -ErrorAction Stop
 
-                    @($results).Count | Should -BeLessOrEqual 1
+                    @($results).Count | Should -Be 1
+                    @($results)[0].Key | Should -Be $fixtures.TestIssue
                 }
 
                 It "supports -Skip parameter" {
-                    if ([string]::IsNullOrEmpty($fixtures.TestProject)) {
-                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT not configured"
+                    if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
+                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
                     }
 
@@ -151,27 +150,26 @@ InModuleScope JiraPS {
                         return
                     }
 
-                    $jql = "project = $($fixtures.TestProject) ORDER BY key ASC"
+                    $jql = "project = $($fixtures.TestProject) AND key = $($fixtures.TestIssue)"
 
-                    $firstPage = Get-JiraIssue -Query $jql -First 1 -Skip 0
-                    $secondPage = Get-JiraIssue -Query $jql -First 1 -Skip 1
+                    $firstPage = Get-JiraIssue -Query $jql -First 1 -Skip 0 -ErrorAction Stop
+                    $secondPage = Get-JiraIssue -Query $jql -First 1 -Skip 1 -ErrorAction Stop
 
-                    # If there's a second page with results, verify it's different from first
-                    if ($secondPage -and @($secondPage).Count -gt 0) { @($firstPage)[0].Key | Should -Not -Be @($secondPage)[0].Key }
-                    else {
-                        # Only one issue in project - just verify first page works
-                        $firstPage | Should -Not -BeNullOrEmpty
-                    }
+                    @($firstPage).Count | Should -Be 1
+                    @($firstPage)[0].Key | Should -Be $fixtures.TestIssue
+                    @($secondPage).Count | Should -Be 0
                 }
 
                 It "supports -PageSize for automatic paging" {
-                    if ([string]::IsNullOrEmpty($fixtures.TestProject)) {
-                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT not configured"
+                    if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
+                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
                     }
-                    $jql = "project = $($fixtures.TestProject)"
+                    $jql = "project = $($fixtures.TestProject) AND key <= $($fixtures.TestIssue) ORDER BY key DESC"
 
-                    { Get-JiraIssue -Query $jql -PageSize 10 } | Should -Not -Throw
+                    $results = Get-JiraIssue -Query $jql -PageSize 1 -ErrorAction Stop
+
+                    @($results)[0].Key | Should -Be $fixtures.TestIssue
                 }
             }
 
