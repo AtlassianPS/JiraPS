@@ -48,7 +48,7 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
         }
 
         # Renovate moves the workflow pins and the build pin in one pull request,
-        # but the GitHub tag and the Gallery release can clear the release-age wait on different days,
+        # but a release creates the GitHub tag before it publishes to the Gallery,
         # so a pull request can arrive with only one of them moved.
         @($workflowActionMatches).Count | Should -BeGreaterThan 0
         foreach ($workflowActionMatch in $workflowActionMatches) {
