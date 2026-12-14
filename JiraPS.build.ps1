@@ -45,6 +45,8 @@ function Import-JiraPSStandard {
 
 $ProjectName = 'JiraPS'
 Import-JiraPSStandard
+# Lint, Test and the integration runner load this exact version: once a Pester assembly is loaded, another version fails to load in the same session.
+$script:PesterVersion = Get-BuildRequirementVersion -ModuleName 'Pester'
 
 $script:BuildInfo = Initialize-AtlassianPSBuildEnvironment `
     -ProjectName $ProjectName `
@@ -94,6 +96,8 @@ Task Lint {
         -StyleTestPath "$env:BHProjectPath/Tests/Style.Tests.ps1" `
         -AnalyzerPaths $analyzerPaths `
         -PesterVerbosity $PesterVerbosity `
+        -MinimumPesterVersion $script:PesterVersion `
+        -MaximumPesterVersion $script:PesterVersion `
         -Severity @('Error', 'Warning')
 }
 
@@ -216,8 +220,8 @@ Task Test {
             -Tag $Tag `
             -ExcludeTag $ExcludeTag `
             -DefaultExcludeTag @('Integration') `
-            -MinimumPesterVersion ([Version]'6.2.0') `
-            -MaximumPesterVersion ([Version]'6.999') `
+            -MinimumPesterVersion $script:PesterVersion `
+            -MaximumPesterVersion $script:PesterVersion `
             -ResultOutputPath (Join-Path $env:BHProjectPath "Test-$resultName.xml")
     }
 }

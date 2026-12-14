@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
@@ -61,7 +61,9 @@ InModuleScope JiraPS {
             }
 
             It "Accepts pipeline input from Get-JiraUser" {
-                { Get-JiraUser -User $testUsername | Set-JiraUser -DisplayName $testDisplayNameChanged } | Should -Not -Throw
+                # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                $user = Get-JiraUser -User $testUsername
+                { $user | Set-JiraUser -DisplayName $testDisplayNameChanged } | Should -Not -Throw
                 Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly -Times 1
             }
 

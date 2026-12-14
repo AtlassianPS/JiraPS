@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
@@ -73,7 +73,9 @@ InModuleScope JiraPS {
 
             Context "Pipeline Support" {
                 It "accepts pipeline input from Get-JiraIssue" {
-                    $WatcherResult = Get-JiraIssue -Key $issueKey | Remove-JiraIssueWatcher -Watcher 'fred'
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $issue = Get-JiraIssue -Key $issueKey
+                    $WatcherResult = $issue | Remove-JiraIssueWatcher -Watcher 'fred'
                     $WatcherResult | Should -BeNullOrEmpty
 
                     # Get-JiraIssue called once in test, once inside Remove-JiraIssueWatcher

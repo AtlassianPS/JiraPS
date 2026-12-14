@@ -13,7 +13,8 @@ This guide explains how to write, run, and debug tests for JiraPS.
 
 ## Test Structure
 
-JiraPS uses [Pester 6.2.0 through 6.x](https://pester.dev/) for unit testing. All test files follow one of two standardized templates based on the function type being tested.
+JiraPS runs its tests with the [Pester](https://pester.dev/) version pinned in `Tools/build.requirements.psd1`.
+All test files follow one of two standardized templates based on the function type being tested.
 
 ### Directory Organization
 
@@ -31,6 +32,7 @@ Tests are organized to mirror the module structure:
 
 ### Key Structure Elements
 
+- **`#requires`**: Declares the Pester versions the file runs with; copy it from the template file.
 - **BeforeDiscovery**: Loads the module before test discovery. Variables need `$script:` prefix.
 - **InModuleScope**: Required wrapper to access module internals. Must be top-level.
 - **Describe Blocks**: Organize tests by category (Signature, Behavior, Input Validation).
@@ -54,8 +56,6 @@ JiraPS uses two primary test templates based on function type:
 **Structure**:
 
 ```powershell
-#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
-
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
 
@@ -132,8 +132,6 @@ Windows PowerShell 5.1 rejects a converter's no-output `AutomationNull` value wh
 **Structure**:
 
 ```powershell
-#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
-
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
 
@@ -361,6 +359,19 @@ Mock Invoke-JiraRequest -ModuleName JiraPS {
 }
 ```
 
+### Piping mocked output
+
+Store a mock's output in a variable before piping it into a command that calls the same mocked command again:
+
+```powershell
+$issue = Get-JiraIssue -Key $issueKey
+$issue | Add-JiraIssueComment -Comment 'Piped'
+```
+
+Since Pester 6.3.0, a call to a mocked command made inside that mock's own body runs the real command.
+While a mock still streams output into a pipeline, Pester counts the commands downstream as part of its body.
+So in `Get-JiraIssue -Key $issueKey | Add-JiraIssueComment`, the call to `Get-JiraIssue` that `Add-JiraIssueComment` makes reaches the real cmdlet, and the test fails with `Unidentified call to Invoke-JiraMethod`.
+
 ## Debugging Mocks
 
 ### Using Write-MockDebugInfo Helper
@@ -489,7 +500,7 @@ See [`Tests/Functions/Add-JiraFilterPermission.Unit.Tests.ps1`](Functions/Add-Ji
 
 ### Tests Not Running
 
-- Ensure Pester 6.2.0 through 6.x is installed: `Install-Module Pester -MinimumVersion 6.2.0 -MaximumVersion 6.999 -Force`
+- Run `./Tools/setup.ps1` to install the Pester version pinned in `Tools/build.requirements.psd1`
 - Check for syntax errors in test file
 - Verify module imports correctly in BeforeDiscovery
 
@@ -557,7 +568,7 @@ Invoke-Build -Task TestIntegration
 
 Cloud integration coverage is split across two workflows:
 
-- **Smoke tests** (`ci.yml`, `smoke_tests` job): Run on every first-party PR + every push to `master`. Skipped on fork / Dependabot PRs (no secrets). Gates continuous delivery via the `CI Result` sentinel.
+- **Smoke tests** (`ci.yml`, `smoke_tests` job): Run on every first-party PR + every push to `master`. Skipped on fork PRs (no secrets). Gates continuous delivery via the `CI Result` sentinel.
 - **Full integration tests** (`integration_tests.yml`): two parallel jobs — `cloud_integration_tests` and `server_integration_tests` (Dockerized Jira DC). Run on:
   - Weekly schedule (Sunday at 5 AM UTC) — both jobs.
   - Manual trigger (`workflow_dispatch`) — use this to run the full suite against an in-flight PR branch; pass `track=cloud`, `track=server`, or `track=both` (default `both`).

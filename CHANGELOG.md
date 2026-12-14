@@ -158,8 +158,9 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - Removed obsolete web-session capture code from the private transport.
 - Private helpers include comment-based help, and contributor guidance follows the current connection and transport contracts.
 - Candidate dependencies are provisioned in the OS temporary directory.
-- Build and test tooling uses AtlassianPS.Standards 0.4.0, Pester 6.2, and PlatyPS 1.0.
+- Build and test tooling uses AtlassianPS.Standards 0.5.0, PlatyPS 1.0, and the Pester version pinned in `Tools/build.requirements.psd1`.
   Shared-standards scripts and workflow actions use the version declared in `Tools/build.requirements.psd1`; dependency updates honor `-WhatIf` before bootstrap side effects.
+- Alpha and beta releases use the shared release route with optional source branch selection, exact candidate validation, and explicit major authorization.
 - Shared standards tooling handles help generation, package validation, environment loading, test-module resolution, and release-note extraction.
   `CHANGELOG.md` supplies both GitHub release notes and PSGallery manifest release notes.
 - Continuous delivery promotes CI-tested artifacts after release-intent validation.

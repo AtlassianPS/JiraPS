@@ -102,6 +102,9 @@ if (-not $canParallel) { Write-Warning "PowerShell 5.1 detected: running tests s
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 
+Import-Module (Join-Path $projectRoot 'Tools/BuildTools.psm1')
+$pesterVersion = Get-BuildRequirementVersion -ModuleName 'Pester'
+
 $tempResultsDir = Join-Path ([System.IO.Path]::GetTempPath()) "JiraPS-TestResults-$(Get-Date -Format 'yyyyMMddHHmmss')"
 if ($OutputPath) {
     if ($PSCmdlet.ShouldProcess($tempResultsDir, "Create temporary results directory")) {
@@ -142,7 +145,7 @@ $generateXml = [bool]$OutputPath
 $helpersPath = Join-Path $PSScriptRoot 'Helpers/IntegrationTestTools.ps1'
 
 $runTestBodyText = @'
-param($testFile, $projectRoot, $tagFilter, $excludeTagFilter, $outputVerbosity, $tempResultsDir, $generateXml, $helpersPath, $configurationManifest)
+param($testFile, $projectRoot, $tagFilter, $excludeTagFilter, $outputVerbosity, $tempResultsDir, $generateXml, $helpersPath, $configurationManifest, $pesterVersion)
 
 try {
     function Get-PesterTestInBlock {
@@ -163,7 +166,7 @@ try {
     }
 
     Import-Module $configurationManifest -Global -ErrorAction Stop
-    Import-Module Pester -MinimumVersion 6.2.0 -MaximumVersion 6.999 -Force
+    Import-Module Pester -RequiredVersion $pesterVersion -Force -ErrorAction Stop
     Set-Location $projectRoot
 
     $config = New-PesterConfiguration
@@ -286,7 +289,7 @@ if ($canParallel) {
         # Receive-Job replays the buffered output after each file completes.
         $job = Start-ThreadJob `
             -ScriptBlock ([scriptblock]::Create($runTestBodyText)) `
-            -ArgumentList @($testFile, $projectRoot, $Tag, $ExcludeTag, $Output, $tempResultsDir, $generateXml, $helpersPath, $configurationManifest) `
+            -ArgumentList @($testFile, $projectRoot, $Tag, $ExcludeTag, $Output, $tempResultsDir, $generateXml, $helpersPath, $configurationManifest, $pesterVersion) `
             -ThrottleLimit $ThrottleLimit `
             -Name "Pester:$($testFile.BaseName)"
         $jobInfos.Add(@{ File = $testFile; Job = $job })
@@ -360,7 +363,7 @@ if ($canParallel) {
 else {
     $runTestFile = [scriptblock]::Create($runTestBodyText)
     foreach ($testFile in $testFiles) {
-        $results += & $runTestFile $testFile $projectRoot $Tag $ExcludeTag $Output $tempResultsDir $generateXml $helpersPath $configurationManifest
+        $results += & $runTestFile $testFile $projectRoot $Tag $ExcludeTag $Output $tempResultsDir $generateXml $helpersPath $configurationManifest $pesterVersion
     }
 }
 

@@ -17,7 +17,7 @@ For detailed information about writing and debugging tests, see the **[Testing G
 
 Key highlights:
 
-- JiraPS uses **Pester 6.2.0 through 6.x** for unit testing
+- JiraPS runs its tests with the **Pester version pinned in `Tools/build.requirements.psd1`**
 - All tests follow a consistent structure with Context blocks
 - **Test organization**: Tests mirror the module structure
   - `Tests/Functions/Public/` - Public CRUD functions
