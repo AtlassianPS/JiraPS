@@ -38,7 +38,7 @@ permissions:
 jobs:
   release:
     if: github.event_name == 'workflow_dispatch' || vars.JIRAPS_CD_ENABLED == 'true'
-    uses: AtlassianPS/AtlassianPS.Standards/.github/workflows/module_release.yml@7efc986344a4e8c4ffb108d5e3b69f45ef3857c4 # v0.5.0
+    uses: AtlassianPS/AtlassianPS.Standards/.github/workflows/module_release.yml@4eb1c53a3fb15dcd27c05a2c7a8daabf96279d7b # v2.0.0
     with:
       module-name: JiraPS
       release-impact: ${{ inputs.release_impact }}

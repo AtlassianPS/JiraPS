@@ -13,4 +13,4 @@ jobs:
     name: Release Intent
     runs-on: ubuntu-latest
     steps:
-      - uses: AtlassianPS/AtlassianPS.Standards/.github/actions/validate-release-intent@7efc986344a4e8c4ffb108d5e3b69f45ef3857c4 # v0.5.0
+      - uses: AtlassianPS/AtlassianPS.Standards/.github/actions/validate-release-intent@4eb1c53a3fb15dcd27c05a2c7a8daabf96279d7b # v2.0.0

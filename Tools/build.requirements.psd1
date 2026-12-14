@@ -1,5 +1,5 @@
 ﻿@(
-    @{ ModuleName = "AtlassianPS.Standards"; RequiredVersion = "0.5.0" }
+    @{ ModuleName = "AtlassianPS.Standards"; RequiredVersion = "2.0.0" }
     @{ ModuleName = "InvokeBuild"; RequiredVersion = "5.14.23" }
     @{ ModuleName = "Metadata"; RequiredVersion = "1.5.7" }
     @{ ModuleName = "Pester"; RequiredVersion = "6.3.0" }
