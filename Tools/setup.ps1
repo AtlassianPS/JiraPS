@@ -112,10 +112,20 @@ if (($loadedCandidate.Version.ToString() + '-' + $loadedCandidate.PrivateData.PS
     throw 'A different Configuration candidate is already loaded. Start a fresh process with the pinned exact alpha.'
 }
 
-$null = Install-AtlassianPSDependencyRequirement `
-    -BuildRequirementsPath $buildRequirementsPath `
-    -ManifestPath $manifestPath `
-    -ErrorAction Stop
+# The shared installer ignores prereleases, so the manifest's Configuration range would make it look for a stable 0.3.0 that PSGallery does not have yet.
+# The candidate above already satisfies that range, so the installer gets the build requirements only.
+# Remove this together with the candidate tooling once JiraPS requires a stable Configuration.
+$buildOnlyManifestPath = Join-Path ([IO.Path]::GetTempPath()) ('jiraps-build-only-' + [Guid]::NewGuid().ToString() + '.psd1')
+Set-Content -LiteralPath $buildOnlyManifestPath -Value '@{ RequiredModules = @() }'
+try {
+    $null = Install-AtlassianPSDependencyRequirement `
+        -BuildRequirementsPath $buildRequirementsPath `
+        -ManifestPath $buildOnlyManifestPath `
+        -ErrorAction Stop
+}
+finally {
+    Remove-Item -LiteralPath $buildOnlyManifestPath
+}
 
 & (Join-Path $PSScriptRoot 'Assert-RuntimeDependency.ps1') -ManifestPath $manifestPath
 

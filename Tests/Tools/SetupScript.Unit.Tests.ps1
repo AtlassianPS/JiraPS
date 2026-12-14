@@ -52,7 +52,9 @@ Describe 'Tools/setup.ps1' -Tag Unit {
 @{
     RootModule      = 'JiraPS.psm1'
     ModuleVersion   = '3.0'
-    RequiredModules = @()
+    RequiredModules = @(
+        @{ ModuleName = 'AtlassianPS.Configuration'; ModuleVersion = '0.3.0'; MaximumVersion = '0.*' }
+    )
 }
 '@
 
@@ -65,8 +67,8 @@ function Install-AtlassianPSDependencyRequirement {
     )
 
     [PSCustomObject]@{
-        BuildRequirementsPath = `$BuildRequirementsPath
-        ManifestPath          = `$ManifestPath
+        BuildRequirementsPath   = `$BuildRequirementsPath
+        ManifestRequiredModules = @((Import-PowerShellDataFile -LiteralPath `$ManifestPath).RequiredModules).Count
     } | ConvertTo-Json -Compress | Set-Content -LiteralPath '$escapedInstallCapturePath'
 }
 
@@ -109,7 +111,7 @@ Export-ModuleMember -Function Install-AtlassianPSDependencyRequirement
         $capturedInstall = Get-Content -LiteralPath $installCapturePath -Raw | ConvertFrom-Json
 
         $capturedInstall.BuildRequirementsPath | Should -Be (Join-Path -Path $harnessRoot -ChildPath 'Tools/build.requirements.psd1')
-        $capturedInstall.ManifestPath | Should -Be (Join-Path -Path $harnessRoot -ChildPath 'JiraPS/JiraPS.psd1')
+        $capturedInstall.ManifestRequiredModules | Should -Be 0
     }
 
     It 'installs the required standards version from build.requirements when not present locally' {
