@@ -66,7 +66,7 @@
             if (Test-Path -LiteralPath $OutFile -PathType Container) { throw 'OutFile must name a file, not a directory.' }
         }
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
-        $target = "$($requestContext.Name): $($Uri.OriginalString.Split('?')[0])"
+        $target = (Resolve-JiraResourceUri -Uri $Uri -RequestContext $requestContext).GetLeftPart('Path')
         if ($OutFile) { $target = "$target -> $OutFile" }
         if (($Method -notin @('Get', 'Head', 'Options') -or $OutFile) -and -not $PSCmdlet.ShouldProcess($target, "$Method Jira request")) { return }
 

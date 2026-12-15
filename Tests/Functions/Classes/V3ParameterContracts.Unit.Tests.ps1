@@ -129,7 +129,7 @@ InModuleScope JiraPS {
                     Id = 4294967296
                 }) -Confirm:$false
             Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Times 1 -Exactly -ParameterFilter {
-                $Uri -eq '/rest/api/2/issue/TEST-1/remotelink/4294967296'
+                $Uri -like '*/rest/api/2/issue/*/remotelink/4294967296'
             }
         }
 

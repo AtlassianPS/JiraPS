@@ -49,7 +49,9 @@
             TimeoutSec         = 30
             ErrorAction        = 'Stop'
         }
-        $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters
+        Set-TlsLevel -Tls12
+        try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
+        finally { Set-TlsLevel -Revert }
         if ([int]$response.StatusCode -ne 200 -or $response.Headers['Content-Type'] -notmatch 'application/json') {
             throw 'Expected a successful JSON discovery response.'
         }

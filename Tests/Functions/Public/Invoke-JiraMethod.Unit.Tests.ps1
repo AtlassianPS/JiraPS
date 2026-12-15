@@ -205,6 +205,8 @@ InModuleScope JiraPS {
         It 'prevents requests under WhatIf' {
             $null = Invoke-JiraMethod '/rest/api/2/group' -Method Post -Body @{ name = 'x' } -WhatIf
             $null = Invoke-JiraMethod '/rest/api/2/field' -OutFile "$TestDrive/result.json" -WhatIf
+            { Invoke-JiraMethod 'https://user:secret@jira.example.com/rest/api/2/group' -Method Post -WhatIf } | Should -Throw '*user information*'
+            { Invoke-JiraMethod 'https://other.example.com/rest/api/2/group' -Method Post -WhatIf } | Should -Throw '*selected connection endpoint*'
             $requests.Count | Should -Be 0
             Test-Path "$TestDrive/result.json" | Should -BeFalse
         }
@@ -441,6 +443,15 @@ InModuleScope JiraPS {
         It 'rejects redirects and releases TLS state on failure' {
             $script:status = [Net.HttpStatusCode]::Found
             { Invoke-JiraMethod '/rest/api/2/field' } | Should -Throw '*redirected*'
+            Should -Invoke Set-TlsLevel -Times 1 -Exactly -ParameterFilter { $Revert }
+        }
+
+        It 'applies and releases TLS state around discovery' {
+            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' {
+                [PSCustomObject]@{ StatusCode = 200; Content = '{}'; Headers = @{ 'Content-Type' = 'application/json' } }
+            }
+            $null = Invoke-JiraRequest -Uri 'https://site.atlassian.net/_edge/tenant_info' -Discovery
+            Should -Invoke Set-TlsLevel -Times 1 -Exactly -ParameterFilter { $Tls12 }
             Should -Invoke Set-TlsLevel -Times 1 -Exactly -ParameterFilter { $Revert }
         }
     }

@@ -23,8 +23,6 @@
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
-
-        $resourceURi = "/rest/api/2/issue/{0}/remotelink/{1}"
     }
 
     process {
@@ -40,9 +38,11 @@
         foreach ($_link in $Link) {
             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_link]"
             Write-DebugMessage "Processing `$_link [$_link]"
+            # The ID alone would name an unrelated link on another site; check where the object came from.
+            if ($_link.RestUrl) { $null = Resolve-JiraResourceUri -Uri $_link.RestUrl -RequestContext $RequestContext }
 
             $parameter = @{
-                URI    = $resourceURi -f $issueObj.Key, $_link.Id
+                URI    = "{0}/remotelink/{1}" -f $issueObj.RestURL, $_link.Id
                 Method = "DELETE"
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"

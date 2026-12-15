@@ -21,7 +21,6 @@
         [String]
         $EmailAddress,
 
-        # Not mandatory: PowerShell's prompt for a missing [Object] echoes the secret; the registry rejects a missing token instead.
         [Parameter( ParameterSetName = 'ApiToken' )]
         [Object]
         $ApiToken,
@@ -67,6 +66,7 @@
         # Read $Name, not $PSBoundParameters: PowerShell resets pipeline-bound variables per input object, but not the dictionary.
         $connectionName = if ($Name) { $Name } elseif ($Uri.IsAbsoluteUri) { $Uri.Host }
         # Assign directly: a switch or if statement would unwrap a one-element array into a valid-looking token.
+        # ApiToken is optional because PowerShell's prompt for a missing [Object] would echo the secret; NewCandidate rejects a missing token.
         $token = $ApiToken
         if ($PSCmdlet.ParameterSetName -eq 'PersonalAccessToken') { $token = $PersonalAccessToken }
 

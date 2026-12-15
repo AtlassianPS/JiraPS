@@ -142,4 +142,34 @@ InModuleScope JiraPS {
         }
 
     }
+
+    Describe 'Remove-JiraIssueAttachment endpoint isolation' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+            $script:otherSite = New-TestJiraConnection -Name attachment-other-site -BaseUri https://other.example.com
+        }
+
+        AfterAll {
+            $otherSite | Disconnect-Jira
+        }
+
+        BeforeEach {
+            Mock Invoke-WebRequest {
+                [PSCustomObject]@{ StatusCode = 204; Content = ''; Headers = @{} }
+            }
+        }
+
+        It 'deletes an attachment only on the site it came from' {
+            $attachment = [AtlassianPS.JiraPS.Attachment]@{ Id = '1010'; Self = 'https://jira.example.com/rest/api/2/attachment/1010' }
+
+            { $attachment | Remove-JiraIssueAttachment -Connection $otherSite -Confirm:$false } |
+                Should -Throw '*does not belong to the selected connection endpoint*'
+            Should -Invoke Invoke-WebRequest -Exactly 0
+
+            $attachment | Remove-JiraIssueAttachment -Confirm:$false
+            Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter {
+                $Method -eq 'Delete' -and $Uri.AbsoluteUri -eq 'https://jira.example.com/rest/api/2/attachment/1010'
+            }
+        }
+    }
 }

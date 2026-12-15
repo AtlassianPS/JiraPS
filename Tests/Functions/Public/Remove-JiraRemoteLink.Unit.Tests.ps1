@@ -109,4 +109,38 @@ InModuleScope JiraPS {
         }
 
     }
+
+    Describe 'Remove-JiraRemoteLink endpoint isolation' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+            $script:otherSite = New-TestJiraConnection -Name remotelink-other-site -BaseUri https://other.example.com
+        }
+
+        AfterAll {
+            $otherSite | Disconnect-Jira
+        }
+
+        BeforeEach {
+            Mock Invoke-WebRequest {
+                [PSCustomObject]@{ StatusCode = 204; Content = ''; Headers = @{} }
+            }
+        }
+
+        It 'deletes a remote link only on the site its issue and link came from' {
+            $issue = [AtlassianPS.JiraPS.Issue]@{ Key = 'TEST-1'; RestUrl = 'https://jira.example.com/rest/api/2/issue/41701' }
+            $otherIssue = [AtlassianPS.JiraPS.Issue]@{ Key = 'TEST-1'; RestUrl = 'https://other.example.com/rest/api/2/issue/41701' }
+            $link = [AtlassianPS.JiraPS.Link]@{ Id = 10000; RestUrl = 'https://jira.example.com/rest/api/2/issue/TEST-1/remotelink/10000' }
+
+            { Remove-JiraRemoteLink -Issue $issue -Link 10000 -Connection $otherSite -Confirm:$false } |
+                Should -Throw '*does not belong to the selected connection endpoint*'
+            { Remove-JiraRemoteLink -Issue $otherIssue -Link $link -Connection $otherSite -Confirm:$false } |
+                Should -Throw '*does not belong to the selected connection endpoint*'
+            Should -Invoke Invoke-WebRequest -Exactly 0
+
+            Remove-JiraRemoteLink -Issue $issue -Link $link -Confirm:$false
+            Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter {
+                $Method -eq 'Delete' -and $Uri.AbsoluteUri -eq 'https://jira.example.com/rest/api/2/issue/41701/remotelink/10000'
+            }
+        }
+    }
 }
