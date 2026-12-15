@@ -236,6 +236,8 @@ InModuleScope JiraPS {
             $script:foreignGroup = [AtlassianPS.JiraPS.Group]@{ Name = 'jira-users'; RestUrl = 'https://jira.example.com/rest/api/2/group?groupname=jira-users' }
             $script:foreignUser = [AtlassianPS.JiraPS.User]@{ Name = 'jdoe'; RestUrl = 'https://jira.example.com/rest/api/2/user?username=jdoe' }
             $script:foreignAttachment = [AtlassianPS.JiraPS.Attachment]@{ Id = '1'; FileName = 'a.txt'; Self = 'https://jira.example.com/rest/api/2/attachment/1' }
+            $script:foreignProject = [AtlassianPS.JiraPS.Project]@{ Id = '10000'; Key = 'TEST'; RestUrl = 'https://jira.example.com/rest/api/2/project/10000' }
+            $script:localIssue = [AtlassianPS.JiraPS.Issue]@{ Key = 'OTHER-1'; RestUrl = 'https://other.example.com/rest/api/2/issue/20001' }
         }
 
         AfterAll {
@@ -248,11 +250,17 @@ InModuleScope JiraPS {
 
         It '<Command> rejects it before any request' -ForEach @(
             @{ Command = 'Remove-JiraIssueAttachment'; Invoke = { Remove-JiraIssueAttachment -Issue $foreignIssue -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Remove-JiraIssueAttachment from the pipeline'; Invoke = { $foreignIssue | Remove-JiraIssueAttachment -Connection $otherSite -Confirm:$false } }
             @{ Command = 'Remove-JiraIssueLink'; Invoke = { Remove-JiraIssueLink -Issue $foreignIssue -Connection $otherSite -Confirm:$false } }
             @{ Command = 'Move-JiraVersion -Version'; Invoke = { Move-JiraVersion -Version $foreignVersion -Position First -Connection $otherSite -Confirm:$false } }
             @{ Command = 'Move-JiraVersion -After'; Invoke = { Move-JiraVersion -Version 2 -After $foreignVersion -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Remove-JiraVersion'; Invoke = { Remove-JiraVersion -Version $foreignVersion -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Set-JiraVersion -Version'; Invoke = { Set-JiraVersion -Version $foreignVersion -Name renamed -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Set-JiraVersion -Project'; Invoke = { Set-JiraVersion -Version 2 -Project $foreignProject -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Set-JiraIssue -FixVersion'; Invoke = { Set-JiraIssue -Issue $localIssue -FixVersion $foreignVersion -Connection $otherSite -Confirm:$false } }
             @{ Command = 'Remove-JiraGroup'; Invoke = { Remove-JiraGroup -Group $foreignGroup -Connection $otherSite -Confirm:$false } }
-            @{ Command = 'Add-JiraGroupMember'; Invoke = { Add-JiraGroupMember -Group $foreignGroup -User jdoe -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Add-JiraGroupMember -Group'; Invoke = { Add-JiraGroupMember -Group $foreignGroup -User jdoe -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Add-JiraGroupMember -User'; Invoke = { Add-JiraGroupMember -Group jira-users -User $foreignUser -Connection $otherSite -Confirm:$false } }
             @{ Command = 'Remove-JiraGroupMember'; Invoke = { Remove-JiraGroupMember -Group jira-users -User $foreignUser -Connection $otherSite -Confirm:$false } }
             @{ Command = 'Save-JiraIssueAttachment'; Invoke = { Save-JiraIssueAttachment -Attachment $foreignAttachment -Path $TestDrive -Connection $otherSite } }
         ) {

@@ -61,6 +61,8 @@
                 $errorItem.ErrorDetails = "Set-JiraVersion requires a version ID. Provide a numeric version ID or an AtlassianPS.JiraPS.Version object with an ID."
                 ThrowError -ErrorRecord $errorItem
             }
+            Confirm-JiraObjectOrigin -InputObject $_version -RequestContext $RequestContext
+            if ($Project) { Confirm-JiraObjectOrigin -InputObject $Project -RequestContext $RequestContext }
 
             $versionObj = Get-JiraVersion -Id $_version.Id -Connection $RequestContext -ErrorAction Stop
 

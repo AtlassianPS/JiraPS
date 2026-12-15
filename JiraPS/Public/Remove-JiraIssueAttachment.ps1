@@ -36,6 +36,9 @@
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
+        # A piped issue binds only its Key, so check the piped object's own URL.
+        if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
+
         switch ($PsCmdlet.ParameterSetName) {
             "byId" {
                 foreach ($item in $Attachment) {

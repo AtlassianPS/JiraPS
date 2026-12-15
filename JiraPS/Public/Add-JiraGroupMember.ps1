@@ -42,8 +42,8 @@
             Write-DebugMessage "Processing `$_group [$_group]"
             Confirm-JiraObjectOrigin -InputObject $_group -RequestContext $RequestContext
 
-            $existingMembers = @(Get-JiraGroupMember -Group $_group -Connection $RequestContext -ErrorAction Stop)
             $users = $User | Resolve-JiraUser -RequestContext $RequestContext
+            $existingMembers = @(Get-JiraGroupMember -Group $_group -Connection $RequestContext -ErrorAction Stop)
 
             foreach ($user in $users) {
                 if (($isCloud -and -not $user.AccountId) -or (-not $isCloud -and -not $user.Name)) {

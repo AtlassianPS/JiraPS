@@ -139,6 +139,7 @@
         if ($PSBoundParameters.ContainsKey('FixVersion')) {
             $fixVersionSet = [System.Collections.Generic.List[hashtable]]::new()
             foreach ($version in $FixVersion) {
+                Confirm-JiraObjectOrigin -InputObject $version -RequestContext $RequestContext
                 $versionValue = if ($version.Id) { @{ id = $version.Id } } else { @{ name = $version.Name } }
                 $null = $fixVersionSet.Add($versionValue)
             }

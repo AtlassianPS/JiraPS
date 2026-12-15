@@ -135,7 +135,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   Unmatched field and issue type selectors return no objects.
 - Explicit Cloud gateway connections can learn the site origin from authenticated `myself.self` when `serverInfo` is unavailable.
   Returned site resource links use the same validated gateway, and foreign endpoints remain rejected.
-- Commands that change, delete or download an item reject an issue, user, group, version, attachment or remote link object whose own URL belongs to another site.
+- Commands that change, delete or download an item reject an issue, user, group, project, version, attachment or remote link object whose own URL belongs to another site.
   Such an object can no longer change an unrelated item with the same ID or name on the selected site.
 - Each pagination continuation starts with a fresh HTTP retry budget.
 - `Get-JiraIssue` accepts string and numeric `Id` properties on piped issue selectors.
