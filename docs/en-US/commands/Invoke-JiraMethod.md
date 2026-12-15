@@ -64,7 +64,7 @@ Returns the Jira permissions response through the selected connection.
 ### Example 2: Supply query parameters
 
 ```powershell
-Invoke-JiraMethod '/rest/api/2/issue/PROJ-123' -Connection (Get-JiraConnection work) -QueryParameter @{
+Invoke-JiraMethod '/rest/api/2/issue/PROJ-123' -Connection work -QueryParameter @{
     fields = 'summary,status'
     expand = 'names'
 }
@@ -183,7 +183,7 @@ HelpMessage: ''
 
 ### -Connection
 
-An active Jira connection from Connect-Jira or Get-JiraConnection.
+An active Jira connection from Connect-Jira or Get-JiraConnection, or the name of one.
 Omitting Connection uses the selected default connection.
 An explicit null, such as the result of a lookup that found nothing, is an error.
 

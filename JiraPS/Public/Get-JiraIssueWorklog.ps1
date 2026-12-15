@@ -14,6 +14,8 @@
         $PageSize = $script:DefaultPageSize,
 
         [Parameter()]
+        [AtlassianPS.JiraPS.ConnectionTransformation()]
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
         [AtlassianPS.Connection]
         $Connection
     )

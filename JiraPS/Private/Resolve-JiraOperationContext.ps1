@@ -25,7 +25,7 @@
 
     if ($BoundParameters.Keys -contains 'Connection' -and $null -eq $BoundParameters['Connection']) {
         ThrowError -ExceptionType 'System.ArgumentException' `
-            -Message 'Connection is null. Pass a connection from Get-JiraConnection, or omit -Connection to use the default.' `
+            -Message 'Connection is null. Pass a connection or its name, or omit -Connection to use the default.' `
             -ErrorId 'JiraConnection.Null' `
             -Category InvalidArgument `
             -Cmdlet $Cmdlet

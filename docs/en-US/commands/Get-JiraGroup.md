@@ -61,7 +61,7 @@ This example returns the groups Jira can resolve and stores any `GroupNotFound` 
 
 ### -Connection
 
-Active Jira connection for this operation.
+Active Jira connection for this operation, or the name of one.
 When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 

@@ -4,6 +4,7 @@
     param(
         [Parameter( Position = 0, ParameterSetName = 'Name' )]
         [ValidateNotNullOrEmpty()]
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
         [String]
         $Name,
 

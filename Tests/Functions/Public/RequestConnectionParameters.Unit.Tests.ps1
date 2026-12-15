@@ -61,6 +61,11 @@ BeforeDiscovery {
         'Set-JiraUser'
         'Set-JiraVersion'
     ) | ForEach-Object { @{ Name = $_ } }
+
+    # Select-JiraConnection and Disconnect-Jira take a name through their own Name parameter.
+    $script:connectionCommands = Get-Command -Module JiraPS |
+        Where-Object { $_.Parameters.ContainsKey('Connection') -and $_.Name -notin @('Select-JiraConnection', 'Disconnect-Jira') } |
+        ForEach-Object { @{ Name = $_.Name } }
 }
 
 Describe 'Jira request connection parameters' -Tag Unit {
@@ -79,9 +84,70 @@ Describe 'Jira request connection parameters' -Tag Unit {
         }
     }
 
+    It 'accepts and completes a connection name on <Name>' -ForEach $connectionCommands {
+        $attributes = (Get-Command -Name $Name -Module JiraPS).Parameters['Connection'].Attributes
+
+        @($attributes | Where-Object { $_ -is [AtlassianPS.JiraPS.ConnectionTransformationAttribute] }) | Should -HaveCount 1
+        @($attributes | Where-Object { $_ -is [ArgumentCompleter] -and $_.Type -eq [AtlassianPS.JiraPS.ConnectionNameCompleter] }) | Should -HaveCount 1
+    }
+
     It 'keeps the email user field on New-JiraUser and Set-JiraUser' {
         foreach ($name in @('New-JiraUser', 'Set-JiraUser')) {
             (Get-Command -Name $name -Module JiraPS).Parameters['EmailAddress'].ParameterType | Should -Be ([String])
         }
+    }
+}
+
+Describe 'Jira connection names' -Tag Unit {
+    BeforeAll {
+        . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+        $script:work = New-TestJiraConnection -Name name-work
+        $script:spaced = New-TestJiraConnection -Name "name team's site" -BaseUri https://other.example.com
+    }
+
+    AfterAll {
+        $work, $spaced | Disconnect-Jira
+    }
+
+    BeforeEach {
+        Mock Invoke-JiraRequest -ModuleName JiraPS { }
+    }
+
+    It 'resolves <Value> to its connection' -ForEach @(
+        @{ Value = 'name-work'; Expected = 'name-work' }
+        @{ Value = 'NAME-WORK'; Expected = 'name-work' }
+        @{ Value = "name team's site"; Expected = "name team's site" }
+    ) {
+        $expectedId = (Get-JiraConnection $Expected).InstanceId
+
+        Invoke-JiraMethod '/rest/api/2/myself' -Connection $Value
+
+        Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 1 -ParameterFilter { $RequestContext.InstanceId -eq $expectedId }
+    }
+
+    It 'still accepts a connection object' {
+        Invoke-JiraMethod '/rest/api/2/myself' -Connection $spaced
+
+        Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 1 -ParameterFilter { $RequestContext.InstanceId -eq $spaced.InstanceId }
+    }
+
+    It 'rejects <Case> before any request' -ForEach @(
+        @{ Case = 'an unknown name'; Value = 'name-missing'; Message = "*No Jira connection is named 'name-missing'.*" }
+        @{ Case = 'an empty name'; Value = ' '; Message = '*Connection name cannot be empty.*' }
+    ) {
+        { Invoke-JiraMethod '/rest/api/2/myself' -Connection $Value } | Should -Throw -ErrorId 'ParameterArgumentTransformationError,Invoke-JiraMethod' -ExpectedMessage $Message
+
+        Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 0
+    }
+
+    It 'completes connection names, quoting those that need it' {
+        $line = 'Get-JiraIssue -Key PROJ-1 -Connection name-'
+        $completions = (TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches.CompletionText
+
+        $completions | Should -Contain 'name-work'
+        $completions | Should -Not -Contain "'name team''s site'"
+
+        $line = "Get-JiraIssue -Key PROJ-1 -Connection 'name t"
+        (TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches.CompletionText | Should -Be "'name team''s site'"
     }
 }

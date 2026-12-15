@@ -42,6 +42,8 @@
         [Int]
         $TimeoutSec = 100,
 
+        [AtlassianPS.JiraPS.ConnectionTransformation()]
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
         [AtlassianPS.Connection]
         $Connection
     )

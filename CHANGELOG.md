@@ -57,7 +57,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   Authenticated connections always validate `myself` and reconcile metadata, gateway and identity evidence, including when deployment metadata is unavailable.
   Anonymous connections require recognized deployment metadata from `serverInfo`.
 - `Connect-Jira`, `Get-JiraConnection`, `Select-JiraConnection`, and `Disconnect-Jira` manage named connections for multiple Jira sites and identities.
-  Pass `-Connection` to target one command; omitting it uses the selected Jira default, and passing `$null` is an error.
+  Pass `-Connection` with a connection or its name to target one command; omitting it uses the selected Jira default, and passing `$null` or an unknown name is an error.
+  Connection names tab-complete.
   `Connect-Jira` takes the URI positionally and names the connection after a piped saved profile or the URI host unless `-Name` is supplied.
   `Get-JiraConnection`, `Select-JiraConnection` and `Disconnect-Jira` take a connection name positionally.
 - `Connect-Jira` supports Cloud API tokens through `-ApiToken` and `-EmailAddress`, and Data Center personal access tokens through `-PersonalAccessToken` (alias `-PAT`).

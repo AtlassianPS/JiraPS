@@ -22,6 +22,7 @@ $requiredJiraTypes = @(
     'AtlassianPS.JiraPS.Issue'
     'AtlassianPS.JiraPS.Status'
     'AtlassianPS.JiraPS.VersionTransformationAttribute'
+    'AtlassianPS.JiraPS.ConnectionTransformationAttribute'
 )
 
 $loadedJiraTypes = @($requiredJiraTypes | Where-Object { $_ -as [Type] })

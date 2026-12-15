@@ -37,9 +37,9 @@ Opening admin leaves the first connection selected unless Default is requested.
 An explicit per-call connection does not change the default.
 Disconnecting the default leaves the other connections unselected; the next connection you open becomes the default.
 
-Ordinary Jira commands accept an optional Connection object.
+Ordinary Jira commands accept an optional Connection: a connection object or the name of an active connection.
 Use Connect-Jira to set the endpoint and authentication.
-Use Get-JiraConnection with a name to find a connection.
+Tab completion offers the names of the active connections; an unknown name is an error before the command runs.
 Passing a connection that is null, such as the result of a lookup that found nothing, is an error rather than a silent fallback to the default.
 
 ## Deployment support
@@ -127,7 +127,7 @@ Create an anonymous connection explicitly when the endpoint permits it.
 Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://work.atlassian.net'
 $token = Read-Host 'Jira API token' -AsSecureString
 Get-AtlassianServerConfiguration -Name work | Connect-Jira -EmailAddress 'me@example.com' -ApiToken $token
-Get-JiraIssue -Key PROJ-1 -Connection (Get-JiraConnection work)
+Get-JiraIssue -Key PROJ-1 -Connection work
 ```
 
 The saved profile can be reused in another PowerShell session.
@@ -171,13 +171,12 @@ A 401 with "scope does not match" or a 403 can indicate missing scopes; check th
 ## Connection selection
 
 ```powershell
-$work = Get-JiraConnection work
-Get-JiraIssue -Issue PROJ-1 -Connection $work
-$work | Select-JiraConnection
+Get-JiraIssue -Issue PROJ-1 -Connection work
+Select-JiraConnection work
 Get-JiraIssue -Issue PROJ-2
 ```
 
-Connection chooses an active Jira connection for an operation.
+Connection chooses an active Jira connection, by object or by name, for an operation.
 Omitting Connection uses the selected Jira default.
 Nested lookups, retries and subsequent pages reuse that same resolved context.
 Authentication is supplied when creating the connection; per-call Credential and the Session alias are removed.

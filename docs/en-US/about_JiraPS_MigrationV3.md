@@ -75,14 +75,13 @@ New-JiraSession -Credential $credential
 Get-JiraIssue -Key PROJ-1 -Credential $credential
 
 # v3
-$work = Connect-Jira -Name work -Uri 'https://jira.example.com' -Credential $credential
-Get-JiraIssue -Issue PROJ-1 -Connection $work
-Get-JiraConnection -Name work
-Select-JiraConnection -Connection $work
-Disconnect-Jira -Connection $work
+Connect-Jira 'https://jira.example.com' -Name work -Credential $credential
+Get-JiraIssue -Issue PROJ-1 -Connection work
+Select-JiraConnection work
+Disconnect-Jira work
 ```
 
-Ordinary Jira commands accept `Connection` and otherwise use the selected Jira default.
+Ordinary Jira commands accept `Connection`, as a connection object or its name, and otherwise use the selected Jira default.
 Authentication belongs to connection creation; the per-call `Credential` and `Session` parameters are removed.
 Use `Add-AtlassianServerConfiguration` for saved endpoints and pipe one to `Connect-Jira`, as in `Get-AtlassianServerConfiguration -Name work | Connect-Jira -Credential $credential`.
 No command imports the installed module's legacy `server_config` automatically.
