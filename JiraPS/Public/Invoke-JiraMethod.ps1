@@ -65,7 +65,8 @@
             if ($provider.Name -ne 'FileSystem') { throw 'OutFile must be a file-system path.' }
             if (Test-Path -LiteralPath $OutFile -PathType Container) { throw 'OutFile must name a file, not a directory.' }
         }
-        $target = $Uri.OriginalString.Split('?')[0]
+        $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
+        $target = "$($requestContext.Name): $($Uri.OriginalString.Split('?')[0])"
         if ($OutFile) { $target = "$target -> $OutFile" }
         if (($Method -notin @('Get', 'Head', 'Options') -or $OutFile) -and -not $PSCmdlet.ShouldProcess($target, "$Method Jira request")) { return }
 
@@ -73,7 +74,7 @@
             Uri            = $Uri
             Method         = $Method
             GetParameter   = $QueryParameter
-            RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
+            RequestContext = $requestContext
             Cmdlet         = $PSCmdlet
         }
         foreach ($key in @('Body', 'ContentType', 'Headers', 'Paging', 'PageSize', 'RawResponse', 'TimeoutSec', 'First', 'Skip', 'IncludeTotalCount')) {

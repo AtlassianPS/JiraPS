@@ -21,7 +21,8 @@
         [String]
         $EmailAddress,
 
-        [Parameter( Mandatory, ParameterSetName = 'ApiToken' )]
+        # Not mandatory: PowerShell's prompt for a missing [Object] echoes the secret; the registry rejects a missing token instead.
+        [Parameter( ParameterSetName = 'ApiToken' )]
         [Object]
         $ApiToken,
 
@@ -46,7 +47,8 @@
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
         # A saved profile binds Uri and Name by property name; check its product before sending credentials anywhere.
-        if ($_ -is [AtlassianPS.ServerData] -and $_.Type -ne 'Jira') {
+        # Match the type name, so a profile read back from CLIXML is checked too.
+        if ($null -ne $_ -and $_.PSObject.TypeNames -match '^(Deserialized\.)?AtlassianPS\.ServerData$' -and "$($_.Type)" -ne 'Jira') {
             ThrowError -ExceptionType 'System.ArgumentException' `
                 -Message "The saved server '$($_.Name)' is not a Jira server." `
                 -ErrorId 'JiraConnection.WrongProduct' `
@@ -64,10 +66,9 @@
 
         # Read $Name, not $PSBoundParameters: PowerShell resets pipeline-bound variables per input object, but not the dictionary.
         $connectionName = if ($Name) { $Name } elseif ($Uri.IsAbsoluteUri) { $Uri.Host }
-        $token = switch ($PSCmdlet.ParameterSetName) {
-            'ApiToken' { $ApiToken }
-            'PersonalAccessToken' { $PersonalAccessToken }
-        }
+        # Assign directly: a switch or if statement would unwrap a one-element array into a valid-looking token.
+        $token = $ApiToken
+        if ($PSCmdlet.ParameterSetName -eq 'PersonalAccessToken') { $token = $PersonalAccessToken }
 
         $candidate = Invoke-JiraConnectionRegistry -Method NewCandidate -ArgumentList $connectionName, $Uri, $PSCmdlet.ParameterSetName, $EmailAddress, $Credential, $token
         try {

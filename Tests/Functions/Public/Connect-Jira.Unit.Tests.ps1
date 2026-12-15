@@ -72,6 +72,9 @@ InModuleScope JiraPS {
                     Should -Throw -ExpectedMessage "*'contract-wiki' is not a Jira server*" -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
                 { Get-AtlassianServerConfiguration -Name contract-wiki | Connect-Jira -PersonalAccessToken secret } |
                     Should -Throw -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
+                $exported = [System.Management.Automation.PSSerializer]::Serialize((Get-AtlassianServerConfiguration -Name contract-wiki))
+                { [System.Management.Automation.PSSerializer]::Deserialize($exported) | Connect-Jira -PersonalAccessToken secret } |
+                    Should -Throw -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
                 Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
             }
             finally {
@@ -120,6 +123,9 @@ InModuleScope JiraPS {
         It 'rejects invalid authentication before HTTP' {
             { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -PersonalAccessToken '' } | Should -Throw
             { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -EmailAddress ' ' -ApiToken token } | Should -Throw '*requires EmailAddress*'
+            { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -EmailAddress 'me@example.com' } | Should -Throw '*Token must be*'
+            { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -EmailAddress 'me@example.com' -ApiToken @('token') } | Should -Throw '*Token must be*'
+            { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -PersonalAccessToken @('token') } | Should -Throw '*Token must be*'
             { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -Anonymous -PersonalAccessToken token } | Should -Throw
             { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -Anonymous:$false } | Should -Throw '*Supply -Anonymous*'
             { Connect-Jira -Name contract-invalid -Uri ftp://jira.example.com -Anonymous } | Should -Throw '*absolute HTTP(S) URI*'

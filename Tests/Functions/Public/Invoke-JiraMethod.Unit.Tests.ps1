@@ -197,6 +197,8 @@ InModuleScope JiraPS {
             { Invoke-JiraMethod '/rest/api/2/field' -Connection $connection -PersonalAccessToken 'secret' } | Should -Throw
             { Invoke-JiraMethod '/rest/api/2/field' -Connection (Get-JiraConnection missing -ErrorAction SilentlyContinue) } |
                 Should -Throw -ExpectedMessage 'Connection is null.*' -ErrorId 'JiraConnection.Null,Invoke-JiraMethod'
+            { Invoke-JiraMethod '/rest/api/2/group' -Method Post -Connection $null -WhatIf } |
+                Should -Throw -ErrorId 'JiraConnection.Null,Invoke-JiraMethod'
             $requests.Count | Should -Be 0
         }
 

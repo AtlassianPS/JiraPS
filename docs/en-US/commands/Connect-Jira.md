@@ -23,7 +23,7 @@ Connect-Jira [-Uri] <uri> -Credential <pscredential> [-Name <string>] [-Default]
 ### ApiToken
 
 ```powershell
-Connect-Jira [-Uri] <uri> -EmailAddress <string> -ApiToken <Object> [-Name <string>] [-Default] [<CommonParameters>]
+Connect-Jira [-Uri] <uri> -EmailAddress <string> [-ApiToken <Object>] [-Name <string>] [-Default] [<CommonParameters>]
 ```
 
 ### PersonalAccessToken
@@ -191,13 +191,14 @@ Accept wildcard characters: False
 
 Cloud API token as a nonempty string or SecureString.
 The module keeps its own copy of the secret and resolves a normal Cloud site URL automatically.
+Supply it with EmailAddress: Connect-Jira does not prompt for a missing token, because the prompt would show the secret.
 
 ```yaml
 Type: Object
 Parameter Sets: ApiToken
 Aliases: None
 
-Required: True
+Required: False
 Position: Named
 Default value: None
 Accept pipeline input: False
