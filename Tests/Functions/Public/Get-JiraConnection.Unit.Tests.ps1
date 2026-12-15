@@ -35,11 +35,23 @@ InModuleScope JiraPS {
             }
         }
 
-        It 'lists Jira connections using shared names and IDs' {
+        It 'lists Jira connections and finds one by name regardless of case' {
             $connection = Connect-Jira -Name contract-first -Uri https://jira.example.com -Anonymous
 
-            (Get-JiraConnection -Name CONTRACT-FIRST).InstanceId | Should -Be $connection.InstanceId
-            (Get-JiraConnection -Id $connection.Id).InstanceId | Should -Be $connection.InstanceId
+            (Get-JiraConnection CONTRACT-FIRST).InstanceId | Should -Be $connection.InstanceId
+            (Get-JiraConnection).InstanceId | Should -Contain $connection.InstanceId
+        }
+
+        It 'reports a missing name' {
+            $result = Get-JiraConnection contract-missing -ErrorVariable lookupError -ErrorAction SilentlyContinue
+
+            $result | Should -BeNullOrEmpty
+            $lookupError[0].FullyQualifiedErrorId | Should -Be 'JiraConnection.NotFound,Get-JiraConnection'
+            $lookupError[0].Exception.Message | Should -Be "No Jira connection is named 'contract-missing'."
+        }
+
+        It 'rejects an empty name' {
+            { Get-JiraConnection -Name '' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Get-JiraConnection'
         }
     }
 }

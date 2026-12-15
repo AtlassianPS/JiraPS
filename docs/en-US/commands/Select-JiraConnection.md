@@ -14,61 +14,49 @@ Select an active connection as the Jira default.
 
 ## SYNTAX
 
-### Object (Default)
+### Name (Default)
 
 ```powershell
-Select-JiraConnection -Connection <AtlassianPS.Connection> [<CommonParameters>]
+Select-JiraConnection [-Name] <string> [<CommonParameters>]
 ```
 
-### Name
+### Connection
 
 ```powershell
-Select-JiraConnection -Name <string> [<CommonParameters>]
-```
-
-### Id
-
-```powershell
-Select-JiraConnection -Id <int> [<CommonParameters>]
+Select-JiraConnection [-Connection] <AtlassianPS.Connection> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Select an active connection as the Jira default.
+Select an active connection as the Jira default and return it.
+Jira commands that omit Connection use the default.
+A name that matches no connection writes an error and keeps the current default.
+A disconnected connection is rejected.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 
 ```powershell
-Get-JiraConnection -Name work | Select-JiraConnection
+Select-JiraConnection work
 ```
 
-Select by pipeline object.
+Select the connection named work.
 
 ### EXAMPLE 2
 
 ```powershell
-Select-JiraConnection -Name work
+$admin = Connect-Jira 'https://jira.example.com' -Name admin -Credential (Get-Credential)
+$admin | Select-JiraConnection
 ```
 
-Select by name.
-
-### EXAMPLE 3
-
-```powershell
-Select-JiraConnection -Id $work.Id
-```
-
-Select by runtime ID.
+Select a connection object from the pipeline.
 
 ## PARAMETERS
 
 ### -Connection
 
-Active Jira connection for this operation.
-When omitted, the command uses the selected Jira default.
-Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
+Active Jira connection to select.
 
 ```yaml
 Type: AtlassianPS.Connection
@@ -76,8 +64,8 @@ DefaultValue: None
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
-- Name: Object
-  Position: Named
+- Name: Connection
+  Position: 0
   IsRequired: true
   ValueFromPipeline: true
   ValueFromPipelineByPropertyName: false
@@ -87,30 +75,9 @@ AcceptedValues: []
 HelpMessage: ''
 ```
 
-### -Id
-
-Runtime numeric connection ID, unique across products for the current shared runtime.
-
-```yaml
-Type: Int32
-DefaultValue: None
-SupportsWildcards: false
-Aliases: []
-ParameterSets:
-- Name: Id
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-DontShow: false
-AcceptedValues: []
-HelpMessage: ''
-```
-
 ### -Name
 
-Friendly connection name, unique without case sensitivity within Jira.
+Connection name, without case sensitivity.
 
 ```yaml
 Type: String
@@ -119,7 +86,7 @@ SupportsWildcards: false
 Aliases: []
 ParameterSets:
 - Name: Name
-  Position: Named
+  Position: 0
   IsRequired: true
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false

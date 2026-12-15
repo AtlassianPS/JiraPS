@@ -14,15 +14,15 @@ BeforeAll {
 
 InModuleScope JiraPS {
     Describe 'Connection request isolation' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+        }
+
         BeforeEach {
             $script:previousDefault = Get-JiraConnection -Default
             $script:requests = [Collections.Generic.List[Object]]::new()
-            $script:first = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name isolation-first -Product Jira -BaseUri https://jira.example.com -PersonalAccessToken first-secret
-            $script:second = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name isolation-second -Product Jira -BaseUri https://jira.example.com -PersonalAccessToken second-secret
-            foreach ($candidate in @($first, $second)) {
-                $candidate.SetValidationResult('Server', 'validated-user')
-                $null = AtlassianPS.Configuration\Register-AtlassianConnection -Connection $candidate
-            }
+            $script:first = New-TestJiraConnection -Name isolation-first -PersonalAccessToken first-secret -Username validated-user
+            $script:second = New-TestJiraConnection -Name isolation-second -PersonalAccessToken second-secret -Username validated-user
             Mock Invoke-WebRequest {
                 $script:requests.Add([PSCustomObject]@{
                         Uri           = $Uri

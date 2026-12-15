@@ -11,6 +11,7 @@
         [AtlassianPS.JiraPS.UserTransformation()]
         [AtlassianPS.JiraPS.User]$InputObject,
 
+        [Parameter(Mandatory)]
         [AtlassianPS.Connection]$RequestContext
     )
 

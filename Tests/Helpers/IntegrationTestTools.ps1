@@ -270,7 +270,7 @@ function Connect-JiraTestServer {
     }
 
     $name = '__integration-default'
-    $existing = Get-JiraConnection -Name $name
+    $existing = Get-JiraConnection -Name $name -ErrorAction SilentlyContinue
     if ($existing) { $existing | Disconnect-Jira }
     $parameters = @{
         Name    = $name

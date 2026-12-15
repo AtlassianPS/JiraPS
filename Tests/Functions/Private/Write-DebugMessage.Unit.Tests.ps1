@@ -57,10 +57,10 @@ InModuleScope JiraPS {
         }
 
         It "restores parameter diagnostics before connection resolution fails" {
-            Mock New-JiraCandidate { throw 'expected-diagnostic-failure' }
+            Mock Confirm-JiraCandidate { throw 'expected-diagnostic-failure' }
             $script:diagnosticError = $null
             $output = & {
-                try { Connect-Jira -Name diagnostic -Uri https://example.com -ApiToken sentinel-token -Debug }
+                try { Connect-Jira -Name diagnostic -Uri https://example.com -EmailAddress user@example.com -ApiToken sentinel-token -Debug }
                 catch { $script:diagnosticError = $_ }
             } 5>&1 | Out-String
 

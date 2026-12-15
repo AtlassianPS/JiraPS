@@ -46,27 +46,51 @@ InModuleScope JiraPS {
             $second.GetAuthorizationHeader() | Should -Be 'Bearer second'
         }
 
-        It 'uses only the profile endpoint and explicitly supplied authentication' {
+        It 'connects to piped profiles with the supplied authentication and names each connection after its profile' {
             Add-AtlassianServerConfiguration -Name contract-saved -Type Jira -Uri https://jira.example.com/jira
-            $profile = Get-AtlassianServerConfiguration -Name contract-saved
-            $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate]::new()
+            Add-AtlassianServerConfiguration -Name contract-other -Type Jira -Uri https://other.example.com
 
             try {
-                $profile.Headers = @{ Authorization = 'stored-header' }
-                $profile.Certificate = $certificate
-                $profile.Session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
-                $profile.Session.Headers['Authorization'] = 'stored-session'
+                $connections = @(Get-AtlassianServerConfiguration -Name contract-saved, contract-other | Connect-Jira -PersonalAccessToken supplied-token)
 
-                $connection = Connect-Jira -Name contract-profile -Profile contract-saved -PersonalAccessToken supplied-token
-
-                $connection.BaseUri.AbsoluteUri | Should -Be 'https://jira.example.com/jira'
-                $connection.GetAuthorizationHeader() | Should -Be 'Bearer supplied-token'
-                $connection.Username | Should -Be 'validated-user'
+                $connections.Name | Should -Be @('contract-saved', 'contract-other')
+                $connections[0].BaseUri.AbsoluteUri | Should -Be 'https://jira.example.com/jira'
+                $connections[1].BaseUri.AbsoluteUri | Should -Be 'https://other.example.com/'
+                $connections[0].GetAuthorizationHeader() | Should -Be 'Bearer supplied-token'
+                $connections[0].Username | Should -Be 'validated-user'
             }
             finally {
-                Remove-AtlassianServerConfiguration -Name contract-saved -Confirm:$false
-                $certificate.Dispose()
+                Remove-AtlassianServerConfiguration -Name contract-saved, contract-other -Confirm:$false
             }
+        }
+
+        It 'rejects a piped profile of another product before any request' {
+            Add-AtlassianServerConfiguration -Name contract-wiki -Type Confluence -Uri https://wiki.example.com
+
+            try {
+                { Get-AtlassianServerConfiguration -Name contract-wiki | Connect-Jira -Anonymous } |
+                    Should -Throw -ExpectedMessage "*'contract-wiki' is not a Jira server*" -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
+                { Get-AtlassianServerConfiguration -Name contract-wiki | Connect-Jira -PersonalAccessToken secret } |
+                    Should -Throw -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
+                Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
+            }
+            finally {
+                Remove-AtlassianServerConfiguration -Name contract-wiki -Confirm:$false
+            }
+        }
+
+        It 'names the connection after the URI host by default' {
+            $connection = Connect-Jira https://contract-host.example.com -PersonalAccessToken token
+
+            $connection.Name | Should -Be 'contract-host.example.com'
+        }
+
+        It 'rejects a name that is in use before any request' {
+            $null = New-TestJiraConnection -Name contract-taken
+
+            { Connect-Jira https://jira.example.com -Name CONTRACT-TAKEN -Anonymous } |
+                Should -Throw -ExpectedMessage "*named 'contract-taken' already exists*" -ErrorId 'JiraConnection.NewCandidate,Connect-Jira'
+            Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
         }
 
         It 'does not register or change defaults after anonymous metadata with failed identity validation' {
@@ -79,7 +103,7 @@ InModuleScope JiraPS {
             $before = (Get-JiraConnection -Default).InstanceId
 
             { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -PersonalAccessToken sentinel -Default } | Should -Throw '*identity*'
-            Get-JiraConnection -Name contract-invalid | Should -BeNullOrEmpty
+            Get-JiraConnection -Name contract-invalid -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $before
         }
 
@@ -89,14 +113,16 @@ InModuleScope JiraPS {
 
             { Connect-Jira -Name contract-transport -Uri https://jira.example.com -Anonymous } | Should -Throw '*Metadata transport failed*'
 
-            Get-JiraConnection -Name contract-transport | Should -BeNullOrEmpty
+            Get-JiraConnection -Name contract-transport -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $before
         }
 
         It 'rejects invalid authentication before HTTP' {
             { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -PersonalAccessToken '' } | Should -Throw
-            { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -ApiToken token } | Should -Throw
+            { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -EmailAddress ' ' -ApiToken token } | Should -Throw '*requires EmailAddress*'
             { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -Anonymous -PersonalAccessToken token } | Should -Throw
+            { Connect-Jira -Name contract-invalid -Uri https://jira.example.com -Anonymous:$false } | Should -Throw '*Supply -Anonymous*'
+            { Connect-Jira -Name contract-invalid -Uri ftp://jira.example.com -Anonymous } | Should -Throw '*absolute HTTP(S) URI*'
             Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
         }
 
@@ -140,7 +166,7 @@ InModuleScope JiraPS {
             { Connect-Jira -Name review-transport -Uri https://jira.example.com -Anonymous } |
                 Should -Throw -ExpectedMessage '*Connection refused sentinel*'
 
-            Get-JiraConnection -Name review-transport | Should -BeNullOrEmpty
+            Get-JiraConnection -Name review-transport -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
             Should -Invoke Invoke-WebRequest -Exactly 1
         }
@@ -206,7 +232,7 @@ InModuleScope JiraPS {
 
             { Connect-Jira -Name review-invalid-self -Uri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -EmailAddress identity@example.com -ApiToken test-token } |
                 Should -Throw
-            Get-JiraConnection -Name review-invalid-self | Should -BeNullOrEmpty
+            Get-JiraConnection -Name review-invalid-self -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             Should -Invoke Invoke-WebRequest -Exactly 2
         }
 
@@ -227,7 +253,7 @@ InModuleScope JiraPS {
             { Connect-Jira -Name review-invalid -Uri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -Anonymous } |
                 Should -Throw -ExpectedMessage '*baseUrl*'
 
-            Get-JiraConnection -Name review-invalid | Should -BeNullOrEmpty
+            Get-JiraConnection -Name review-invalid -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
             Should -Invoke Invoke-WebRequest -Exactly 1
         }

@@ -84,9 +84,9 @@ Disconnect-Jira -Connection $work
 
 Ordinary Jira commands accept `Connection` and otherwise use the selected Jira default.
 Authentication belongs to connection creation; the per-call `Credential` and `Session` parameters are removed.
-Use `Add-AtlassianServerConfiguration` for saved endpoints and `Connect-Jira -Profile` to connect explicitly.
+Use `Add-AtlassianServerConfiguration` for saved endpoints and pipe one to `Connect-Jira`, as in `Get-AtlassianServerConfiguration -Name work | Connect-Jira -Credential $credential`.
 No command imports the installed module's legacy `server_config` automatically.
-For standalone REST work, `Invoke-JiraMethod` accepts `BaseUri` and authentication in the same call.
+`Invoke-JiraMethod` uses a connection like every other command.
 
 ### Exact selectors, search and paging
 
@@ -449,8 +449,7 @@ Invoke-JiraMethod '/rest/api/2/issue/TEST-1' -QueryParameter @{ fields = 'summar
 Invoke-JiraMethod '/rest/api/2/group' -Method Post -Body @{ name = 'release-reviewers' } -Connection $connection
 ```
 
-Select a connection through Connection, ConnectionName or the default.
-Standalone authentication requires BaseUri with Credential, EmailAddress and ApiToken, PersonalAccessToken, or Anonymous.
+Select a connection through Connection or the default.
 Authentication overrides on selected connections are no longer supported.
 
 Paging must be explicit, and First, Skip, IncludeTotalCount and PageSize require Paging.

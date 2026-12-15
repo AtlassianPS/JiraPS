@@ -10,7 +10,7 @@
         [AtlassianPS.JiraPS.Issue]
         $InputObject,
 
-        [Parameter()]
+        [Parameter( Mandatory )]
         [AtlassianPS.Connection]
         $RequestContext
     )

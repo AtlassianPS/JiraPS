@@ -29,7 +29,7 @@ InModuleScope JiraPS {
                     $Paging
                 )
 
-                Resolve-JiraRequestContext -RequestContext (AtlassianPS.Configuration\Get-AtlassianConnection -Product Jira -Default) -Uri $Uri -GetParameter $GetParameter -DefaultPageSize $DefaultPageSize -Paging:$Paging -Cmdlet $PSCmdlet
+                Resolve-JiraRequestContext -RequestContext (Get-JiraConnection -Default) -Uri $Uri -GetParameter $GetParameter -DefaultPageSize $DefaultPageSize -Paging:$Paging -Cmdlet $PSCmdlet
             }
         }
 

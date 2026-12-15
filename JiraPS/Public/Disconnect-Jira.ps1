@@ -1,39 +1,38 @@
 ﻿function Disconnect-Jira {
     # .ExternalHelp ..\JiraPS-help.xml
-    [CmdletBinding( SupportsShouldProcess, DefaultParameterSetName = 'Default' )]
+    [CmdletBinding( SupportsShouldProcess, DefaultParameterSetName = 'Name' )]
     param(
-        [Parameter( Mandatory, ValueFromPipeline, ParameterSetName = 'Object' )]
-        [AtlassianPS.Connection]
-        $Connection,
-
-        [Parameter( Mandatory, ParameterSetName = 'Name' )]
+        [Parameter( Position = 0, ParameterSetName = 'Name' )]
+        [ValidateNotNullOrEmpty()]
         [String]
         $Name,
 
-        [Parameter( Mandatory, ParameterSetName = 'Id' )]
-        [Int]
-        $Id,
+        [Parameter( Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'Connection' )]
+        [AtlassianPS.Connection]
+        $Connection,
 
         [Parameter( Mandatory, ParameterSetName = 'All' )]
         [Switch]
         $All
     )
 
+    # Every branch acts in process, so an empty upstream pipeline disconnects nothing.
     process {
         if ($PSCmdlet.ParameterSetName -eq 'All' -and -not $All) { throw 'All must be enabled explicitly.' }
 
         $targets = switch ($PSCmdlet.ParameterSetName) {
-            'Object' { AtlassianPS.Configuration\Resolve-AtlassianRequestContext -Product Jira -Connection $Connection }
-            'Name' { Get-JiraConnection -Name $Name }
-            'Id' { Get-JiraConnection -Id $Id }
-            'All' { Get-JiraConnection }
-            'Default' { Get-JiraConnection -Default }
+            'Connection' { $Connection }
+            'All' { Invoke-JiraConnectionRegistry -Method List }
+            default {
+                # Get-JiraConnection reports a missing name.
+                if ($Name) { Get-JiraConnection -Name $Name }
+                else { Get-JiraConnection -Default }
+            }
         }
-        if (-not $targets -and $PSCmdlet.ParameterSetName -ne 'Default') { throw 'Jira connection not found.' }
 
         foreach ($target in $targets) {
             if ($PSCmdlet.ShouldProcess($target.ToString(), 'Disconnect Jira')) {
-                AtlassianPS.Configuration\Disconnect-AtlassianConnection -Connection $target -Confirm:$false
+                Invoke-JiraConnectionRegistry -Method Disconnect -ArgumentList $target
                 if ($script:JiraCache) {
                     foreach ($key in @($script:JiraCache.Keys | Where-Object { $_ -like "$($target.InstanceId):*" })) {
                         $script:JiraCache.Remove($key)

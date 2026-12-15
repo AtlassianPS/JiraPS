@@ -136,7 +136,7 @@ InModuleScope JiraPS {
             $script:identityStatus = [System.Net.HttpStatusCode]$Status
             { Connect-Jira -Name validation-denied -Uri https://jira.example.com -PersonalAccessToken sentinel-token -Default } |
                 Should -Throw -ErrorId "InvalidResponse.Status$Status*"
-            Get-JiraConnection -Name validation-denied | Should -BeNullOrEmpty
+            Get-JiraConnection -Name validation-denied -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
         }
 
@@ -149,7 +149,7 @@ InModuleScope JiraPS {
             $script:metadata = '{}'
             $script:identity = $Identity
             { Connect-Jira -Name validation-invalid -Uri https://jira.example.com -PersonalAccessToken sentinel-token -Default } | Should -Throw '*identity*'
-            Get-JiraConnection -Name validation-invalid | Should -BeNullOrEmpty
+            Get-JiraConnection -Name validation-invalid -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
         }
 
@@ -161,7 +161,7 @@ InModuleScope JiraPS {
             $script:metadata = @{ deploymentType = $Metadata } | ConvertTo-Json -Compress
             $script:identity = $Identity
             { Connect-Jira -Name validation-conflict -Uri https://jira.example.com -PersonalAccessToken sentinel-token -Default } | Should -Throw '*Conflicting*'
-            Get-JiraConnection -Name validation-conflict | Should -BeNullOrEmpty
+            Get-JiraConnection -Name validation-conflict -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
         }
 
@@ -224,7 +224,7 @@ InModuleScope JiraPS {
             $script:metadataStatus = [System.Net.HttpStatusCode]$Status
             $script:metadata = $Metadata
             { Connect-Jira -Name validation-anonymous -Uri https://jira.example.com -Anonymous -Default } | Should -Throw '*Allow anonymous access to that endpoint or use authenticated Connect-Jira*'
-            Get-JiraConnection -Name validation-anonymous | Should -BeNullOrEmpty
+            Get-JiraConnection -Name validation-anonymous -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
             Should -Invoke Invoke-WebRequest -Exactly 1
             Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.AbsolutePath -eq '/rest/api/2/project' -or $Uri.AbsolutePath -eq '/rest/api/2/myself' }
@@ -236,9 +236,9 @@ InModuleScope JiraPS {
             @{ Mode = 'PersonalAccessToken'; Method = 'GET'; Resource = '/rest/api/2/project' }
             @{ Mode = 'Anonymous'; Method = 'GET'; Resource = '/rest/api/2/issue/TEST-1' }
         ) {
-            $authentication = if ($Mode -eq 'Anonymous') { @{ Anonymous = $true } }
+            $authentication = if ($Mode -eq 'Anonymous') { @{} }
             else { @{ PersonalAccessToken = 'sentinel-token' } }
-            $candidate = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name validation-probe -Product Jira -BaseUri https://jira.example.com @authentication
+            $candidate = New-TestJiraConnection -Name validation-probe -Candidate @authentication
             try {
                 { Invoke-JiraRequest -Uri $Resource -Method $Method -RequestContext $candidate } | Should -Throw '*restricted*'
                 Should -Invoke Invoke-WebRequest -Exactly 0

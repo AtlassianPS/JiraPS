@@ -1,6 +1,6 @@
 ﻿function Invoke-JiraMethod {
     # .ExternalHelp ..\JiraPS-help.xml
-    [CmdletBinding(SupportsPaging, SupportsShouldProcess, PositionalBinding = $false, DefaultParameterSetName = 'Connection')]
+    [CmdletBinding(SupportsPaging, SupportsShouldProcess, PositionalBinding = $false)]
     param(
         [Parameter(Mandatory, Position = 0)]
         [Uri]
@@ -42,49 +42,8 @@
         [Int]
         $TimeoutSec = 100,
 
-        [Parameter(ParameterSetName = 'Connection')]
-        [ValidateNotNull()]
         [AtlassianPS.Connection]
-        $Connection,
-
-        [Parameter(Mandatory, ParameterSetName = 'NamedConnection')]
-        [ValidateNotNullOrEmpty()]
-        [String]
-        $ConnectionName,
-
-        [Parameter(Mandatory, ParameterSetName = 'Basic')]
-        [Parameter(Mandatory, ParameterSetName = 'CloudToken')]
-        [Parameter(Mandatory, ParameterSetName = 'PersonalAccessToken')]
-        [Parameter(Mandatory, ParameterSetName = 'Anonymous')]
-        [ValidateNotNull()]
-        [Uri]
-        $BaseUri,
-
-        [Parameter(Mandatory, ParameterSetName = 'Basic')]
-        [ValidateNotNull()]
-        [System.Management.Automation.Credential()]
-        [PSCredential]
-        $Credential,
-
-        [Parameter(Mandatory, ParameterSetName = 'CloudToken')]
-        [ValidateNotNullOrEmpty()]
-        [String]
-        $EmailAddress,
-
-        [Parameter(Mandatory, ParameterSetName = 'CloudToken')]
-        [ValidateNotNull()]
-        [Object]
-        $ApiToken,
-
-        [Parameter(Mandatory, ParameterSetName = 'PersonalAccessToken')]
-        [Alias('PAT', 'BearerToken')]
-        [ValidateNotNull()]
-        [Object]
-        $PersonalAccessToken,
-
-        [Parameter(Mandatory, ParameterSetName = 'Anonymous')]
-        [Switch]
-        $Anonymous
+        $Connection
     )
 
     process {
@@ -98,7 +57,6 @@
         if ($PSBoundParameters.ContainsKey('PageSize') -and $QueryParameter.ContainsKey('maxResults')) {
             throw 'Supply PageSize or QueryParameter.maxResults, not both.'
         }
-        if ($PSCmdlet.ParameterSetName -eq 'Anonymous' -and -not $Anonymous) { throw 'Supply -Anonymous to request anonymous access.' }
 
         if ($OutFile) {
             $provider = $null
@@ -111,28 +69,17 @@
         if ($OutFile) { $target = "$target -> $OutFile" }
         if (($Method -notin @('Get', 'Head', 'Options') -or $OutFile) -and -not $PSCmdlet.ShouldProcess($target, "$Method Jira request")) { return }
 
-        if ($BaseUri) {
-            $authentication = Get-JiraAuthenticationParameter -BoundParameters $PSBoundParameters
-            $context = New-JiraCandidate -Name Standalone -Uri $BaseUri -Authentication $authentication
+        $request = @{
+            Uri            = $Uri
+            Method         = $Method
+            GetParameter   = $QueryParameter
+            RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
+            Cmdlet         = $PSCmdlet
         }
-        else { $context = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters }
-        try {
-            if ($BaseUri) { $context.MakeStandalone([Guid]::Empty) }
-            $request = @{
-                Uri            = $Uri
-                Method         = $Method
-                GetParameter   = $QueryParameter
-                RequestContext = $context
-                Cmdlet         = $PSCmdlet
-            }
-            foreach ($key in @('Body', 'ContentType', 'Headers', 'Paging', 'PageSize', 'RawResponse', 'TimeoutSec', 'First', 'Skip', 'IncludeTotalCount')) {
-                if ($PSBoundParameters.ContainsKey($key)) { $request[$key] = $PSBoundParameters[$key] }
-            }
-            if ($OutFile) { $request['OutFile'] = $OutFile }
-            Invoke-JiraRequest @request
+        foreach ($key in @('Body', 'ContentType', 'Headers', 'Paging', 'PageSize', 'RawResponse', 'TimeoutSec', 'First', 'Skip', 'IncludeTotalCount')) {
+            if ($PSBoundParameters.ContainsKey($key)) { $request[$key] = $PSBoundParameters[$key] }
         }
-        finally {
-            if ($BaseUri) { $context.Dispose() }
-        }
+        if ($OutFile) { $request['OutFile'] = $OutFile }
+        Invoke-JiraRequest @request
     }
 }

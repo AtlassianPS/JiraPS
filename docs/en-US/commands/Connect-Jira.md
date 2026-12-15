@@ -14,23 +14,40 @@ Validate and open a named Jira connection.
 
 ## SYNTAX
 
-### Uri (Default)
+### Credential (Default)
 
 ```powershell
-Connect-Jira -Name <string> -Uri <uri> [-Credential <pscredential>] [-EmailAddress <string>] [-ApiToken <Object>] [-PersonalAccessToken <Object>] [-Anonymous] [-Default] [<CommonParameters>]
+Connect-Jira [-Uri] <uri> -Credential <pscredential> [-Name <string>] [-Default] [<CommonParameters>]
 ```
 
-### Profile
+### ApiToken
 
 ```powershell
-Connect-Jira -Name <string> -Profile <string> [-Credential <pscredential>] [-EmailAddress <string>] [-ApiToken <Object>] [-PersonalAccessToken <Object>] [-Anonymous] [-Default] [<CommonParameters>]
+Connect-Jira [-Uri] <uri> -EmailAddress <string> -ApiToken <Object> [-Name <string>] [-Default] [<CommonParameters>]
+```
+
+### PersonalAccessToken
+
+```powershell
+Connect-Jira [-Uri] <uri> -PersonalAccessToken <Object> [-Name <string>] [-Default] [<CommonParameters>]
+```
+
+### Anonymous
+
+```powershell
+Connect-Jira [-Uri] <uri> -Anonymous [-Name <string>] [-Default] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
 Create and return a named AtlassianPS.Connection after validating the Jira deployment and, for authenticated connections, the current user.
-Supply exactly one authentication method: Credential, EmailAddress with ApiToken, PersonalAccessToken, or Anonymous.
+Choose one authentication method: Credential, EmailAddress with ApiToken, PersonalAccessToken, or Anonymous.
+Without one, PowerShell prompts for a credential.
 Authentication is supplied for the new connection; it is never borrowed from an existing connection or a saved profile.
+
+The connection is named after the Name parameter, a piped saved profile, or the host of Uri, in that order.
+Names are unique within Jira without case sensitivity.
+A name that is already in use fails before any request is sent; pass another Name or disconnect the existing connection first.
 
 Recognized serverInfo deployment metadata takes precedence; a Jira version is not required.
 When metadata is absent or returns HTTP 403, 404 or 405, authenticated connections use the resolved Cloud gateway and the validated current-user response to identify the deployment.
@@ -49,49 +66,48 @@ Later connections preserve the existing default unless Default is supplied.
 ### EXAMPLE 1
 
 ```powershell
-$work = Connect-Jira -Name work -Uri 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $env:JIRA_API_TOKEN
-Get-JiraIssue -Key PROJ-1 -Connection $work
+Connect-Jira 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $env:JIRA_API_TOKEN
+Get-JiraIssue -Key PROJ-1
 ```
 
-Connect to Jira Cloud and retrieve an issue using the returned connection.
+Connect to Jira Cloud and retrieve an issue through the default connection.
+The connection is named `work.atlassian.net`.
 Use the normal Cloud site URL; discovery identifies the site and resolves the API gateway.
 
 ### EXAMPLE 2
 
 ```powershell
 $token = Read-Host 'Jira PAT' -AsSecureString
-$internal = Connect-Jira -Name internal -Uri 'https://jira.example.com/jira' -PersonalAccessToken $token
+$internal = Connect-Jira 'https://jira.example.com/jira' -Name internal -PersonalAccessToken $token
 Get-JiraProject -Connection $internal
 ```
 
-Connect to Data Center using a masked PAT input and list accessible projects.
+Connect to Data Center using a masked PAT input and list accessible projects through the returned connection.
 
 ### EXAMPLE 3
 
 ```powershell
 Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://work.atlassian.net'
-$work = Connect-Jira -Name work -Profile work -EmailAddress 'me@example.com' -ApiToken (Get-Secret JiraToken)
-Get-JiraIssue -Key PROJ-1 -Connection $work
+Get-AtlassianServerConfiguration -Name work | Connect-Jira -EmailAddress 'me@example.com' -ApiToken (Get-Secret JiraToken)
 ```
 
-Save a non-secret endpoint profile, supply its token from a secret vault, and retrieve an issue.
+Save a non-secret endpoint profile, then connect to it with a token from a secret vault.
+The connection is named after the profile.
+A profile of another product fails before any request is sent.
 Get-Secret requires Microsoft.PowerShell.SecretManagement and a configured vault; the vault module is optional.
-The profile stores endpoint settings, so each new connection still needs authentication.
 
 ### EXAMPLE 4
 
 ```powershell
-$credential = Get-Credential
-$internal = Connect-Jira -Name internal -Uri 'https://jira.example.com/jira' -Credential $credential
-Get-JiraIssue -Key PROJ-1 -Connection $internal
+Connect-Jira 'https://jira.example.com/jira' -Name admin -Credential (Get-Credential) -Default
 ```
 
-Connect to Data Center with a username and password, then retrieve an issue through that connection.
+Connect to Data Center with a username and password, and make the new connection the default.
 
 ### EXAMPLE 5
 
 ```powershell
-$public = Connect-Jira -Name public -Uri 'https://jira.example.com' -Anonymous
+$public = Connect-Jira 'https://jira.example.com' -Name public -Anonymous
 Get-JiraProject -Connection $public
 ```
 
@@ -100,73 +116,55 @@ The Jira endpoint and requested operation must permit anonymous access.
 
 ## PARAMETERS
 
+### -Uri
+
+Jira endpoint for the new connection: an absolute HTTP or HTTPS URI without user information, query or fragment.
+Supply the normal HTTPS Jira Cloud site URL when using ApiToken; site discovery resolves the API gateway automatically.
+A gateway URL such as `https://api.atlassian.com/ex/jira/<cloudId>` is accepted; without Name the connection is then named `api.atlassian.com`.
+For Data Center, include any Jira context path, such as /jira.
+Binds from the Uri property of a piped saved profile.
+
+```yaml
+Type: Uri
+Parameter Sets: (All)
+Aliases: None
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
 ### -Name
 
-Friendly connection name, unique without case sensitivity within Jira.
+Connection name, unique without case sensitivity within Jira.
+Binds from the Name property of a piped saved profile.
 
 ```yaml
 Type: String
 Parameter Sets: (All)
 Aliases: None
 
-Required: True
+Required: False
 Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Uri
-
-Jira endpoint for the new connection.
-Supply the normal HTTPS Jira Cloud site URL when using ApiToken; site discovery resolves the API gateway automatically.
-For Data Center, include any Jira context path, such as /jira.
-Uri and Profile cannot be combined.
-
-```yaml
-Type: Uri
-Parameter Sets: Uri
-Aliases: None
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Profile
-
-Name of a saved Jira endpoint profile.
-Create profiles with Add-AtlassianServerConfiguration.
-Connect-Jira uses the profile's endpoint.
-Supply authentication explicitly.
-
-```yaml
-Type: String
-Parameter Sets: Profile
-Aliases: None
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
+Default value: The profile name, otherwise the host of Uri
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
 ### -Credential
 
-Credential for the new connection: Data Center username/password or compatible Jira Cloud email/API token.
-Both the username and password must be nonempty; null or empty credentials fail.
-If Credential is omitted, supply another authentication method.
+Credential for the new connection: Data Center username and password, or a Jira Cloud email and API token.
+Both the username and password must be nonempty.
 For automatic Cloud site discovery and scoped-token routing, use EmailAddress with ApiToken.
 
 ```yaml
 Type: PSCredential
-Parameter Sets: (All)
+Parameter Sets: Credential
 Aliases: None
 
-Required: False
+Required: True
 Position: Named
 Default value: None
 Accept pipeline input: False
@@ -175,15 +173,14 @@ Accept wildcard characters: False
 
 ### -EmailAddress
 
-Jira Cloud authentication email to use with ApiToken in the same call.
-EmailAddress cannot be used with another authentication method.
+Jira Cloud authentication email for ApiToken.
 
 ```yaml
 Type: String
-Parameter Sets: (All)
+Parameter Sets: ApiToken
 Aliases: None
 
-Required: False
+Required: True
 Position: Named
 Default value: None
 Accept pipeline input: False
@@ -193,15 +190,14 @@ Accept wildcard characters: False
 ### -ApiToken
 
 Cloud API token as a nonempty string or SecureString.
-Supply the authentication email in the same call.
-The module normalizes the secret and resolves a normal Cloud site URL automatically.
+The module keeps its own copy of the secret and resolves a normal Cloud site URL automatically.
 
 ```yaml
 Type: Object
-Parameter Sets: (All)
+Parameter Sets: ApiToken
 Aliases: None
 
-Required: False
+Required: True
 Position: Named
 Default value: None
 Accept pipeline input: False
@@ -210,16 +206,16 @@ Accept wildcard characters: False
 
 ### -PersonalAccessToken
 
-Data Center PAT as a nonempty string or SecureString.
-PAT and BearerToken are aliases.
-No dummy username is required.
+Data Center personal access token as a nonempty string or SecureString.
+PAT is an alias.
+No username is required.
 
 ```yaml
 Type: Object
-Parameter Sets: (All)
-Aliases: PAT, BearerToken
+Parameter Sets: PersonalAccessToken
+Aliases: PAT
 
-Required: False
+Required: True
 Position: Named
 Default value: None
 Accept pipeline input: False
@@ -228,16 +224,16 @@ Accept wildcard characters: False
 
 ### -Anonymous
 
-Explicit anonymous authentication when the Jira endpoint permits it.
+Connect without authentication when the Jira endpoint permits it.
 Requires recognized deployment metadata from /rest/api/2/serverInfo.
 Never borrows the default connection identity.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: (All)
+Parameter Sets: Anonymous
 Aliases: None
 
-Required: False
+Required: True
 Position: Named
 Default value: None
 Accept pipeline input: False
@@ -268,9 +264,9 @@ Supports standard PowerShell common parameters.
 
 ## INPUTS
 
-### None
+### AtlassianPS.ServerData
 
-This command does not accept pipeline input.
+A saved profile from Get-AtlassianServerConfiguration binds Uri and Name.
 
 ## OUTPUTS
 

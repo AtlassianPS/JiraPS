@@ -1,17 +1,34 @@
 ﻿function Get-JiraConnection {
     # .ExternalHelp ..\JiraPS-help.xml
-    [CmdletBinding()]
+    [CmdletBinding( DefaultParameterSetName = 'All' )]
     [OutputType( [AtlassianPS.Connection] )]
     param(
+        [Parameter( Mandatory, Position = 0, ParameterSetName = 'Name' )]
+        [ValidateNotNullOrEmpty()]
         [String]
         $Name,
 
-        [Int]
-        $Id,
-
+        [Parameter( Mandatory, ParameterSetName = 'Default' )]
         [Switch]
         $Default
     )
 
-    AtlassianPS.Configuration\Get-AtlassianConnection -Product Jira @PSBoundParameters
+    switch ($PSCmdlet.ParameterSetName) {
+        'Name' {
+            $connection = Invoke-JiraConnectionRegistry -Method Find -ArgumentList $Name
+            if ($connection) { $connection }
+            else {
+                WriteError -ExceptionType 'System.Management.Automation.ItemNotFoundException' `
+                    -Message "No Jira connection is named '$Name'." `
+                    -ErrorId 'JiraConnection.NotFound' `
+                    -Category ObjectNotFound `
+                    -TargetObject $Name `
+                    -Cmdlet $PSCmdlet
+            }
+        }
+        'Default' {
+            if ($Default) { (AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira).Default }
+        }
+        default { Invoke-JiraConnectionRegistry -Method List }
+    }
 }

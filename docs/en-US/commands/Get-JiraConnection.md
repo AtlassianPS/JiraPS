@@ -14,13 +14,29 @@ List active Jira connections.
 
 ## SYNTAX
 
+### All (Default)
+
 ```powershell
-Get-JiraConnection [[-Name] <string>] [[-Id] <int>] [-Default] [<CommonParameters>]
+Get-JiraConnection [<CommonParameters>]
+```
+
+### Name
+
+```powershell
+Get-JiraConnection [-Name] <string> [<CommonParameters>]
+```
+
+### Default
+
+```powershell
+Get-JiraConnection -Default [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-List active Jira connections.
+List active Jira connections in the order they were opened.
+The listing shows each connection's name, whether it is the default, the validated user, the site and the authentication method.
+A name that matches no connection writes an error.
 
 ## EXAMPLES
 
@@ -35,10 +51,11 @@ List active Jira connections.
 ### EXAMPLE 2
 
 ```powershell
-Get-JiraConnection -Name work
+$work = Get-JiraConnection work
+Get-JiraIssue -Key PROJ-1 -Connection $work
 ```
 
-Find the named connection.
+Find the connection named work and use it for one command.
 
 ### EXAMPLE 3
 
@@ -46,37 +63,21 @@ Find the named connection.
 Get-JiraConnection -Default
 ```
 
-Inspect the current Jira default.
+Return the current Jira default, or nothing when no connection is selected.
 
 ## PARAMETERS
 
 ### -Name
 
-Friendly connection name, unique without case sensitivity within Jira.
+Connection name, without case sensitivity.
 
 ```yaml
 Type: String
-Parameter Sets: (All)
+Parameter Sets: Name
 Aliases: None
 
-Required: False
+Required: True
 Position: 0
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Id
-
-Runtime numeric connection ID, unique across products for the current shared runtime.
-
-```yaml
-Type: Int32
-Parameter Sets: (All)
-Aliases: None
-
-Required: False
-Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -88,10 +89,10 @@ Return only the current Jira default connection.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: (All)
+Parameter Sets: Default
 Aliases: None
 
-Required: False
+Required: True
 Position: Named
 Default value: None
 Accept pipeline input: False

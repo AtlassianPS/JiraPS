@@ -86,7 +86,7 @@ Describe "Integration Test Configuration" -Tag 'Integration', 'Smoke', 'Cloud' {
             # Use -ApiToken/-EmailAddress which is the documented happy path for Jira Cloud
             $secureToken = ConvertTo-SecureString -String $env.Password -AsPlainText -Force
 
-            $existing = Get-JiraConnection -Name configuration-auth
+            $existing = Get-JiraConnection -Name configuration-auth -ErrorAction SilentlyContinue
             if ($existing) { $existing | Disconnect-Jira }
             try {
                 $session = Connect-Jira -Name configuration-auth -Uri $env.CloudUrl -ApiToken $secureToken -EmailAddress $env.Username -ErrorAction Stop

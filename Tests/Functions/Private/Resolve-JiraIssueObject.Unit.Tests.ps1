@@ -15,28 +15,26 @@ BeforeAll {
 InModuleScope JiraPS {
 
     Describe 'Resolve-JiraIssueObject' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+        }
+
         BeforeEach {
-            $script:source = New-AtlassianConnectionContext -Name nested-issue -Product Jira -BaseUri https://jira.example.com -PersonalAccessToken source-secret
-            $source.SetValidationResult('Server', 'source-user')
-            $null = Register-AtlassianConnection -Connection $source
-            $script:context = Resolve-AtlassianRequestContext -Product Jira -Connection $source -PersonalAccessToken override-secret
+            $script:context = New-TestJiraConnection -Name nested-issue -PersonalAccessToken source-secret -Username source-user
         }
 
         AfterEach {
             $context.Dispose()
-            Disconnect-AtlassianConnection -Connection $source
         }
 
-        It 'resolves a stub with the effective override identity and isolated cookies' {
+        It 'resolves a stub through the command connection' {
             Mock Get-JiraIssue { [AtlassianPS.JiraPS.Issue]@{ Key = $Issue.Key; RestURL = 'https://jira.example.com/rest/api/2/issue/TEST-1' } }
             $result = Resolve-JiraIssueObject -InputObject ([AtlassianPS.JiraPS.Issue]@{ Key = 'TEST-1' }) -RequestContext $context
 
             $result.Key | Should -Be 'TEST-1'
             Should -Invoke Get-JiraIssue -Exactly 1 -ParameterFilter {
-                $Issue.Key -eq 'TEST-1' -and [Object]::ReferenceEquals($Connection, $script:context) -and
-                $Connection.GetAuthorizationHeader() -eq 'Bearer override-secret' -and $Connection.GetWebSession().Cookies.Count -eq 0
+                $Issue.Key -eq 'TEST-1' -and [Object]::ReferenceEquals($Connection, $script:context)
             }
-            $source.GetAuthorizationHeader() | Should -Be 'Bearer source-secret'
         }
 
         It 'returns a resolved issue without another request' {

@@ -1,42 +1,36 @@
 ﻿function Connect-Jira {
     # .ExternalHelp ..\JiraPS-help.xml
-    [CmdletBinding( DefaultParameterSetName = 'Uri' )]
+    [CmdletBinding( DefaultParameterSetName = 'Credential' )]
     [OutputType( [AtlassianPS.Connection] )]
     param(
-        [Parameter( Mandatory )]
+        [Parameter( Mandatory, Position = 0, ValueFromPipelineByPropertyName )]
+        [Uri]
+        $Uri,
+
+        [Parameter( ValueFromPipelineByPropertyName )]
         [ValidateNotNullOrEmpty()]
         [String]
         $Name,
 
-        [Parameter( Mandatory, ParameterSetName = 'Uri' )]
-        [Uri]
-        $Uri,
-
-        [Parameter( Mandatory, ParameterSetName = 'Profile' )]
-        [ArgumentCompleter( {
-                param($commandName, $parameterName, $wordToComplete)
-                AtlassianPS.Configuration\Get-AtlassianServerConfiguration |
-                    Where-Object { $_.Type -eq 'Jira' -and $_.Name -like "$wordToComplete*" } |
-                    ForEach-Object { $_.Name }
-            }
-        )]
-        [String]
-        $Profile,
-
+        [Parameter( Mandatory, ParameterSetName = 'Credential' )]
         [PSCredential]
         [System.Management.Automation.Credential()]
         $Credential,
 
+        [Parameter( Mandatory, ParameterSetName = 'ApiToken' )]
         [String]
         $EmailAddress,
 
+        [Parameter( Mandatory, ParameterSetName = 'ApiToken' )]
         [Object]
         $ApiToken,
 
-        [Alias('PAT', 'BearerToken')]
+        [Parameter( Mandatory, ParameterSetName = 'PersonalAccessToken' )]
+        [Alias('PAT')]
         [Object]
         $PersonalAccessToken,
 
+        [Parameter( Mandatory, ParameterSetName = 'Anonymous' )]
         [Switch]
         $Anonymous,
 
@@ -44,24 +38,48 @@
         $Default
     )
 
-    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
-    Write-DebugMessage -BoundParameters $PSBoundParameters
-
-    if ($Profile) {
-        $saved = @(AtlassianPS.Configuration\Get-AtlassianServerConfiguration -Name $Profile)
-        if ($saved.Count -ne 1 -or $saved[0].Type -ne 'Jira') { throw 'A Jira profile with that name was not found.' }
-        $Uri = $saved[0].Uri
+    begin {
+        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
     }
 
-    $authentication = Get-JiraAuthenticationParameter -BoundParameters $PSBoundParameters
-    $candidate = New-JiraCandidate -Name $Name -Uri $Uri -Authentication $authentication
+    process {
+        Write-DebugMessage -BoundParameters $PSBoundParameters
 
-    try {
-        AtlassianPS.Configuration\Register-AtlassianConnection -Connection $candidate -Default:$Default
-    }
-    finally {
-        if ($candidate.State -ne 'Active') { $candidate.Dispose() }
+        # A saved profile binds Uri and Name by property name; check its product before sending credentials anywhere.
+        if ($_ -is [AtlassianPS.ServerData] -and $_.Type -ne 'Jira') {
+            ThrowError -ExceptionType 'System.ArgumentException' `
+                -Message "The saved server '$($_.Name)' is not a Jira server." `
+                -ErrorId 'JiraConnection.WrongProduct' `
+                -Category InvalidArgument `
+                -TargetObject $_ `
+                -Cmdlet $PSCmdlet
+        }
+        if ($PSCmdlet.ParameterSetName -eq 'Anonymous' -and -not $Anonymous) {
+            ThrowError -ExceptionType 'System.ArgumentException' `
+                -Message 'Supply -Anonymous to connect without authentication.' `
+                -ErrorId 'JiraConnection.AnonymousNotRequested' `
+                -Category InvalidArgument `
+                -Cmdlet $PSCmdlet
+        }
+
+        # Read $Name, not $PSBoundParameters: PowerShell resets pipeline-bound variables per input object, but not the dictionary.
+        $connectionName = if ($Name) { $Name } elseif ($Uri.IsAbsoluteUri) { $Uri.Host }
+        $token = switch ($PSCmdlet.ParameterSetName) {
+            'ApiToken' { $ApiToken }
+            'PersonalAccessToken' { $PersonalAccessToken }
+        }
+
+        $candidate = Invoke-JiraConnectionRegistry -Method NewCandidate -ArgumentList $connectionName, $Uri, $PSCmdlet.ParameterSetName, $EmailAddress, $Credential, $token
+        try {
+            Confirm-JiraCandidate -Candidate $candidate
+            Invoke-JiraConnectionRegistry -Method Register -ArgumentList $candidate, $Default.IsPresent
+        }
+        finally {
+            if ($candidate.State -ne 'Active') { $candidate.Dispose() }
+        }
     }
 
-    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+    end {
+        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+    }
 }

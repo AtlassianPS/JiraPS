@@ -14,12 +14,11 @@ Describe 'Product module lifecycle' -Tag Unit {
     }
 
     It 'preserves shared connections when Jira unloads and imports again' {
-        $jira = New-AtlassianConnectionContext -Name lifecycle-jira -Product Jira -BaseUri https://jira.example.com -Anonymous
-        $other = New-AtlassianConnectionContext -Name lifecycle-other -Product TestProduct -BaseUri https://other.example.com -Anonymous
-        foreach ($candidate in @($jira, $other)) {
-            $candidate.SetValidationResult('Server', $null)
-            $null = Register-AtlassianConnection -Connection $candidate
-        }
+        $jira = New-TestJiraConnection -Name lifecycle-jira
+        $otherRegistry = Get-AtlassianConnectionRegistry -Product TestProduct
+        $other = $otherRegistry.NewCandidate('lifecycle-other', 'https://other.example.com', 'Anonymous', $null, $null, $null)
+        $other.SetValidationResult('Server', $null)
+        $null = $otherRegistry.Register($other, $false)
         try {
             Remove-Module JiraPS -Force
 
@@ -28,12 +27,11 @@ Describe 'Product module lifecycle' -Tag Unit {
             Import-Module $moduleToTest -Global
 
             (Get-JiraConnection -Name lifecycle-jira).InstanceId | Should -Be $jira.InstanceId
-            (Get-AtlassianConnection -Product TestProduct -Default).InstanceId | Should -Be $other.InstanceId
+            (Get-AtlassianConnectionRegistry -Product TestProduct).Default.InstanceId | Should -Be $other.InstanceId
         }
         finally {
-            foreach ($candidate in @($jira, $other)) {
-                if ($candidate.State -eq 'Active') { Disconnect-AtlassianConnection -Connection $candidate }
-            }
+            $jira.Dispose()
+            $other.Dispose()
         }
     }
 }

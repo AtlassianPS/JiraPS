@@ -152,7 +152,7 @@ InModuleScope JiraPS {
 
                 It "Accepts a AtlassianPS.JiraPS.User as input for -User parameter" {
                     {
-                        $user = Resolve-JiraUser -InputObject $testUsername1
+                        $user = Resolve-JiraUser -InputObject $testUsername1 -RequestContext (Get-JiraConnection -Default)
                         Remove-JiraGroupMember -Group $testGroupName -User $user -Confirm:$false
                     } | Should -Not -Throw
 

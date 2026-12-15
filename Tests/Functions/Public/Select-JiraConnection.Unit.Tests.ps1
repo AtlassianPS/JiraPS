@@ -35,14 +35,35 @@ InModuleScope JiraPS {
             }
         }
 
-        It 'selects using pipeline input and names' {
+        It 'selects using pipeline input, positional objects and names' {
             $connection = Connect-Jira -Name contract-first -Uri https://jira.example.com -Anonymous
             $connection | Select-JiraConnection | Out-Null
 
             (Get-JiraConnection -Default).InstanceId | Should -Be $connection.InstanceId
-            Select-JiraConnection -Name contract-first | Out-Null
+            $previousDefault | Select-JiraConnection | Out-Null
+            Select-JiraConnection $connection | Out-Null
 
             (Get-JiraConnection -Default).InstanceId | Should -Be $connection.InstanceId
+            $previousDefault | Select-JiraConnection | Out-Null
+            Select-JiraConnection contract-first | Out-Null
+
+            (Get-JiraConnection -Default).InstanceId | Should -Be $connection.InstanceId
+        }
+
+        It 'reports a missing name and keeps the default' {
+            $result = Select-JiraConnection contract-missing -ErrorVariable selectError -ErrorAction SilentlyContinue
+
+            $result | Should -BeNullOrEmpty
+            $selectError[0].Exception.Message | Should -Be "No Jira connection is named 'contract-missing'."
+            (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
+        }
+
+        It 'rejects a disconnected connection' {
+            $connection = Connect-Jira -Name contract-gone -Uri https://jira.example.com -Anonymous
+            $connection | Disconnect-Jira
+
+            { $connection | Select-JiraConnection } |
+                Should -Throw -ExpectedMessage "The Jira connection 'contract-gone' is disconnected. Connect again." -ErrorId 'JiraConnection.Select,Select-JiraConnection'
         }
     }
 }

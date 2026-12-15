@@ -16,30 +16,31 @@ Connect to Jira, choose an identity and migrate v2 session scripts.
 
 # LONG DESCRIPTION
 
-JiraPS uses AtlassianPS.Configuration for named live connections.
-The shared [authentication guide](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html) owns token handling, defaults, overrides and non-secret profiles.
+JiraPS keeps named live connections in AtlassianPS.Configuration, which also stores non-secret endpoint profiles.
+The shared [authentication guide](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html) describes token handling and profiles.
 This Jira candidate is experimental.
 
 ## Quick start
 
 ```powershell
-$work = Connect-Jira -Name work -Uri 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $env:JIRA_API_TOKEN
+Connect-Jira 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $env:JIRA_API_TOKEN
 Get-JiraIssue -Key PROJ-1
-$admin = Connect-Jira -Name admin -Uri 'https://work.atlassian.net' -EmailAddress 'admin@example.com' -ApiToken (Read-Host 'Admin Jira token' -AsSecureString)
+$admin = Connect-Jira 'https://work.atlassian.net' -Name admin -EmailAddress 'admin@example.com' -ApiToken (Read-Host 'Admin Jira token' -AsSecureString)
 Get-JiraIssue -Key PROJ-1 -Connection $admin
-Get-JiraIssue -Key PROJ-1 -Connection (Get-JiraConnection -Name work)
-$admin | Select-JiraConnection
-$admin | Disconnect-Jira
+Get-JiraConnection
+Select-JiraConnection admin
+Disconnect-Jira admin
 ```
 
-The first successful connection becomes the Jira default.
-Opening admin leaves work selected unless Default is requested.
+The first connection is named after its host, `work.atlassian.net`, and becomes the Jira default.
+Opening admin leaves the first connection selected unless Default is requested.
 An explicit per-call connection does not change the default.
-Removing the default clears it without selecting another connection.
+Disconnecting the default leaves the other connections unselected; the next connection you open becomes the default.
 
 Ordinary Jira commands accept an optional Connection object.
 Use Connect-Jira to set the endpoint and authentication.
-Use Get-JiraConnection -Name to resolve a connection by name.
+Use Get-JiraConnection with a name to find a connection.
+Passing a connection that is null, such as the result of a lookup that found nothing, is an error rather than a silent fallback to the default.
 
 ## Deployment support
 
@@ -125,13 +126,14 @@ Create an anonymous connection explicitly when the endpoint permits it.
 ```powershell
 Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://work.atlassian.net'
 $token = Read-Host 'Jira API token' -AsSecureString
-$profile = Connect-Jira -Name profile -Profile work -EmailAddress 'me@example.com' -ApiToken $token
-Get-JiraIssue -Key PROJ-1 -Connection $profile
+Get-AtlassianServerConfiguration -Name work | Connect-Jira -EmailAddress 'me@example.com' -ApiToken $token
+Get-JiraIssue -Key PROJ-1 -Connection (Get-JiraConnection work)
 ```
 
 The saved profile can be reused in another PowerShell session.
 It stores endpoint settings; supply authentication each time you create a live connection.
-Profile names and live connection names are independent.
+A piped profile names the connection unless Name is supplied.
+A profile of another product fails before any request is sent.
 
 ## Cloud site and API endpoints
 
@@ -151,6 +153,7 @@ Matching site REST URLs returned by Jira are translated to the selected gateway.
 Another cloudId, another product path, unexpected origin or encoded path escape is rejected before authentication is attached.
 
 Explicit gateway endpoints are an advanced alternative when site discovery is unavailable.
+Without Name, a connection to an explicit gateway endpoint is named `api.atlassian.com`; pass Name to open more than one.
 Custom domains and other Atlassian environments require separately validated support; JiraPS does not guess their gateway.
 
 Atlassian's [API-token guide](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) documents gateway routing for scoped tokens.
@@ -168,9 +171,9 @@ A 401 with "scope does not match" or a 403 can indicate missing scopes; check th
 ## Connection selection
 
 ```powershell
-$work = Get-JiraConnection -Name work
+$work = Get-JiraConnection work
 Get-JiraIssue -Issue PROJ-1 -Connection $work
-Select-JiraConnection -Connection $work
+$work | Select-JiraConnection
 Get-JiraIssue -Issue PROJ-2
 ```
 
@@ -180,21 +183,7 @@ Nested lookups, retries and subsequent pages reuse that same resolved context.
 Authentication is supplied when creating the connection; per-call Credential and the Session alias are removed.
 For a different identity or endpoint, create another connection with Connect-Jira and pass it to the command.
 New-JiraUser and Set-JiraUser use EmailAddress only for the user field.
-
-## Low-level standalone requests
-
-Invoke-JiraMethod also supports an explicit endpoint and authentication for direct REST requests.
-Supply BaseUri and exactly one authentication method in the same call.
-Authentication inputs cannot be combined with Connection or ConnectionName.
-Standalone requests validate the authenticated myself endpoint and dispose their temporary connection without changing the default.
-
-```powershell
-Invoke-JiraMethod -BaseUri 'https://jira.example.com/jira' -Uri '/rest/api/2/myself' -PersonalAccessToken $env:JIRA_PAT
-```
-
-These standalone requests validate one context without registering a connection or changing the Jira default.
-Uri is the REST resource and BaseUri is the Jira product endpoint.
-Token inputs, ConnectionName and standalone endpoints belong on Connect-Jira or Invoke-JiraMethod, rather than ordinary Jira commands.
+Invoke-JiraMethod selects its connection the same way; authentication belongs on Connect-Jira.
 
 ## Migration from JiraPS v2
 
@@ -215,13 +204,6 @@ No command imports the installed module's legacy server_config automatically.
 Saved profiles and live connections remain independent.
 JiraAgilePS's existing package still pins JiraPS 2.16.0 and has not adopted this v3 contract.
 Use separate processes for existing Agile/v2 workflows and the v3 candidate.
-
-## Pipeline cancellation
-
-Temporary request contexts are disposed after normal completion and errors inside the command.
-The commands use lifecycle blocks compatible with Windows PowerShell 5.1, which has no script-function cleanup block for upstream pipeline failures or cancellation.
-In that case, unreferenced secure secret copies are reclaimed by .NET; removing AtlassianPS.Configuration also disposes any retained temporary contexts.
-Cancellation therefore does not guarantee immediate disposal.
 
 # SEE ALSO
 

@@ -8,7 +8,7 @@
 - Removed `Get/Set-JiraConfigServer` and `New/Get/Set/Remove-JiraSession`, including implicit `server_config` loading.
   Use shared endpoint profiles and `Connect/Get/Select/Disconnect-Jira` for live connections.
 - Ordinary Jira commands use the selected connection or explicit `-Connection`; per-call `-Credential` and the `-Session` alias are removed.
-  Supply authentication to `Connect-Jira`, or use `Invoke-JiraMethod -BaseUri` for standalone requests.
+  Supply authentication to `Connect-Jira`.
   Use `Connect-Jira -Anonymous` for anonymous access.
 - Authorization/Cookie request headers and low-level web request authentication defaults are unsupported.
   Pass ordinary request headers to `Invoke-JiraMethod -Headers`.
@@ -57,8 +57,10 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   Authenticated connections always validate `myself` and reconcile metadata, gateway and identity evidence, including when deployment metadata is unavailable.
   Anonymous connections require recognized deployment metadata from `serverInfo`.
 - `Connect-Jira`, `Get-JiraConnection`, `Select-JiraConnection`, and `Disconnect-Jira` manage named connections for multiple Jira sites and identities.
-  Pass `-Connection` to target one command; omitting it uses the selected Jira default.
-- `Connect-Jira` supports Cloud API tokens through `-ApiToken` and `-EmailAddress`, and Data Center personal access tokens through `-PersonalAccessToken` (aliases `-PAT`, `-BearerToken`).
+  Pass `-Connection` to target one command; omitting it uses the selected Jira default, and passing `$null` is an error.
+  `Connect-Jira` takes the URI positionally and names the connection after a piped saved profile or the URI host unless `-Name` is supplied.
+  `Get-JiraConnection`, `Select-JiraConnection` and `Disconnect-Jira` take a connection name positionally.
+- `Connect-Jira` supports Cloud API tokens through `-ApiToken` and `-EmailAddress`, and Data Center personal access tokens through `-PersonalAccessToken` (alias `-PAT`).
   Token parameters accept strings and `SecureString` values. (#576)
   Cloud API tokens, including scoped tokens, work with the normal site URL through automatic API endpoint discovery.
 - `Get-JiraStatus` retrieves statuses by ID or name, or lists all statuses.
@@ -86,7 +88,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 ### Changed
 
 - JiraPS uses AtlassianPS.Configuration for connection state, authentication and saved endpoint settings.
-- `Invoke-JiraMethod` uses only `-Uri` positionally and separates connection selection from standalone authentication with `-BaseUri`.
+- `Invoke-JiraMethod` uses only `-Uri` positionally and selects its connection through `-Connection` like other commands.
   Existing connections retain their identity; per-call authentication overrides are rejected.
   `-GetParameter` is now `-QueryParameter`, with array values represented as repeated query keys.
   Ordinary requests no longer receive implicit pagination parameters.

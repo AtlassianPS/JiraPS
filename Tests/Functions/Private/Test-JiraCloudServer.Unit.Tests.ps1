@@ -15,7 +15,7 @@ InModuleScope JiraPS {
         }
 
         BeforeEach {
-            $script:requestContext = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name cloud-test -Product Jira -BaseUri https://jira.example.com -Anonymous
+            $script:requestContext = New-TestJiraConnection -Name cloud-test -Candidate
             Mock Invoke-JiraRequest { throw 'Deployment detection must use the resolved context.' }
         }
 

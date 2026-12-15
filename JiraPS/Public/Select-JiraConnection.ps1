@@ -1,27 +1,26 @@
 ﻿function Select-JiraConnection {
     # .ExternalHelp ..\JiraPS-help.xml
-    [CmdletBinding( DefaultParameterSetName = 'Object' )]
+    [CmdletBinding( DefaultParameterSetName = 'Name' )]
     [OutputType( [AtlassianPS.Connection] )]
     param(
-        [Parameter( Mandatory, ValueFromPipeline, ParameterSetName = 'Object' )]
-        [AtlassianPS.Connection]
-        $Connection,
-
-        [Parameter( Mandatory, ParameterSetName = 'Name' )]
+        [Parameter( Mandatory, Position = 0, ParameterSetName = 'Name' )]
+        [ValidateNotNullOrEmpty()]
         [String]
         $Name,
 
-        [Parameter( Mandatory, ParameterSetName = 'Id' )]
-        [Int]
-        $Id
+        [Parameter( Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'Connection' )]
+        [AtlassianPS.Connection]
+        $Connection
     )
 
     process {
-        $Connection = if ($PSCmdlet.ParameterSetName -eq 'Name') { Get-JiraConnection -Name $Name }
-        elseif ($PSCmdlet.ParameterSetName -eq 'Id') { Get-JiraConnection -Id $Id }
-        else { $Connection }
+        if ($PSCmdlet.ParameterSetName -eq 'Name') {
+            # Get-JiraConnection reports a missing name.
+            $Connection = Get-JiraConnection -Name $Name
+            if (-not $Connection) { return }
+        }
 
-        $Connection = AtlassianPS.Configuration\Resolve-AtlassianRequestContext -Product Jira -Connection $Connection
-        AtlassianPS.Configuration\Select-AtlassianConnection -Connection $Connection
+        Invoke-JiraConnectionRegistry -Method Select -ArgumentList $Connection
+        $Connection
     }
 }

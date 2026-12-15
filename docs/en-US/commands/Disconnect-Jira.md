@@ -14,28 +14,16 @@ Disconnect Jira locally and invalidate retained handles.
 
 ## SYNTAX
 
-### Default (Default)
+### Name (Default)
 
 ```powershell
-Disconnect-Jira [-WhatIf] [-Confirm] [<CommonParameters>]
+Disconnect-Jira [[-Name] <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
-### Object
+### Connection
 
 ```powershell
-Disconnect-Jira -Connection <AtlassianPS.Connection> [-WhatIf] [-Confirm] [<CommonParameters>]
-```
-
-### Name
-
-```powershell
-Disconnect-Jira -Name <string> [-WhatIf] [-Confirm] [<CommonParameters>]
-```
-
-### Id
-
-```powershell
-Disconnect-Jira -Id <int> [-WhatIf] [-Confirm] [<CommonParameters>]
+Disconnect-Jira [-Connection] <AtlassianPS.Connection> [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### All
@@ -47,7 +35,10 @@ Disconnect-Jira -All [-WhatIf] [-Confirm] [<CommonParameters>]
 ## DESCRIPTION
 
 Disconnect Jira locally and invalidate retained handles.
+Without arguments, Disconnect-Jira disconnects only the current Jira default; an empty pipeline disconnects nothing.
+Disconnecting the default leaves the other connections unselected, and the next successful Connect-Jira becomes the default.
 Disconnecting clears that connection's cached responses, while selecting an existing connection retains its cache.
+A name that matches no connection writes an error.
 
 ## EXAMPLES
 
@@ -78,25 +69,17 @@ Disconnect all Jira connections.
 ### EXAMPLE 4
 
 ```powershell
-Disconnect-Jira -Name work
+Disconnect-Jira work
 ```
 
-Disconnect by name.
-
-### EXAMPLE 5
-
-```powershell
-Disconnect-Jira -Id $work.Id
-```
-
-Disconnect by ID.
+Disconnect the connection named work.
 
 ## PARAMETERS
 
 ### -All
 
 Disconnect every Jira connection.
-Without a selector or All, Disconnect-Jira removes only the current Jira default.
+Does nothing when no connection is open.
 
 ```yaml
 Type: SwitchParameter
@@ -139,9 +122,7 @@ HelpMessage: ''
 
 ### -Connection
 
-Active Jira connection for this operation.
-When omitted, the command uses the selected Jira default.
-Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
+Active Jira connection to disconnect.
 
 ```yaml
 Type: AtlassianPS.Connection
@@ -149,8 +130,8 @@ DefaultValue: None
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
-- Name: Object
-  Position: Named
+- Name: Connection
+  Position: 0
   IsRequired: true
   ValueFromPipeline: true
   ValueFromPipelineByPropertyName: false
@@ -160,30 +141,10 @@ AcceptedValues: []
 HelpMessage: ''
 ```
 
-### -Id
-
-Runtime numeric connection ID, unique across products for the current shared runtime.
-
-```yaml
-Type: Int32
-DefaultValue: None
-SupportsWildcards: false
-Aliases: []
-ParameterSets:
-- Name: Id
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-DontShow: false
-AcceptedValues: []
-HelpMessage: ''
-```
-
 ### -Name
 
-Friendly connection name, unique without case sensitivity within Jira.
+Name of the connection to disconnect, without case sensitivity.
+When omitted, the current Jira default is disconnected.
 
 ```yaml
 Type: String
@@ -192,8 +153,8 @@ SupportsWildcards: false
 Aliases: []
 ParameterSets:
 - Name: Name
-  Position: Named
-  IsRequired: true
+  Position: 0
+  IsRequired: false
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
   ValueFromRemainingArguments: false

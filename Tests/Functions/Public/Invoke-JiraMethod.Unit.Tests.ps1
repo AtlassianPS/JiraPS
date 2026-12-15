@@ -178,13 +178,11 @@ InModuleScope JiraPS {
             $requests.Count | Should -Be 0
         }
 
-        It 'selects a named connection without changing the default' {
+        It 'uses an explicit connection without changing the default' {
             $default = Get-JiraConnection -Default
-            $named = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name named-selection -Product Jira -BaseUri https://other.example.com -PersonalAccessToken named-secret
-            $named.SetValidationResult('Server', 'named-user')
-            $null = AtlassianPS.Configuration\Register-AtlassianConnection -Connection $named
+            $named = New-TestJiraConnection -Name named-selection -BaseUri https://other.example.com -PersonalAccessToken named-secret -Username named-user
             try {
-                $null = Invoke-JiraMethod '/rest/api/2/field' -ConnectionName $named.Name
+                $null = Invoke-JiraMethod '/rest/api/2/field' -Connection (Get-JiraConnection named-selection)
 
                 (Get-JiraConnection -Default).InstanceId | Should -Be $default.InstanceId
                 $requests[0].Uri.Host | Should -Be 'other.example.com'
@@ -194,40 +192,16 @@ InModuleScope JiraPS {
             finally { $named | Disconnect-Jira }
         }
 
-        It 'rejects authentication overrides and conflicting connection selectors' {
+        It 'rejects authentication overrides and a null connection before requesting Jira' {
             $connection = Get-JiraConnection -Default
             { Invoke-JiraMethod '/rest/api/2/field' -Connection $connection -PersonalAccessToken 'secret' } | Should -Throw
-            { Invoke-JiraMethod '/rest/api/2/field' -Connection $connection -ConnectionName $connection.Name } | Should -Throw
-            { Invoke-JiraMethod '/rest/api/2/field' -BaseUri https://jira.example.com -Anonymous -PersonalAccessToken 'secret' } | Should -Throw
+            { Invoke-JiraMethod '/rest/api/2/field' -Connection (Get-JiraConnection missing -ErrorAction SilentlyContinue) } |
+                Should -Throw -ExpectedMessage 'Connection is null.*' -ErrorId 'JiraConnection.Null,Invoke-JiraMethod'
             $requests.Count | Should -Be 0
         }
 
-        It 'validates standalone authentication and preserves the default connection' {
-            $default = Get-JiraConnection -Default
-            $result = Invoke-JiraMethod '/rest/api/2/field' -BaseUri https://standalone.example.com -PersonalAccessToken 'standalone-secret'
-            $result.id | Should -Be 42
-            $requests.Count | Should -Be 3
-            $requests[0].Uri.AbsolutePath | Should -Be '/rest/api/2/serverInfo'
-            $requests[1].Uri.AbsolutePath | Should -Be '/rest/api/2/myself'
-            $requests[2].Headers.Authorization | Should -Be 'Bearer standalone-secret'
-            (Get-JiraConnection -Default).InstanceId | Should -Be $default.InstanceId
-            @(Get-JiraConnection | Where-Object BaseUri -EQ 'https://standalone.example.com/').Count | Should -Be 0
-        }
-
-        It 'disposes a standalone context when the transport fails' {
-            $script:standalone = $null
-            Mock New-JiraCandidate {
-                $script:standalone = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name Standalone -Product Jira -BaseUri $Uri -Anonymous
-                $script:standalone.SetValidationResult('Server', $null)
-                $script:standalone
-            }
-            Mock Invoke-JiraRequest { throw 'Transport sentinel' }
-            { Invoke-JiraMethod '/rest/api/2/field' -BaseUri https://standalone.example.com -Anonymous } | Should -Throw '*Transport sentinel*'
-            $standalone.State | Should -Be 'Disconnected'
-        }
-
-        It 'prevents requests and standalone discovery under WhatIf' {
-            $null = Invoke-JiraMethod '/rest/api/2/group' -Method Post -Body @{ name = 'x' } -BaseUri https://example.atlassian.net -EmailAddress test@example.com -ApiToken 'secret' -WhatIf
+        It 'prevents requests under WhatIf' {
+            $null = Invoke-JiraMethod '/rest/api/2/group' -Method Post -Body @{ name = 'x' } -WhatIf
             $null = Invoke-JiraMethod '/rest/api/2/field' -OutFile "$TestDrive/result.json" -WhatIf
             $requests.Count | Should -Be 0
             Test-Path "$TestDrive/result.json" | Should -BeFalse
@@ -388,12 +362,8 @@ InModuleScope JiraPS {
 
         It 'isolates caches for separate identities on the same endpoint' {
             $previousDefault = Get-JiraConnection -Default
-            $first = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name cache-first -Product Jira -BaseUri https://jira.example.com -PersonalAccessToken first-secret
-            $second = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name cache-second -Product Jira -BaseUri https://jira.example.com -PersonalAccessToken second-secret
-            foreach ($candidate in @($first, $second)) {
-                $candidate.SetValidationResult('Server', 'validated-user')
-                $null = AtlassianPS.Configuration\Register-AtlassianConnection -Connection $candidate
-            }
+            $first = New-TestJiraConnection -Name cache-first -PersonalAccessToken first-secret -Username validated-user
+            $second = New-TestJiraConnection -Name cache-second -PersonalAccessToken second-secret -Username validated-user
             try {
                 $first | Select-JiraConnection | Out-Null
                 (Invoke-JiraRequest -RequestContext (Get-JiraConnection -Default) -Uri '/rest/api/2/field' -CacheKey Fields).id | Should -Be 42
@@ -411,20 +381,6 @@ InModuleScope JiraPS {
                     $previousDefault | Select-JiraConnection | Out-Null
                 }
             }
-        }
-
-        It 'does not cache standalone responses' {
-            $context = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name Standalone -Product Jira -BaseUri https://jira.example.com -Anonymous
-            $context.SetValidationResult('Server', $null)
-            $context.MakeStandalone([Guid]::Empty)
-            try {
-                $null = Invoke-JiraRequest -Uri '/rest/api/2/field' -RequestContext $context -CacheKey Fields
-                $script:json = '{"id":99}'
-                (Invoke-JiraRequest -Uri '/rest/api/2/field' -RequestContext $context -CacheKey Fields).id | Should -Be 99
-                $requests.Count | Should -Be 2
-                $script:JiraCache.Count | Should -Be 0
-            }
-            finally { $context.Dispose() }
         }
 
         It 'logs configured headers for success and terminal errors without making logger failures fatal' {
@@ -445,7 +401,7 @@ InModuleScope JiraPS {
         }
 
         It 'restricts candidates to validation endpoints' {
-            $candidate = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name candidate -Product Jira -BaseUri https://jira.example.com -Anonymous
+            $candidate = New-TestJiraConnection -Name candidate -Candidate
             try {
                 { Invoke-JiraRequest -Uri '/rest/api/2/issue' -RequestContext $candidate } | Should -Throw '*restricted*'
                 { Invoke-JiraRequest -Uri '/rest/api/2/myself' -Method Post -RequestContext $candidate } | Should -Throw '*restricted*'

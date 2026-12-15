@@ -16,8 +16,10 @@ InModuleScope JiraPS {
 
     Describe 'Resolve-JiraResourceUri' -Tag Unit {
         BeforeAll {
-            $script:gateway = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name uri-gateway -Product Jira -BaseUri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -SiteUri https://site.atlassian.net -CloudId 11111111-1111-1111-1111-111111111111 -Anonymous
-            $script:server = AtlassianPS.Configuration\New-AtlassianConnectionContext -Name uri-server -Product Jira -BaseUri https://jira.example.com/jira -Anonymous
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+
+            $script:gateway = New-TestJiraConnection -Name uri-gateway -Candidate -BaseUri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -SiteUri https://site.atlassian.net -CloudId 11111111-1111-1111-1111-111111111111
+            $script:server = New-TestJiraConnection -Name uri-server -Candidate -BaseUri https://jira.example.com/jira
         }
         AfterAll {
             $gateway.Dispose()

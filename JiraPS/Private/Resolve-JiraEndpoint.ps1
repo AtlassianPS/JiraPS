@@ -1,7 +1,9 @@
 ﻿function Resolve-JiraEndpoint {
     <#
     .SYNOPSIS
-        Validate a Jira endpoint and discover the Cloud gateway for a site API token.
+        Apply the Jira Cloud rules to an endpoint and discover the Cloud gateway for a site API token.
+    .DESCRIPTION
+        The connection registry has already checked that the URI is an absolute HTTP(S) URI without user information, query or fragment.
     #>
     [CmdletBinding()]
     param(
@@ -13,9 +15,6 @@
         $ApiToken
     )
 
-    if (-not $Uri.IsAbsoluteUri -or $Uri.Scheme -notin @('http', 'https') -or $Uri.UserInfo -or $Uri.Query -or $Uri.Fragment) {
-        throw 'Jira endpoint must be an absolute HTTP(S) URI without user information, query or fragment.'
-    }
     if (($Uri.Host -eq 'api.atlassian.com' -or $Uri.Host -match '^[a-z0-9-]+\.atlassian\.net$') -and $Uri.Scheme -ne 'https') {
         throw 'Jira Cloud requires HTTPS.'
     }

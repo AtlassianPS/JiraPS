@@ -14,58 +14,11 @@ Send a request to a Jira REST endpoint.
 
 ## SYNTAX
 
-### Connection (Default)
-
 ```powershell
 Invoke-JiraMethod [-Uri] <uri> [-Method <WebRequestMethod>] [-Body <Object>] [-ContentType <string>]
  [-Headers <hashtable>] [-QueryParameter <hashtable>] [-Paging] [-PageSize <int>]
  [-OutFile <string>] [-RawResponse] [-TimeoutSec <int>] [-Connection <AtlassianPS.Connection>] [-WhatIf]
  [-Confirm] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>]
-```
-
-### NamedConnection
-
-```powershell
-Invoke-JiraMethod [-Uri] <uri> -ConnectionName <string> [-Method <WebRequestMethod>]
- [-Body <Object>] [-ContentType <string>] [-Headers <hashtable>] [-QueryParameter <hashtable>]
- [-Paging] [-PageSize <int>] [-OutFile <string>] [-RawResponse] [-TimeoutSec <int>] [-WhatIf]
- [-Confirm] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>]
-```
-
-### Anonymous
-
-```powershell
-Invoke-JiraMethod [-Uri] <uri> -BaseUri <uri> -Anonymous [-Method <WebRequestMethod>]
- [-Body <Object>] [-ContentType <string>] [-Headers <hashtable>] [-QueryParameter <hashtable>]
- [-Paging] [-PageSize <int>] [-OutFile <string>] [-RawResponse] [-TimeoutSec <int>] [-WhatIf]
- [-Confirm] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>]
-```
-
-### PersonalAccessToken
-
-```powershell
-Invoke-JiraMethod [-Uri] <uri> -BaseUri <uri> -PersonalAccessToken <Object>
- [-Method <WebRequestMethod>] [-Body <Object>] [-ContentType <string>] [-Headers <hashtable>]
- [-QueryParameter <hashtable>] [-Paging] [-PageSize <int>] [-OutFile <string>] [-RawResponse]
- [-TimeoutSec <int>] [-WhatIf] [-Confirm] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>]
-```
-
-### CloudToken
-
-```powershell
-Invoke-JiraMethod [-Uri] <uri> -BaseUri <uri> -EmailAddress <string> -ApiToken <Object>
- [-Method <WebRequestMethod>] [-Body <Object>] [-ContentType <string>] [-Headers <hashtable>]
- [-QueryParameter <hashtable>] [-Paging] [-PageSize <int>] [-OutFile <string>] [-RawResponse]
- [-TimeoutSec <int>] [-WhatIf] [-Confirm] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>]
-```
-
-### Basic
-
-```powershell
-Invoke-JiraMethod [-Uri] <uri> -BaseUri <uri> -Credential <pscredential>
- [-Method <WebRequestMethod>] [-Body <Object>] [-ContentType <string>] [-Headers <hashtable>]
- [-QueryParameter <hashtable>] [-Paging] [-PageSize <int>] [-OutFile <string>] [-RawResponse]
- [-TimeoutSec <int>] [-WhatIf] [-Confirm] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>]
 ```
 
 ## ALIASES
@@ -76,14 +29,9 @@ None.
 ## DESCRIPTION
 
 Use this command for Jira REST endpoints without a dedicated JiraPS command.
-Omitting a connection selector uses the selected default connection.
-Supply either Connection or ConnectionName to select another connection.
-An existing connection keeps its authenticated identity; authentication overrides are not supported.
-
-For a standalone request, supply BaseUri and exactly one authentication method.
-Standalone authentication is validated through Jira's myself endpoint before the requested operation.
-The temporary connection is disposed after the request and does not change the default or register a named connection.
-Anonymous standalone access requires recognized Jira deployment metadata.
+Omitting Connection uses the selected default connection.
+Supply Connection to use another connection from Connect-Jira or Get-JiraConnection.
+A connection keeps its authenticated identity; authentication overrides are not supported.
 
 Relative resource paths must start with a single slash.
 JiraPS preserves the selected connection's context or Cloud gateway prefix.
@@ -116,13 +64,13 @@ Returns the Jira permissions response through the selected connection.
 ### Example 2: Supply query parameters
 
 ```powershell
-Invoke-JiraMethod '/rest/api/2/issue/PROJ-123' -ConnectionName 'work' -QueryParameter @{
+Invoke-JiraMethod '/rest/api/2/issue/PROJ-123' -Connection (Get-JiraConnection work) -QueryParameter @{
     fields = 'summary,status'
     expand = 'names'
 }
 ```
 
-Uses the named connection and requests selected issue fields.
+Uses the connection named work and requests selected issue fields.
 Supply unencoded values; JiraPS encodes them once.
 Arrays produce repeated query keys, so use a comma-separated string when an endpoint expects comma-separated values.
 
@@ -138,14 +86,15 @@ Creates a group using the supplied connection.
 The nested body is serialized as JSON and encoded as UTF-8.
 An already serialized JSON string is sent without additional JSON serialization.
 
-### Example 4: Authenticate a standalone Cloud request
+### Example 4: Use a second identity for one request
 
 ```powershell
-Invoke-JiraMethod '/rest/api/2/mypermissions' -BaseUri 'https://example.atlassian.net' -EmailAddress $email -ApiToken $token
+$admin = Connect-Jira 'https://jira.example.com' -Name admin -Credential (Get-Credential)
+Invoke-JiraMethod '/rest/api/2/mypermissions' -Connection $admin
 ```
 
-Validates the supplied Cloud identity and sends one request without registering a connection.
-The normal Cloud site URL resolves to the Cloud API gateway automatically.
+Validates an administrator identity once and sends a request with it.
+The default connection stays selected for other commands.
 
 ### Example 5: Page a Data Center search
 
@@ -184,92 +133,6 @@ A POST body may also be combined with OutFile when an endpoint returns a downloa
 Use Add-JiraIssueAttachment for Jira multipart attachment uploads.
 
 ## PARAMETERS
-
-### -Anonymous
-
-Request anonymous standalone access.
-Requires BaseUri and recognized deployment metadata from serverInfo.
-
-```yaml
-Type: SwitchParameter
-DefaultValue: None
-SupportsWildcards: false
-Aliases: []
-ParameterSets:
-- Name: Anonymous
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-DontShow: false
-AcceptedValues: []
-HelpMessage: ''
-```
-
-### -ApiToken
-
-The Cloud API token as a nonempty string or SecureString.
-Supply BaseUri and EmailAddress in the same call.
-A normal Cloud site URL is resolved automatically.
-
-```yaml
-Type: Object
-DefaultValue: None
-SupportsWildcards: false
-Aliases: []
-ParameterSets:
-- Name: CloudToken
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-DontShow: false
-AcceptedValues: []
-HelpMessage: ''
-```
-
-### -BaseUri
-
-The product endpoint for a standalone request.
-Requires exactly one authentication method: Credential, EmailAddress with ApiToken, PersonalAccessToken, or Anonymous.
-Standalone requests validate authentication and do not change the selected default.
-
-```yaml
-Type: Uri
-DefaultValue: None
-SupportsWildcards: false
-Aliases: []
-ParameterSets:
-- Name: Anonymous
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-- Name: PersonalAccessToken
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-- Name: CloudToken
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-- Name: Basic
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-DontShow: false
-AcceptedValues: []
-HelpMessage: ''
-```
 
 ### -Body
 
@@ -320,9 +183,9 @@ HelpMessage: ''
 
 ### -Connection
 
-An active Jira connection.
-Omitting a selector uses the selected default connection.
-Cannot be combined with ConnectionName, BaseUri or authentication inputs.
+An active Jira connection from Connect-Jira or Get-JiraConnection.
+Omitting Connection uses the selected default connection.
+An explicit null, such as the result of a lookup that found nothing, is an error.
 
 ```yaml
 Type: AtlassianPS.Connection
@@ -330,31 +193,9 @@ DefaultValue: None
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
-- Name: Connection
+- Name: (All)
   Position: Named
   IsRequired: false
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-DontShow: false
-AcceptedValues: []
-HelpMessage: ''
-```
-
-### -ConnectionName
-
-The name of an active Jira connection.
-Cannot be combined with Connection, BaseUri or authentication inputs.
-
-```yaml
-Type: String
-DefaultValue: None
-SupportsWildcards: false
-Aliases: []
-ParameterSets:
-- Name: NamedConnection
-  Position: Named
-  IsRequired: true
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
   ValueFromRemainingArguments: false
@@ -378,50 +219,6 @@ ParameterSets:
 - Name: (All)
   Position: Named
   IsRequired: false
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-DontShow: false
-AcceptedValues: []
-HelpMessage: ''
-```
-
-### -Credential
-
-The Basic authentication credential for a standalone request.
-Requires BaseUri and cannot be combined with other authentication methods or a selected connection.
-
-```yaml
-Type: PSCredential
-DefaultValue: None
-SupportsWildcards: false
-Aliases: []
-ParameterSets:
-- Name: Basic
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-DontShow: false
-AcceptedValues: []
-HelpMessage: ''
-```
-
-### -EmailAddress
-
-The authentication email for a standalone Cloud API token request.
-Requires BaseUri and ApiToken in the same call.
-
-```yaml
-Type: String
-DefaultValue: None
-SupportsWildcards: false
-Aliases: []
-ParameterSets:
-- Name: CloudToken
-  Position: Named
-  IsRequired: true
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
   ValueFromRemainingArguments: false
@@ -456,7 +253,7 @@ HelpMessage: ''
 ### -Headers
 
 Ordinary request headers.
-Authorization, Proxy-Authorization and Cookie headers are rejected; use a connection or standalone authentication parameters.
+Authorization, Proxy-Authorization and Cookie headers are rejected; authenticate with Connect-Jira.
 
 ```yaml
 Type: Hashtable
@@ -605,30 +402,6 @@ AcceptedValues: []
 HelpMessage: ''
 ```
 
-### -PersonalAccessToken
-
-The Data Center personal access token as a nonempty string or SecureString.
-Requires BaseUri and cannot be combined with another authentication method or a selected connection.
-
-```yaml
-Type: Object
-DefaultValue: None
-SupportsWildcards: false
-Aliases:
-- PAT
-- BearerToken
-ParameterSets:
-- Name: PersonalAccessToken
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
-DontShow: false
-AcceptedValues: []
-HelpMessage: ''
-```
-
 ### -QueryParameter
 
 Query keys and unencoded values to merge with the resource URL.
@@ -703,7 +476,6 @@ HelpMessage: ''
 
 The request timeout in seconds.
 Defaults to 100; 0 disables the timeout.
-Standalone discovery and identity validation use their own bounded validation requests.
 
 ```yaml
 Type: Int32
@@ -747,7 +519,7 @@ HelpMessage: ''
 
 ### -WhatIf
 
-Show the intended mutation or file write without sending the request or performing standalone discovery.
+Show the intended mutation or file write without sending the request.
 
 ```yaml
 Type: SwitchParameter

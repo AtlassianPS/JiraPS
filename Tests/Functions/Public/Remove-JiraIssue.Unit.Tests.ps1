@@ -300,6 +300,10 @@ InModuleScope JiraPS {
     }
 
     Describe 'Remove-JiraIssue endpoint isolation' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+        }
+
         BeforeEach {
             $script:deletionConnection = $null
             Mock Invoke-WebRequest {
@@ -308,16 +312,11 @@ InModuleScope JiraPS {
         }
 
         AfterEach {
-            if ($deletionConnection -and $deletionConnection.State -eq 'Active') {
-                AtlassianPS.Configuration\Disconnect-AtlassianConnection -Connection $deletionConnection -Confirm:$false
-            }
+            if ($deletionConnection) { $deletionConnection.Dispose() }
         }
 
         It 'rejects an issue from a different Data Center endpoint before any request' {
-            $script:deletionConnection = AtlassianPS.Configuration\New-AtlassianConnectionContext `
-                -Name deletion-other-server -Product Jira -BaseUri https://other.example.com/jira -Anonymous
-            $deletionConnection.SetValidationResult('Server', $null)
-            $null = AtlassianPS.Configuration\Register-AtlassianConnection -Connection $deletionConnection
+            $script:deletionConnection = New-TestJiraConnection -Name deletion-other-server -BaseUri https://other.example.com/jira
             $issue = [AtlassianPS.JiraPS.Issue]@{
                 Key     = 'TEST-1'
                 RestUrl = 'https://jira.example.com/jira/rest/api/2/issue/41701'
@@ -342,14 +341,12 @@ InModuleScope JiraPS {
                 RequestUri = 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/issue/41701'
             }
         ) {
-            $connectionParameters = @{ Name = 'deletion-original-uri'; Product = 'Jira'; BaseUri = $Endpoint; Anonymous = $true }
+            $connectionParameters = @{ Name = 'deletion-original-uri'; BaseUri = $Endpoint; DeploymentType = $Deployment }
             if ($Deployment -eq 'Cloud') {
                 $connectionParameters.SiteUri = 'https://site.atlassian.net'
                 $connectionParameters.CloudId = '11111111-1111-1111-1111-111111111111'
             }
-            $script:deletionConnection = AtlassianPS.Configuration\New-AtlassianConnectionContext @connectionParameters
-            $deletionConnection.SetValidationResult($Deployment, $null)
-            $null = AtlassianPS.Configuration\Register-AtlassianConnection -Connection $deletionConnection
+            $script:deletionConnection = New-TestJiraConnection @connectionParameters
             $issue = [AtlassianPS.JiraPS.Issue]@{ Key = 'TEST-1'; RestUrl = $Resource }
 
             $issue | Remove-JiraIssue -Connection $deletionConnection -IncludeSubTasks -Confirm:$false
