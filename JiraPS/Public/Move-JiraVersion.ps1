@@ -47,6 +47,8 @@
             $errorItem.ErrorDetails = "Move-JiraVersion requires a version ID for -Version. Provide a numeric version ID or an AtlassianPS.JiraPS.Version object with an ID."
             ThrowError -ErrorRecord $errorItem
         }
+        Confirm-JiraObjectOrigin -InputObject $Version -RequestContext $RequestContext
+        if ($After) { Confirm-JiraObjectOrigin -InputObject $After -RequestContext $RequestContext }
 
         $requestBody = @{ }
         switch ($PsCmdlet.ParameterSetName) {

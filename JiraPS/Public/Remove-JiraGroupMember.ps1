@@ -41,6 +41,7 @@
         foreach ($_group in $Group) {
             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_group]"
             Write-DebugMessage "Processing `$_group [$_group]"
+            Confirm-JiraObjectOrigin -InputObject $_group -RequestContext $RequestContext
 
             foreach ($_user in $User) {
                 Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_user]"

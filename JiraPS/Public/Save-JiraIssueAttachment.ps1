@@ -36,6 +36,7 @@
             }
             $filename = if ($isDirectory) { Join-Path $destination $item.FileName } else { $destination }
             if ((Test-Path -LiteralPath $filename) -and -not $Force) { throw "Destination exists: $filename. Use -Force to overwrite it." }
+            Confirm-JiraObjectOrigin -InputObject $item -RequestContext $requestContext
             $contentUri = $item.Content
             if ($requestContext.DeploymentType -eq 'Cloud') {
                 if ([string]::IsNullOrWhiteSpace($item.ID)) { throw 'Cloud attachment download requires an attachment ID.' }

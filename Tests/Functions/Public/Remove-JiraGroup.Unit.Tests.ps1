@@ -14,7 +14,7 @@ InModuleScope JiraPS {
             # $VerbosePreference = 'Continue'
 
             #region Definitions
-            $script:jiraServer = 'http://jiraserver.example.com'
+            $script:jiraServer = 'https://jira.example.com'
             $script:testGroupName = 'testGroup'
             $script:testGroupId = '276f955c-63d7-42c8-9520-92d01dca0625'
 

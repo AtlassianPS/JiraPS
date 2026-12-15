@@ -41,8 +41,7 @@
                 foreach ($item in $Attachment) {
                     $_id = 0L
                     if (-not [long]::TryParse($item.Id, [ref]$_id) -or $_id -le 0) { throw 'Attachment requires a positive numeric attachment ID.' }
-                    # The ID alone would name an unrelated attachment on another site; check where the object came from.
-                    if ($item.Self) { $null = Resolve-JiraResourceUri -Uri $item.Self -RequestContext $RequestContext }
+                    Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_id]"
                     Write-DebugMessage "Processing `$_id [$_id]"
 

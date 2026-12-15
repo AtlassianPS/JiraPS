@@ -16,6 +16,7 @@
     )
 
     process {
+        Confirm-JiraObjectOrigin -InputObject $InputObject -RequestContext $RequestContext
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
         $identifier = if ($isCloud) { $InputObject.AccountId } else { $InputObject.Name }
         if ($InputObject.RestUrl -and $identifier) { return $InputObject }

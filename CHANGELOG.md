@@ -135,7 +135,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   Unmatched field and issue type selectors return no objects.
 - Explicit Cloud gateway connections can learn the site origin from authenticated `myself.self` when `serverInfo` is unavailable.
   Returned site resource links use the same validated gateway, and foreign endpoints remain rejected.
-- `Remove-JiraIssue` preserves the resolved issue URL so a typed issue from another endpoint cannot delete an issue on the selected site.
+- Commands that change, delete or download an item reject an issue, user, group, version, attachment or link object read through another connection.
+  Such an object can no longer change an unrelated item with the same ID or name on the selected site.
 - Each pagination continuation starts with a fresh HTTP retry budget.
 - `Get-JiraIssue` accepts string and numeric `Id` properties on piped issue selectors.
 - Explicit null request bodies serialize as JSON `null` on Windows PowerShell 5.1 and PowerShell 7.

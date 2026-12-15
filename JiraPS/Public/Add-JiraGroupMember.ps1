@@ -40,6 +40,7 @@
         foreach ($_group in $Group) {
             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_group]"
             Write-DebugMessage "Processing `$_group [$_group]"
+            Confirm-JiraObjectOrigin -InputObject $_group -RequestContext $RequestContext
 
             $existingMembers = @(Get-JiraGroupMember -Group $_group -Connection $RequestContext -ErrorAction Stop)
             $users = $User | Resolve-JiraUser -RequestContext $RequestContext

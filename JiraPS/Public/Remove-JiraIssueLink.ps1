@@ -34,7 +34,10 @@
         $linksToRemove = switch ($PSCmdlet.ParameterSetName) {
             'ByIssue' {
                 foreach ($currentIssue in $Issue) {
-                    $resolvedIssue = if ($currentIssue.IssueLinks) { $currentIssue }
+                    $resolvedIssue = if ($currentIssue.IssueLinks) {
+                        Confirm-JiraObjectOrigin -InputObject $currentIssue -RequestContext $RequestContext
+                        $currentIssue
+                    }
                     else {
                         Resolve-JiraIssueObject -InputObject $currentIssue -RequestContext $RequestContext -ErrorAction Stop
                     }

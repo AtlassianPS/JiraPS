@@ -13,7 +13,7 @@ InModuleScope JiraPS {
             # $VerbosePreference = 'Continue'  # Uncomment for mock debugging
 
             #region Definitions
-            $script:jiraServer = 'http://jiraserver.example.com'
+            $script:jiraServer = 'https://jira.example.com'
             $script:testUsername = 'powershell-test'
             $script:testDisplayName = 'PowerShell Test User'
             $script:testEmail = "$testUsername@example.com"

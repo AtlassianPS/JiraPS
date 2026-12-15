@@ -220,4 +220,44 @@ InModuleScope JiraPS {
             $requests.Count | Should -Be 1
         }
     }
+
+    Describe 'Objects read from another site' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+            # The default unit fixture is https://jira.example.com; these objects come from there.
+            $script:otherSite = New-TestJiraConnection -Name isolation-other-site -BaseUri https://other.example.com
+            $script:foreignIssue = [AtlassianPS.JiraPS.Issue]@{
+                Key        = 'TEST-1'
+                RestUrl    = 'https://jira.example.com/rest/api/2/issue/10001'
+                Attachment = @([AtlassianPS.JiraPS.Attachment]@{ Id = '1'; FileName = 'a.txt' })
+                IssueLinks = @([AtlassianPS.JiraPS.IssueLink]@{ Id = 1 })
+            }
+            $script:foreignVersion = [AtlassianPS.JiraPS.Version]@{ Id = '1'; RestUrl = 'https://jira.example.com/rest/api/2/version/1' }
+            $script:foreignGroup = [AtlassianPS.JiraPS.Group]@{ Name = 'jira-users'; RestUrl = 'https://jira.example.com/rest/api/2/group?groupname=jira-users' }
+            $script:foreignUser = [AtlassianPS.JiraPS.User]@{ Name = 'jdoe'; RestUrl = 'https://jira.example.com/rest/api/2/user?username=jdoe' }
+            $script:foreignAttachment = [AtlassianPS.JiraPS.Attachment]@{ Id = '1'; FileName = 'a.txt'; Self = 'https://jira.example.com/rest/api/2/attachment/1' }
+        }
+
+        AfterAll {
+            $otherSite | Disconnect-Jira
+        }
+
+        BeforeEach {
+            Mock Invoke-WebRequest { throw 'Unexpected request.' }
+        }
+
+        It '<Command> rejects it before any request' -ForEach @(
+            @{ Command = 'Remove-JiraIssueAttachment'; Invoke = { Remove-JiraIssueAttachment -Issue $foreignIssue -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Remove-JiraIssueLink'; Invoke = { Remove-JiraIssueLink -Issue $foreignIssue -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Move-JiraVersion -Version'; Invoke = { Move-JiraVersion -Version $foreignVersion -Position First -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Move-JiraVersion -After'; Invoke = { Move-JiraVersion -Version 2 -After $foreignVersion -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Remove-JiraGroup'; Invoke = { Remove-JiraGroup -Group $foreignGroup -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Add-JiraGroupMember'; Invoke = { Add-JiraGroupMember -Group $foreignGroup -User jdoe -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Remove-JiraGroupMember'; Invoke = { Remove-JiraGroupMember -Group jira-users -User $foreignUser -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Save-JiraIssueAttachment'; Invoke = { Save-JiraIssueAttachment -Attachment $foreignAttachment -Path $TestDrive -Connection $otherSite } }
+        ) {
+            { & $Invoke } | Should -Throw '*does not belong to the selected connection endpoint*'
+            Should -Invoke Invoke-WebRequest -Exactly 0
+        }
+    }
 }
