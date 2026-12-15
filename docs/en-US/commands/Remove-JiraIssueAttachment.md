@@ -53,7 +53,7 @@ Removes all attachments from issue FOO-1234
 ### Example 3
 
 ```powershell
-Remove-JiraIssueAttachment -Issue FOO-1234 -FileName '*.png' -force
+Remove-JiraIssueAttachment -Issue FOO-1234 -FileName '*.png' -Confirm:$false
 ```
 
 Removes all *.png attachments from issue FOO-1234 without prompting for confirmation
