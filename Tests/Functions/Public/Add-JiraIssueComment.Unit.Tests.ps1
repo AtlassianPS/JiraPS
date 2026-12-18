@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
@@ -384,7 +384,9 @@ InModuleScope JiraPS {
         Describe "Input Validation" {
             Context "Type Validation - Positive Cases" {
                 It "Accepts pipeline input from Get-JiraIssue" {
-                    $commentResult = Get-JiraIssue -Key $IssueKey | Add-JiraIssueComment -Comment 'This is a test comment from Pester, using the pipeline!'
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $issue = Get-JiraIssue -Key $IssueKey
+                    $commentResult = $issue | Add-JiraIssueComment -Comment 'This is a test comment from Pester, using the pipeline!'
 
                     $commentResult | Should -Not -BeNullOrEmpty
                 }

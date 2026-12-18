@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
     It 'keeps workflow Standards action pins aligned with build.requirements' {
@@ -29,7 +29,6 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
             Where-Object { $_.ModuleName -eq 'AtlassianPS.Standards' } |
             Select-Object -First 1
         $standardsVersion = [string] $standardsRequirement.RequiredVersion
-        $expectedStandardsSha = 'fa0c5f72ddb2b96712ffb8f8f0623fa7220d9dd8'
 
         $workflowPaths = Get-ChildItem -Path (Join-Path -Path $projectRoot -ChildPath '.github/workflows') -File -Filter '*.yml' |
             Select-Object -ExpandProperty FullName
@@ -38,7 +37,7 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
             $workflowContent = Get-Content -LiteralPath $workflowPath -Raw
             [regex]::Matches(
                 $workflowContent,
-                "AtlassianPS/AtlassianPS\.Standards/\.github/(?:actions|workflows)/[^@\s]+@(?<ref>[^\s]+)(?:\s+#\s*v(?<version>[0-9]+\.[0-9]+\.[0-9]+))?"
+                "AtlassianPS/AtlassianPS\.Standards/\.github/(?:actions|workflows)/[^@\s]+@(?<ref>[^\s]+)(?:[^\S\r\n]+#[^\S\r\n]*v(?<version>\S+))?"
             ) | ForEach-Object {
                 [PSCustomObject]@{
                     WorkflowPath = $workflowPath
@@ -48,9 +47,15 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
             }
         }
 
+        # Renovate moves the workflow pins and the build pin in one pull request,
+        # but a release creates the GitHub tag before it publishes to the Gallery,
+        # so a pull request can arrive with only one of them moved.
         @($workflowActionMatches).Count | Should -BeGreaterThan 0
-        ($workflowActionMatches | Select-Object -ExpandProperty Version -Unique) | Should -Be @($standardsVersion)
-        ($workflowActionMatches | Select-Object -ExpandProperty Ref -Unique) | Should -Be @($expectedStandardsSha)
+        foreach ($workflowActionMatch in $workflowActionMatches) {
+            $workflowActionMatch.Ref | Should -Match '^[0-9a-f]{40}$' -Because $workflowActionMatch.WorkflowPath
+            $workflowActionMatch.Version | Should -Be $standardsVersion -Because $workflowActionMatch.WorkflowPath
+        }
+        @($workflowActionMatches | Select-Object -ExpandProperty Ref -Unique) | Should -HaveCount 1
     }
 
     It 'uses safe shared release workflows' {
@@ -79,7 +84,7 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
         $releaseIntentContent = Get-Content -LiteralPath (Join-Path -Path $workflowRoot -ChildPath 'release_intent.yml') -Raw
         $continuousReleaseContent = Get-Content -LiteralPath (Join-Path -Path $workflowRoot -ChildPath 'continuous_release.yml') -Raw
 
-        $releaseIntentContent | Should -Match 'pull_request_target:'
+        $releaseIntentContent | Should -Match 'pull_request:'
         $releaseIntentContent | Should -Match 'pull-requests:\s+read'
         $releaseIntentContent | Should -Match 'issues:\s+write'
         $releaseIntentContent | Should -Match 'validate-release-intent@[0-9a-f]{40}'
@@ -87,8 +92,12 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
         $releaseIntentContent | Should -Not -Match '\bedited\b'
 
         $continuousReleaseContent | Should -Match 'workflows/module_release\.yml@[0-9a-f]{40}'
+        $continuousReleaseContent | Should -Match 'prerelease_branch:'
+        $continuousReleaseContent | Should -Match 'prerelease-branch: \$\{\{ inputs.prerelease_branch \}\}'
         $continuousReleaseContent | Should -Match '(?ms)workflow_run:.*?branches:\s*\[master\]'
         $continuousReleaseContent | Should -Match 'module-name:\s+JiraPS'
+        $continuousReleaseContent | Should -Match 'options: \[stable, alpha, beta\]'
+        $continuousReleaseContent | Should -Match 'major-authorization: \$\{\{ inputs\.major_authorization \}\}'
         $continuousReleaseContent | Should -Match "vars\.JIRAPS_CD_ENABLED == 'true'"
         $continuousReleaseContent | Should -Match '(?ms)options:\s+- major'
         $continuousReleaseContent | Should -Not -Match '(?m)^\s+tags:'

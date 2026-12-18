@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   module-ci:
-    uses: AtlassianPS/AtlassianPS.Standards/.github/workflows/module_ci.yml@fa0c5f72ddb2b96712ffb8f8f0623fa7220d9dd8 # v0.4.1
+    uses: AtlassianPS/AtlassianPS.Standards/.github/workflows/module_ci.yml@4eb1c53a3fb15dcd27c05a2c7a8daabf96279d7b # v2.0.0
     with:
       build-profile: jiraps
       smoke-profile: jira

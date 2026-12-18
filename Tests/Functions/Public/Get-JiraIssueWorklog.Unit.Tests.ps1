@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
@@ -114,7 +114,9 @@ InModuleScope JiraPS {
                 }
 
                 It "Handles pipeline input from Get-JiraIssue" {
-                    $worklogs = Get-JiraIssue -Key $issueKey | Get-JiraIssueWorklog
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $issue = Get-JiraIssue -Key $issueKey
+                    $worklogs = $issue | Get-JiraIssueWorklog
 
                     $worklogs | Should -Not -BeNullOrEmpty
                     $worklogs.ID | Should -Be 90730

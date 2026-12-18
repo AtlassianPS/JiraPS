@@ -1,7 +1,7 @@
 name: Release Intent
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 permissions:
@@ -13,4 +13,4 @@ jobs:
     name: Release Intent
     runs-on: ubuntu-latest
     steps:
-      - uses: AtlassianPS/AtlassianPS.Standards/.github/actions/validate-release-intent@fa0c5f72ddb2b96712ffb8f8f0623fa7220d9dd8 # v0.4.1
+      - uses: AtlassianPS/AtlassianPS.Standards/.github/actions/validate-release-intent@4eb1c53a3fb15dcd27c05a2c7a8daabf96279d7b # v2.0.0

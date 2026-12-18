@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
@@ -256,7 +256,9 @@ InModuleScope JiraPS {
             }
 
             It "gets all Versions using Project as pipe input" {
-                $results = Get-JiraProject -Project $projectKey | Get-JiraVersion
+                # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                $project = Get-JiraProject -Project $projectKey
+                $results = $project | Get-JiraVersion
 
                 $results | Should -Not -BeNullOrEmpty
 

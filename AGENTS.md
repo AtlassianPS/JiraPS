@@ -1,5 +1,12 @@
 # AI Instructions for JiraPS
 
+Release operators may select stable, alpha, or beta in the pinned shared workflow.
+Dispatch from `master`; use `prerelease_branch` to package another branch for alpha/beta.
+Follow the Standards ReleaseBlueprint for exact candidate provisioning and recovery.
+Major-base candidates require fresh human confirmation naming this repository and major version.
+Keep stable acquisition as the default; retain temporary shared-session tooling until
+replacement integration tests and a compatible stable Configuration prerequisite pass.
+
 This file is the compact, always-loaded rule set for AI coding assistants.
 Load deeper context only when the task needs it.
 
@@ -104,7 +111,7 @@ Server tests use Dockerized Jira Data Center and can be slow.
 
 - Branch protection should require `CI / CI Result` and `Release Intent`.
 - `ci.yml` skips expensive jobs for docs/instruction-only changes while still emitting `CI Result`.
-- Smoke tests gate first-party PRs and pushes but skip when secrets are unavailable for forks or Dependabot.
+- Smoke tests gate first-party PRs and pushes but skip for forks, which get no secrets.
 - Releases promote CI-tested `master` artifacts through the shared continuous-delivery workflow; release details and the temporary v3 rollout guard live in `.github/ai-context/releasing.md`.
 
 ## Backlog Handling
