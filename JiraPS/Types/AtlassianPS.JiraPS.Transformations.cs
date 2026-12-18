@@ -101,6 +101,7 @@ namespace AtlassianPS.JiraPS
     {
         protected override Type TargetType { get { return typeof(IssueLink); } }
         protected override object FromString(string value) { return new IssueLink(value); }
+        protected override object FromNumericScalar(long value) { return new IssueLink { Id = value }; }
 
         protected override string[] LegacyTypeNames { get { return new[] { "AtlassianPS.JiraPS.IssueLink", "JiraPS.IssueLink" }; } }
 
@@ -644,15 +645,31 @@ namespace AtlassianPS.JiraPS
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, AllowMultiple = false)]
     public sealed class IssueTransformationAttribute : JiraTransformationAttribute
     {
+        public bool AllowCollection { get; set; }
         protected override Type TargetType { get { return typeof(Issue); } }
-        protected override bool UseFanOut { get { return false; } }
+        protected override bool UseFanOut { get { return AllowCollection; } }
         protected override object FromString(string value) { return new Issue(value); }
+        protected override object FromNumericScalar(long value)
+        {
+            return AllowCollection ? new Issue(value.ToString(System.Globalization.CultureInfo.InvariantCulture)) : null;
+        }
 
         protected override string[] LegacyTypeNames { get { return new[] { "AtlassianPS.JiraPS.Issue" }; } }
+
+        protected override bool ShouldMapLegacyObject(System.Management.Automation.PSObject pso)
+        {
+            return base.ShouldMapLegacyObject(pso) ||
+                (AllowCollection && (pso.Properties["Key"] != null || pso.Properties["Id"] != null));
+        }
 
         protected override object MapLegacyObject(System.Management.Automation.PSObject pso)
         {
             var issue = new Issue();
+            if (AllowCollection && !base.ShouldMapLegacyObject(pso))
+            {
+                var identifier = pso.Properties["Key"] ?? pso.Properties["Id"];
+                return FromString(System.Management.Automation.LanguagePrimitives.ConvertTo<string>(identifier.Value));
+            }
             foreach (var prop in pso.Properties)
             {
                 switch (prop.Name)
@@ -923,6 +940,75 @@ namespace AtlassianPS.JiraPS
                 }
             }
             return project;
+        }
+    }
+
+    // The connection registry lives in the AtlassianPS.Configuration module, so the lookups go through its command.
+    internal static class JiraConnectionLookup
+    {
+        private const string Registry = "(AtlassianPS.Configuration\\Get-AtlassianConnectionRegistry -Product Jira)";
+
+        internal static object Find(string name)
+        {
+            foreach (var result in System.Management.Automation.ScriptBlock.Create("param($name) " + Registry + ".Find($name)").Invoke(name))
+            {
+                if (result != null) { return result.BaseObject; }
+            }
+            return null;
+        }
+
+        internal static System.Collections.ObjectModel.Collection<System.Management.Automation.PSObject> List()
+        {
+            return System.Management.Automation.ScriptBlock.Create(Registry + ".List()").Invoke();
+        }
+    }
+
+    // Lets -Connection take the name of an open Jira connection as well as the connection itself.
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, AllowMultiple = false)]
+    public sealed class ConnectionTransformationAttribute : System.Management.Automation.ArgumentTransformationAttribute
+    {
+        public override object Transform(System.Management.Automation.EngineIntrinsics engineIntrinsics, object inputData)
+        {
+            var pso = inputData as System.Management.Automation.PSObject;
+            var name = (pso != null ? pso.BaseObject : inputData) as string;
+            if (name == null) { return inputData; }
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new System.Management.Automation.ArgumentTransformationMetadataException("Connection name cannot be empty.");
+            }
+
+            var connection = JiraConnectionLookup.Find(name);
+            if (connection == null)
+            {
+                throw new System.Management.Automation.ArgumentTransformationMetadataException(
+                    string.Format("No Jira connection is named '{0}'.", name));
+            }
+            return connection;
+        }
+    }
+
+    // Completes -Connection with the names of the open Jira connections.
+    public sealed class ConnectionNameCompleter : System.Management.Automation.IArgumentCompleter
+    {
+        public System.Collections.Generic.IEnumerable<System.Management.Automation.CompletionResult> CompleteArgument(
+            string commandName,
+            string parameterName,
+            string wordToComplete,
+            System.Management.Automation.Language.CommandAst commandAst,
+            System.Collections.IDictionary fakeBoundParameters)
+        {
+            var prefix = (wordToComplete ?? string.Empty).Trim('\'', '"');
+            var results = new System.Collections.Generic.List<System.Management.Automation.CompletionResult>();
+            foreach (var connection in JiraConnectionLookup.List())
+            {
+                var name = connection.Properties["Name"].Value as string;
+                if (name == null || !name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { continue; }
+
+                var text = System.Text.RegularExpressions.Regex.IsMatch(name, @"^[\w.-]+$") ? name : "'" + name.Replace("'", "''") + "'";
+                results.Add(new System.Management.Automation.CompletionResult(
+                    text, name, System.Management.Automation.CompletionResultType.ParameterValue, name));
+            }
+            return results;
         }
     }
 }

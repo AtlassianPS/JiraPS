@@ -13,7 +13,68 @@ Import-Module AtlassianPS.Standards -RequiredVersion $script:_StandardsRequireme
 # to the shared Standards primitives.
 
 function Initialize-TestEnvironment {
-    Initialize-AtlassianPSModuleTestEnvironment -ModuleName 'JiraPS' -StartPath $script:_TestToolsDir -Global
+    $env:ATLASSIANPS_CONFIGURATION_ROOT = Join-Path ([IO.Path]::GetTempPath()) ('jiraps-tests-' + $PID)
+    $manifest = Initialize-AtlassianPSModuleTestEnvironment -ModuleName 'JiraPS' -StartPath $script:_TestToolsDir -Global
+    $integrationCall = @(Get-PSCallStack | Where-Object { $_.ScriptName -match '[\\/]Integration[\\/]' }).Count -gt 0
+    if (-not $integrationCall -and -not (AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira).Default) {
+        $null = New-TestJiraConnection -Name '__unit-fixture'
+    }
+    $manifest
+}
+
+function New-TestJiraConnection {
+    <#
+    .SYNOPSIS
+        Creates a Jira connection for unit tests without contacting Jira.
+
+    .DESCRIPTION
+        The authentication parameter that is supplied picks the authentication mode; without one the connection is anonymous.
+        The connection is validated and registered unless -Candidate is set.
+        The first registered Jira connection becomes the default.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Test helper that only changes the test runspace.')]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [String]$Name,
+
+        [Uri]$BaseUri = 'https://jira.example.com',
+
+        [Uri]$SiteUri,
+
+        [String]$CloudId,
+
+        [PSCredential]$Credential,
+
+        [String]$EmailAddress,
+
+        [Object]$ApiToken,
+
+        [Object]$PersonalAccessToken,
+
+        [String]$DeploymentType = 'Server',
+
+        [String]$Username,
+
+        [Switch]$Default,
+
+        [Switch]$Candidate
+    )
+
+    $mode = if ($Credential) { 'Credential' }
+    elseif ($ApiToken) { 'ApiToken' }
+    elseif ($PersonalAccessToken) { 'PersonalAccessToken' }
+    else { 'Anonymous' }
+    $token = if ($ApiToken) { $ApiToken } else { $PersonalAccessToken }
+
+    $registry = AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira
+    $connection = $registry.NewCandidate($Name, $BaseUri, $mode, $EmailAddress, $Credential, $token)
+    if ($SiteUri -or $CloudId) { $connection.SetEndpoint($BaseUri, $SiteUri, $CloudId) }
+    if (-not $Candidate) {
+        $connection.SetValidationResult($DeploymentType, $Username)
+        $null = $registry.Register($connection, $Default.IsPresent)
+    }
+    $connection
 }
 
 function Resolve-ModuleSource {
@@ -237,9 +298,15 @@ function Get-FileEncoding {
                 $sampleEncoding = foreach ($sequence in $signatures[$name]) {
                     $sample = $bytes.GetRange(0, $sequence.Count)
 
-                    if ([System.Linq.Enumerable]::SequenceEqual($sample, $sequence)) { $name; break }
+                    if ([System.Linq.Enumerable]::SequenceEqual($sample, $sequence)) {
+                        $name
+                        break
+                    }
                 }
-                if ($sampleEncoding) { $encoding = $sampleEncoding; break }
+                if ($sampleEncoding) {
+                    $encoding = $sampleEncoding
+                    break
+                }
             }
 
             if (-not $encoding) { $encoding = "ASCII" }
