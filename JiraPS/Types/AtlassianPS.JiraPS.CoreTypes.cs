@@ -118,7 +118,8 @@ namespace AtlassianPS.JiraPS
         // included expand=renderedBody (DC v2; not available on Cloud v3).
         public string RenderedBody { get; set; }
         public Visibility Visibility { get; set; }
-        // Cloud-only entity-properties array (each item is { key, value }).
+        // Entity properties (each item is { key, value }); only populated when
+        // the response includes them.
         public EntityProperty[] Properties { get; set; }
         public Uri RestUrl { get; set; }
         public User Author { get; set; }
