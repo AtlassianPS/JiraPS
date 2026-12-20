@@ -98,7 +98,7 @@
                 Body   = ConvertTo-Json -InputObject $requestBody
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($Name, "Updating Version on JIRA")) {
+            if ($PSCmdlet.ShouldProcess("$($versionObj.Name) on connection '$($RequestContext.Name)'", "Updating Version on JIRA")) {
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 Write-Output (ConvertTo-JiraVersion -InputObject $result)

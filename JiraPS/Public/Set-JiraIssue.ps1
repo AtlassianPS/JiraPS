@@ -215,7 +215,7 @@
                 GetParameter = $SkipNotificationParams
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($issueObj.Key, "Updating Issue")) {
+            if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Updating Issue")) {
                 $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
                 $updated = $true
             }
@@ -234,7 +234,7 @@
                 GetParameter = $SkipNotificationParams
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($issueObj.Key, "Updating Issue [Assignee] from JIRA")) {
+            if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Updating Issue [Assignee] from JIRA")) {
                 $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
                 $updated = $true
             }

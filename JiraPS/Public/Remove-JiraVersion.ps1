@@ -48,7 +48,7 @@
                 Method = "DELETE"
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($versionObj.Name, "Removing Version")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
+            if ($PSCmdlet.ShouldProcess("$($versionObj.Name) on connection '$($RequestContext.Name)'", "Removing Version")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 

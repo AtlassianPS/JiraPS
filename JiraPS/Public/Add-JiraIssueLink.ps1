@@ -104,7 +104,7 @@
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
             $typeTarget = if ($typedIssueLink.Type.Name) { $typedIssueLink.Type.Name }
             else { $typedIssueLink.Type.Id }
-            $whatIfTarget = "$inwardTarget -[$typeTarget]-> $outwardTarget"
+            $whatIfTarget = "$inwardTarget -[$typeTarget]-> $outwardTarget on connection '$($RequestContext.Name)'"
             if ($PSCmdlet.ShouldProcess($whatIfTarget)) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }

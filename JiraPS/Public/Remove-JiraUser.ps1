@@ -39,7 +39,7 @@
             Method = "DELETE"
         }
         Write-DebugMessage "Invoking JiraMethod with `$parameter"
-        if ($PSCmdlet.ShouldProcess($userObj.DisplayName, 'Remove user')) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
+        if ($PSCmdlet.ShouldProcess("$($userObj.DisplayName) ($userIdentifier) on connection '$($RequestContext.Name)'", 'Remove user')) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
     }
 
     end {

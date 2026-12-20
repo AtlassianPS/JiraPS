@@ -202,7 +202,7 @@
             Body   = ConvertTo-Json -InputObject $requestBody -Depth 20
         }
         Write-DebugMessage "Invoking JiraMethod with `$parameter"
-        if ($PSCmdlet.ShouldProcess($issueObj.Key, "Transition issue to $transitionId")) {
+        if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Transition issue to $transitionId")) {
             $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
             if ($Passthru) { Get-JiraIssue -Connection $RequestContext $issueObj }
         }

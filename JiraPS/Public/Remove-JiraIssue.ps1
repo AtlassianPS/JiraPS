@@ -20,7 +20,7 @@
         foreach ($item in $Issue) {
             $issueObject = Resolve-JiraIssueObject -InputObject $item -RequestContext $requestContext
             $action = if ($IncludeSubTasks) { 'Remove issue and sub-tasks' } else { 'Remove issue' }
-            if ($PSCmdlet.ShouldProcess($issueObject.Key, $action)) {
+            if ($PSCmdlet.ShouldProcess("$($issueObject.Key) on connection '$($requestContext.Name)'", $action)) {
                 $parameters = @{
                     Uri          = $issueObject.RestUrl
                     Method       = 'Delete'

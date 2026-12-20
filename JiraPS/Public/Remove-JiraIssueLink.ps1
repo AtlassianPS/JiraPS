@@ -61,7 +61,7 @@
                 Method = "DELETE"
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($link.id, "Remove IssueLink")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
+            if ($PSCmdlet.ShouldProcess("$($link.id) on connection '$($RequestContext.Name)'", "Remove IssueLink")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 

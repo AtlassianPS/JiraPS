@@ -38,7 +38,7 @@
             $body['displayName'] = if ($PSBoundParameters.ContainsKey('DisplayName')) { $DisplayName } else { $UserName }
         }
         $apiVersion = if ($isCloud) { '3' } else { '2' }
-        if ($PSCmdlet.ShouldProcess($EmailAddress, 'Create Jira user')) {
+        if ($PSCmdlet.ShouldProcess("$EmailAddress on connection '$($requestContext.Name)'", 'Create Jira user')) {
             $result = Invoke-JiraRequest -RequestContext $requestContext -Uri "/rest/api/$apiVersion/user" -Method Post -Body $body
             ConvertTo-JiraUser -InputObject $result
         }

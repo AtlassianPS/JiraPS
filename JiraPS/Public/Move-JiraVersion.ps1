@@ -83,7 +83,7 @@
         }
 
         Write-DebugMessage "Invoking JiraMethod with `$parameter"
-        if ($PSCmdlet.ShouldProcess($Version.Id, 'Move version')) {
+        if ($PSCmdlet.ShouldProcess("$($Version.Id) on connection '$($RequestContext.Name)'", 'Move version')) {
             $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter
         }
     }

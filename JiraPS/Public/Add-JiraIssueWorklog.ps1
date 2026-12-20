@@ -100,7 +100,7 @@
             Body   = ConvertTo-Json -InputObject $requestBody -Depth 20
         }
         Write-DebugMessage "Invoking JiraMethod with `$parameter"
-        if ($PSCmdlet.ShouldProcess($issueObj.Key)) {
+        if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'")) {
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
             Write-Output (ConvertTo-JiraWorklogitem -InputObject $result)

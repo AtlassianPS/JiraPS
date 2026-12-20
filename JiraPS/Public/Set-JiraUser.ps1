@@ -98,7 +98,7 @@
             Body   = ConvertTo-Json -InputObject $requestBody -Depth 4
         }
         Write-DebugMessage "Invoking JiraMethod with `$parameter"
-        if ($PSCmdlet.ShouldProcess($UserObj.DisplayName, "Updating user")) {
+        if ($PSCmdlet.ShouldProcess("$($userObj.DisplayName) ($userIdentifier) on connection '$($RequestContext.Name)'", "Updating user")) {
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
             if ($PassThru) {

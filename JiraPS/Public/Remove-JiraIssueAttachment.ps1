@@ -54,7 +54,7 @@
                         Method = "DELETE"
                     }
                     Write-DebugMessage "Invoking JiraMethod with `$parameter"
-                    if ($PSCmdlet.ShouldProcess($_id, "Removing an attachment")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
+                    if ($PSCmdlet.ShouldProcess("$_id on connection '$($RequestContext.Name)'", "Removing an attachment")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
                 }
             }
             "byIssue" {
@@ -82,7 +82,7 @@
                         Method = "DELETE"
                     }
                     Write-DebugMessage "Invoking JiraMethod with `$parameter"
-                    if ($PSCmdlet.ShouldProcess($Issue.Key, "Removing attachment '$($attachment.FileName)'")) {
+                    if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Removing attachment '$($attachment.FileName)'")) {
                         Invoke-JiraRequest -RequestContext $RequestContext @parameter
                     }
                 }

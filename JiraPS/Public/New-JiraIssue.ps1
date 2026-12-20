@@ -235,7 +235,7 @@
             Body   = (ConvertTo-Json -InputObject ([PSCustomObject]$hashtable) -Depth 20)
         }
         Write-DebugMessage "Invoking JiraMethod with `$parameter"
-        if ($PSCmdlet.ShouldProcess($Summary, "Creating new Issue on JIRA")) {
+        if ($PSCmdlet.ShouldProcess("$Summary on connection '$($RequestContext.Name)'", "Creating new Issue on JIRA")) {
             if ($result = Invoke-JiraRequest -RequestContext $RequestContext @parameter) {
                 # REST result will look something like this:
                 # {"id":"12345","key":"IT-3676","self":"http://jiraserver.example.com/rest/api/2/issue/12345"}

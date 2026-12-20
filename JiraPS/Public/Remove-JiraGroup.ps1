@@ -45,7 +45,7 @@
                 GetParameter = $getParameter
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($target, "Remove group")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
+            if ($PSCmdlet.ShouldProcess("$target on connection '$($RequestContext.Name)'", "Remove group")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 

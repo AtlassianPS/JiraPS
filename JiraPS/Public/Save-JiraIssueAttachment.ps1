@@ -45,7 +45,7 @@
                 $contentUri = [Uri]::new("/rest/api/3/attachment/content/$($attachmentId)?redirect=false", [UriKind]::Relative)
             }
             if (-not $contentUri) { throw 'Attachment must contain a content URI.' }
-            if ($PSCmdlet.ShouldProcess($filename, 'Save Jira attachment')) {
+            if ($PSCmdlet.ShouldProcess("$($item.FileName) on connection '$($requestContext.Name)' -> $filename", 'Save Jira attachment')) {
                 $null = Invoke-JiraRequest -RequestContext $requestContext -Uri $contentUri -Method Get -OutFile $filename -ErrorAction Stop
                 Get-Item -LiteralPath $filename -ErrorAction Stop
             }

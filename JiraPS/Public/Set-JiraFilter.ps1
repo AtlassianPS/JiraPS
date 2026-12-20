@@ -64,7 +64,7 @@
                 Body   = ConvertTo-Json -InputObject $requestBody
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($Filter.Name, "Update Filter")) {
+            if ($PSCmdlet.ShouldProcess("$($Filter.Name) on connection '$($RequestContext.Name)'", "Update Filter")) {
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 if ($PassThru) { ConvertTo-JiraFilter -InputObject $result }

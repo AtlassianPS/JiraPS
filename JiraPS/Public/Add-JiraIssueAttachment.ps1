@@ -66,7 +66,7 @@
                 Headers = $headers
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($IssueObj.Key, "Adding attachment '$($fileName)'.")) {
+            if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Adding attachment '$($fileName)'.")) {
                 $rawResult = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 if ($PassThru) { Write-Output (ConvertTo-JiraAttachment -InputObject $rawResult) }

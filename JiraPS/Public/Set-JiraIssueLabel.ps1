@@ -66,7 +66,7 @@
             Method = 'PUT'
             Body   = ConvertTo-Json -InputObject @{ update = @{ labels = @(@{ set = @($labels) }) } } -Depth 6
         }
-        if ($PSCmdlet.ShouldProcess($issueObject.Key, 'Updating Issue labels')) {
+        if ($PSCmdlet.ShouldProcess("$($issueObject.Key) on connection '$($requestContext.Name)'", 'Updating Issue labels')) {
             Invoke-JiraRequest -RequestContext $requestContext @parameter
             if ($PassThru) { Get-JiraIssue -Key $issueObject.Key -Connection $requestContext }
         }
