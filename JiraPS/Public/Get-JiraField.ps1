@@ -31,6 +31,8 @@
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
+        foreach ($_field in $Field) { Confirm-JiraObjectOrigin -InputObject $_field -RequestContext $RequestContext }
+
         if ($null -eq $allFields) {
             $parameter = @{
                 URI         = $resourceURi
@@ -41,7 +43,7 @@
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
-            $allFields = @(ConvertTo-JiraField -InputObject $result)
+            $allFields = @(ConvertTo-JiraField -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext))
         }
 
         if ($PSCmdlet.ParameterSetName -eq '_All') { Write-Output $allFields }

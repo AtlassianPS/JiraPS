@@ -414,6 +414,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### AtlassianPS.JiraPS.Issue[]
 
 Accepts issue keys, numeric ID strings, issue objects, and objects with a `Key` or `Id` property.
+Other Jira objects, such as versions or projects, are rejected because their keys and IDs do not identify an issue.
 Pipe an existing issue object back to `Get-JiraIssue` to retrieve its current data.
 
 ## OUTPUTS

@@ -137,7 +137,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - Explicit Cloud gateway connections can learn the site origin from authenticated `myself.self` when `serverInfo` is unavailable.
   Returned site resource links use the same validated gateway, and foreign endpoints remain rejected.
 - Commands check the source site of Jira objects before reusing their identifiers.
-  Groups, issue links and filter permissions retain their source even when Jira omits the resource URL. (#757)
+  Fields, groups, issue links and filter permissions retain their source even when Jira omits the resource URL. (#757)
+- `Get-JiraIssue` rejects other Jira object types before a piped version ID can select an unrelated issue.
 - A missing connection named in `$PSDefaultParameterValues` stops the command before it can run against the default site.
 - Confirmation prompts and `-WhatIf` identify the selected connection and the affected resource.
 - Group membership changes process every user for each group in the pipeline.

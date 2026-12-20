@@ -8,7 +8,10 @@
     param(
         [Parameter( ValueFromPipeline )]
         [PSObject[]]
-        $InputObject
+        $InputObject,
+
+        [Uri]
+        $SourceUri
     )
 
     process {
@@ -17,6 +20,7 @@
             Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.Field"
 
             $props = @{
+                'SourceUri'   = $SourceUri
                 'ID'          = $i.id
                 'Name'        = $i.name
                 'Custom'      = [System.Convert]::ToBoolean($i.custom)

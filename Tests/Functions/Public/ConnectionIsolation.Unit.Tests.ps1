@@ -293,7 +293,6 @@ InModuleScope JiraPS {
             @{ Command = 'Get-JiraGroup from the pipeline'; Invoke = { $foreignGroup | Get-JiraGroup -Connection $otherSite } }
             @{ Command = 'Get-JiraGroupMember'; Invoke = { Get-JiraGroupMember -Group $foreignGroup -Connection $otherSite } }
             @{ Command = 'Get-JiraIssue'; Invoke = { Get-JiraIssue -Issue $foreignIssue -Connection $otherSite } }
-            @{ Command = 'Get-JiraIssue with a piped version ID'; Invoke = { $foreignVersion | Get-JiraIssue -Connection $otherSite } }
             @{ Command = 'Get-JiraIssue -Filter'; Invoke = { Get-JiraIssue -Filter $foreignFilter -Connection $otherSite } }
             @{ Command = 'Get-JiraIssueCreateMetadata'; Invoke = { Get-JiraIssueCreateMetadata -Project TEST -IssueType $foreignIssueType -Connection $otherSite } }
             @{ Command = 'Get-JiraIssueEditMetadata'; Invoke = { Get-JiraIssueEditMetadata -Issue $foreignIssue -Connection $otherSite } }
@@ -327,6 +326,7 @@ InModuleScope JiraPS {
 
         It 'does not use the ID of <Shape> as an issue ID' -ForEach @(
             @{ Shape = 'a version'; Convert = { $foreignVersion } }
+            @{ Shape = 'a version from the selected site'; Convert = { [AtlassianPS.JiraPS.Version]@{ Id = '1'; RestUrl = 'https://other.example.com/rest/api/2/version/1' } } }
             @{ Shape = 'a projected version'; Convert = { $foreignVersion | Select-Object Id } }
             @{ Shape = 'a CLIXML version'; Convert = { [Management.Automation.PSSerializer]::Deserialize([Management.Automation.PSSerializer]::Serialize($foreignVersion)) } }
             @{ Shape = 'a process'; Convert = { Get-Process -Id $PID } }
@@ -335,6 +335,9 @@ InModuleScope JiraPS {
 
             { Remove-JiraIssue -Issue $converted -Connection $otherSite -Confirm:$false } | Should -Throw '*Cannot*AtlassianPS.JiraPS.Issue*'
             { $converted | Remove-JiraIssue -Connection $otherSite -Confirm:$false -ErrorAction Stop } | Should -Throw '*Cannot*AtlassianPS.JiraPS.Issue*'
+            { Get-JiraIssue -Issue $converted -Connection $otherSite } | Should -Throw '*Cannot*AtlassianPS.JiraPS.Issue*'
+            { $converted | Get-JiraIssue -Connection $otherSite -ErrorAction Stop } | Should -Throw '*Cannot*AtlassianPS.JiraPS.Issue*'
+            $converted | Get-JiraIssue -Connection $otherSite -ErrorAction SilentlyContinue | Remove-JiraIssue -Connection $otherSite -Confirm:$false
             Should -Invoke Invoke-WebRequest -Exactly 0
         }
 
@@ -360,6 +363,8 @@ InModuleScope JiraPS {
             $script:readPermission = { param($Connection) Get-JiraFilterPermission -Filter 7 -Connection $Connection }
             $script:readGroup = { param($Connection) Get-JiraGroup -GroupName jira-users -Connection $Connection }
             $script:readAddedGroup = { param($Connection) Add-JiraGroupMember -Group jira-users -User user-1 -PassThru -Connection $Connection -Confirm:$false }
+            $script:readField = { param($Connection) Get-JiraField -Field summary -Connection $Connection }
+            $script:reuseField = { param($InputObject, $Connection) $InputObject | Get-JiraField -Connection $Connection }
             $script:removeIssueLink = { param($InputObject, $Connection) $InputObject | Remove-JiraIssueLink -Connection $Connection -Confirm:$false }
             $script:removePermission = { param($InputObject, $Connection) Remove-JiraFilterPermission -Filter 7 -Permission $InputObject -Connection $Connection -Confirm:$false }
             $script:removeGroup = { param($InputObject, $Connection) $InputObject | Remove-JiraGroup -Connection $Connection -Confirm:$false }
@@ -377,6 +382,7 @@ InModuleScope JiraPS {
                 if ($Method -eq 'Delete') { $script:writes.Add($Uri) }
                 $base = $Uri.AbsoluteUri -replace '/rest/.*'
                 $payload = switch -Regex ($Uri.AbsolutePath) {
+                    '/field$' { @{ id = 'summary'; name = 'Summary' }; break }
                     '/issueLink/1$' { @{ id = '1' }; break }
                     '/issue/TEST-1$' { @{ id = '9'; key = 'TEST-1'; self = "$base/rest/api/2/issue/9"; fields = @{ issuelinks = @(@{ id = '1' }) } }; break }
                     '/filter/7/permission' { @{ id = 5; type = 'global' }; break }
@@ -398,18 +404,27 @@ InModuleScope JiraPS {
         }
 
         It 'rejects <Name> from another site before any request' -ForEach @(
-            @{ Name = 'an issue link'; Read = 'readIssueLink'; Remove = 'removeIssueLink' }
-            @{ Name = 'a link embedded in an issue'; Read = 'readEmbeddedIssueLink'; Remove = 'removeIssueLink' }
-            @{ Name = 'a filter permission'; Read = 'readPermission'; Remove = 'removePermission' }
-            @{ Name = 'a Cloud group'; Read = 'readGroup'; Remove = 'removeGroup' }
-            @{ Name = 'a group returned by Add-JiraGroupMember'; Read = 'readAddedGroup'; Remove = 'removeGroup' }
+            @{ Name = 'a field'; Read = 'readField'; Use = 'reuseField' }
+            @{ Name = 'an issue link'; Read = 'readIssueLink'; Use = 'removeIssueLink' }
+            @{ Name = 'a link embedded in an issue'; Read = 'readEmbeddedIssueLink'; Use = 'removeIssueLink' }
+            @{ Name = 'a filter permission'; Read = 'readPermission'; Use = 'removePermission' }
+            @{ Name = 'a Cloud group'; Read = 'readGroup'; Use = 'removeGroup' }
+            @{ Name = 'a group returned by Add-JiraGroupMember'; Read = 'readAddedGroup'; Use = 'removeGroup' }
         ) {
             $item = & (Get-Variable $Read -ValueOnly) $sourceAccount
             $item | Should -Not -BeNullOrEmpty
             $script:requestCount = 0
 
-            { & (Get-Variable $Remove -ValueOnly) $item $otherSite } | Should -Throw '*does not belong to the selected connection endpoint*'
+            { & (Get-Variable $Use -ValueOnly) $item $otherSite } | Should -Throw '*does not belong to the selected connection endpoint*'
             $requestCount | Should -Be 0
+        }
+
+        It 'accepts a field through another connection to the same site' {
+            foreach ($pair in @(@($sourceAccount, $secondAccount), @($sourceAccount, $gateway), @($gateway, $sourceAccount))) {
+                $field = & $readField $pair[0]
+
+                (& $reuseField $field $pair[1]).Id | Should -Be 'summary'
+            }
         }
 
         It 'rejects a group from a nested installation on the same host' {

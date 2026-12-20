@@ -5,7 +5,7 @@
         [Parameter( Position = 0, Mandatory, ValueFromPipeline, ValueFromPipelineByPropertyName, ParameterSetName = 'Issue' )]
         [ValidateNotNull()]
         [Alias('Key', 'Id')]
-        [AtlassianPS.JiraPS.IssueTransformation(AllowCollection = $true, AllowPipelineFallthrough = $true)]
+        [AtlassianPS.JiraPS.IssueTransformation(AllowCollection = $true)]
         [AtlassianPS.JiraPS.Issue[]]
         $Issue,
 
@@ -58,9 +58,6 @@
     process {
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
-
-        # An object piped by property name binds only its Key or Id, so check the piped object itself.
-        if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
 
         switch ($PSCmdlet.ParameterSetName) {
             'Issue' {

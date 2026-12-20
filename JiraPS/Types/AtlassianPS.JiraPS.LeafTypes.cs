@@ -172,6 +172,7 @@ namespace AtlassianPS.JiraPS
 
     public class Field
     {
+        public Uri SourceUri { get; set; }
         public string Id { get; set; }
         public string Name { get; set; }
         public bool Custom { get; set; }
