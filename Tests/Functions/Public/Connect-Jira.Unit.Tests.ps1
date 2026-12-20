@@ -82,6 +82,30 @@ InModuleScope JiraPS {
             }
         }
 
+        It 'rejects a projected profile of another product before any request: <Type>' -ForEach @(
+            @{ Type = 'Confluence' }
+            @{ Type = [AtlassianPS.ServerType]::CONFLUENCE }
+            @{ Type = [Int][AtlassianPS.ServerType]::CONFLUENCE }
+        ) {
+            $projected = [PSCustomObject]@{ Name = 'contract-wiki'; Uri = 'https://wiki.example.com'; Type = $Type }
+
+            { $projected | Connect-Jira -PersonalAccessToken secret } |
+                Should -Throw -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
+            { $projected | Select-Object Name, Uri, Type | Connect-Jira -PersonalAccessToken secret } |
+                Should -Throw -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
+            Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
+        }
+
+        It 'accepts a projected Jira profile: <Type>' -ForEach @(
+            @{ Type = 'Jira' }
+            @{ Type = [AtlassianPS.ServerType]::JIRA }
+            @{ Type = [Int][AtlassianPS.ServerType]::JIRA }
+        ) {
+            $projected = [PSCustomObject]@{ Name = 'contract-projected'; Uri = 'https://jira.example.com'; Type = $Type }
+
+            ($projected | Connect-Jira -PersonalAccessToken token).Name | Should -Be 'contract-projected'
+        }
+
         It 'names the connection after the URI host by default' {
             $connection = Connect-Jira https://contract-host.example.com -PersonalAccessToken token
 
@@ -132,6 +156,24 @@ InModuleScope JiraPS {
             Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
         }
 
+        It "rejects '<Uri>' without repeating it" -ForEach @(
+            @{ Uri = 'https://user:sentinel@example.com' }
+            @{ Uri = 'https://example.com?token=sentinel' }
+            # PowerShell cannot convert these to [Uri] and would quote them in its own error.
+            @{ Uri = 'https://user:sentinel@' }
+            @{ Uri = 'https://user:sentinel@bad host' }
+        ) {
+            $failures = @(
+                { Connect-Jira -Uri $Uri -Anonymous } | Should -Throw -PassThru
+                { [PSCustomObject]@{ Uri = $Uri } | Connect-Jira -Anonymous -ErrorAction Stop } | Should -Throw -PassThru
+            )
+
+            $failures | Should -HaveCount 2
+            $failures[0].Exception.Message | Should -Match 'absolute HTTP\(S\) URI'
+            $failures.Exception.Message | Should -Not -Match 'sentinel'
+            Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
+        }
+
         It 'rejects wrong-product metadata before registration' {
             Mock Invoke-JiraRequest { [PSCustomObject]@{ product = 'Confluence' } }
 
@@ -175,6 +217,19 @@ InModuleScope JiraPS {
             Get-JiraConnection -Name review-transport -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
             Should -Invoke Invoke-WebRequest -Exactly 1
+        }
+
+        It 'points to ApiToken when a Cloud site rejects a credential, and keeps the original error' {
+            Mock Invoke-WebRequest { New-ReviewWebResponse '{"errorMessages":["Unauthorized"]}' ([System.Net.HttpStatusCode]::Unauthorized) }
+            $token = [SecureString]::new()
+            $token.AppendChar('x')
+            $credential = [PSCredential]::new('me@example.com', $token)
+
+            { Connect-Jira -Name review-credential -Uri https://site.atlassian.net -Credential $credential -WarningVariable script:warnings -WarningAction SilentlyContinue } |
+                Should -Throw -ErrorId 'InvalidResponse.Status401*'
+
+            $script:warnings | Should -BeLike '*-EmailAddress with -ApiToken*'
+            Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter { $Uri.Host -eq 'site.atlassian.net' }
         }
 
         It 'uses site resource links through the Cloud gateway after metadata HTTP <Status>' -ForEach @(

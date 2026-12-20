@@ -4,6 +4,7 @@
     [OutputType( [AtlassianPS.Connection] )]
     param(
         [Parameter( Mandatory, Position = 0, ValueFromPipelineByPropertyName )]
+        [AtlassianPS.EndpointTransformation()]
         [Uri]
         $Uri,
 
@@ -46,8 +47,8 @@
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
         # A saved profile binds Uri and Name by property name; check its product before sending credentials anywhere.
-        # Match the type name, so a profile read back from CLIXML is checked too.
-        if ($null -ne $_ -and $_.PSObject.TypeNames -match '^(Deserialized\.)?AtlassianPS\.ServerData$' -and "$($_.Type)" -ne 'Jira') {
+        # Check the Type property, not the .NET type, so profiles from Select-Object, CLIXML or JSON are checked too.
+        if ($null -ne $_ -and $_.PSObject.Properties['Type'] -and ($_.Type -as [AtlassianPS.ServerType]) -ne 'Jira') {
             ThrowError -ExceptionType 'System.ArgumentException' `
                 -Message "The saved server '$($_.Name)' is not a Jira server." `
                 -ErrorId 'JiraConnection.WrongProduct' `
@@ -74,6 +75,14 @@
         try {
             Confirm-JiraCandidate -Candidate $candidate
             Invoke-JiraConnectionRegistry -Method Register -ArgumentList $candidate, $Default.IsPresent
+        }
+        catch {
+            if ($PSCmdlet.ParameterSetName -eq 'Credential' -and $Uri.Host -match '\.atlassian\.net$' -and
+                $_.FullyQualifiedErrorId -match '^(InvalidResponse\.Status401|AuthenticationFailed)(,|$)'
+            ) {
+                Write-Warning 'Jira rejected the credential. -Credential connects to the site directly and does not support scoped API tokens. For a scoped token, use -EmailAddress with -ApiToken.'
+            }
+            throw
         }
         finally {
             if ($candidate.State -ne 'Active') { $candidate.Dispose() }

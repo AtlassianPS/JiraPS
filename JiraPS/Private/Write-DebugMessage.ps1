@@ -2,6 +2,9 @@
     <#
     .SYNOPSIS
         Forward messages and bound parameters through Configuration's redacted debug logging.
+    .DESCRIPTION
+        Configuration redacts credentials, headers and request bodies by parameter name.
+        This helper also redacts Jira comments, which are user content.
     #>
     [CmdletBinding( DefaultParameterSetName = 'Message' )]
     param(
@@ -24,6 +27,14 @@
 
     process {
         $parameters = @{} + $PSBoundParameters
+        if ($PSCmdlet.ParameterSetName -eq 'BoundParameters') {
+            $redacted = [Ordered]@{}
+            foreach ($key in $BoundParameters.Keys) {
+                $redacted[$key] = $BoundParameters[$key]
+                if ($key -match 'Comment$') { $redacted[$key] = '[REDACTED]' }
+            }
+            $parameters['BoundParameters'] = $redacted
+        }
         $parameters['Cmdlet'] = $Cmdlet
         $parameters['Debug'] = $DebugPreference -ne 'SilentlyContinue'
         AtlassianPS.Configuration\Write-AtlassianDebugMessage @parameters

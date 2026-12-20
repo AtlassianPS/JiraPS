@@ -138,6 +138,11 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   Returned site resource links use the same validated gateway, and foreign endpoints remain rejected.
 - Commands that change, delete or download an item reject an issue, user, group, project, version, attachment or remote link object whose own URL belongs to another site.
   Such an object can no longer change an unrelated item with the same ID or name on the selected site.
+- Debug output suppresses HTTP traces that can expose authentication headers.
+  Raw responses, failed requests and later calls on the same connection no longer retain outgoing headers.
+- Malformed Jira endpoint errors omit the supplied URL to protect embedded credentials.
+- `Get-JiraUser -All` suggests `-Query` when Data Center returns HTTP 404 for user enumeration.
+- Requests restore the caller's `[Net.ServicePointManager]::SecurityProtocol`, including `SystemDefault`, after retries, paging, and errors. (#758)
 - Each pagination continuation starts with a fresh HTTP retry budget.
 - `Get-JiraIssue` accepts string and numeric `Id` properties on piped issue selectors.
 - Explicit null request bodies serialize as JSON `null` on Windows PowerShell 5.1 and PowerShell 7.

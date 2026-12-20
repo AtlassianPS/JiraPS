@@ -81,7 +81,7 @@
                 }
                 try { Invoke-JiraRequest -RequestContext $RequestContext @parameters -ErrorAction Stop }
                 catch {
-                    if (-not $isCloud -and $All -and $_.FullyQualifiedErrorId -like '*NotFound*') {
+                    if (-not $isCloud -and $All -and $_.FullyQualifiedErrorId -like 'InvalidResponse.Status404*') {
                         throw 'This Data Center installation does not expose /rest/api/2/user/list. Use -Query for supported user searches or upgrade to a version with user enumeration.'
                     }
                     throw

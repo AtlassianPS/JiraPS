@@ -30,8 +30,6 @@ function ConvertTo-AtlassianDocumentFormat {
     }
 
     process {
-        Write-DebugMessage -BoundParameters $PSBoundParameters
-
         if ([string]::IsNullOrWhiteSpace($Markdown)) {
             Write-DebugMessage "Input is empty or whitespace — returning empty ADF doc"
             return @{ version = 1; type = 'doc'; content = @() }

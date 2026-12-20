@@ -240,7 +240,6 @@ InModuleScope JiraPS {
                 $script:retryPageAttempts = @{ first = 0; second = 0 }
                 $script:retryInitialPage = $InitialPage
                 $script:retryFinalPage = $FinalPage
-                Mock Set-TlsLevel {}
                 Mock Resolve-DefaultParameterValue { @{} }
                 Mock Start-Sleep {}
                 Mock Invoke-WebRequest {

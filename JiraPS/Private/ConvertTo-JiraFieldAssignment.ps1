@@ -39,7 +39,7 @@
     foreach ($_key in $Fields.Keys) {
         $name = $_key
         $value = $Fields.$_key
-        Write-DebugMessage "[$CallerName] Attempting to identify field (name=[$name], value=[$value])"
+        Write-DebugMessage "[$CallerName] Attempting to identify field (name=[$name])"
 
         if (
             -not $scopedFieldsById.ContainsKey($name) -and

@@ -1,9 +1,11 @@
 ﻿#region Dependencies
 $loadedConfiguration = @(Get-Module AtlassianPS.Configuration -All)
-if (-not $loadedConfiguration.Count -or @($loadedConfiguration | Where-Object { $_.Version -lt [Version]'0.3.0' -or $_.Version.Major -ne 0 }).Count -or
-    -not ('AtlassianPS.ConnectionRegistry' -as [Type])
-) {
+if (-not $loadedConfiguration.Count -or @($loadedConfiguration | Where-Object { $_.Version -lt [Version]'0.3.0' -or $_.Version.Major -ne 0 }).Count) {
     throw 'JiraPS requires AtlassianPS.Configuration >=0.3.0 within major 0. Start a fresh process with a compatible dependency.'
+}
+$missingConfigurationTypes = @('AtlassianPS.ConnectionRegistry', 'AtlassianPS.EndpointTransformationAttribute' | Where-Object { -not ($_ -as [Type]) })
+if ($missingConfigurationTypes.Count) {
+    throw "AtlassianPS.Configuration $($loadedConfiguration[0].Version) is loaded from '$($loadedConfiguration[0].ModuleBase)' but has no $($missingConfigurationTypes -join ' or '), which JiraPS requires. Earlier 0.3.0 prereleases lack it. Update AtlassianPS.Configuration, then import JiraPS in a fresh PowerShell process."
 }
 if ('AtlassianPS.JiraPS.Session' -as [Type]) {
     throw 'JiraPS v2 session types are already loaded. Use a fresh PowerShell process for this v3 connection candidate.'
@@ -22,7 +24,7 @@ $requiredJiraTypes = @(
     'AtlassianPS.JiraPS.Issue'
     'AtlassianPS.JiraPS.Status'
     'AtlassianPS.JiraPS.VersionTransformationAttribute'
-    'AtlassianPS.JiraPS.ConnectionTransformationAttribute'
+    'AtlassianPS.JiraPS.ConnectionNameCompleter'
 )
 
 $loadedJiraTypes = @($requiredJiraTypes | Where-Object { $_ -as [Type] })

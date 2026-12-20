@@ -157,7 +157,9 @@ Accept wildcard characters: False
 
 Credential for the new connection: Data Center username and password, or a Jira Cloud email and API token.
 Both the username and password must be nonempty.
-For automatic Cloud site discovery and scoped-token routing, use EmailAddress with ApiToken.
+Credential sends the request directly to the selected site.
+If an atlassian.net site rejects it with HTTP 401, JiraPS warns that scoped tokens require EmailAddress with ApiToken and reports the original error.
+Use EmailAddress with ApiToken for automatic Cloud site discovery and gateway routing.
 
 ```yaml
 Type: PSCredential

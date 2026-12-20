@@ -12,8 +12,6 @@
     }
 
     process {
-        Write-DebugMessage -BoundParameters $PSBoundParameters
-
         if ($null -eq $InputObject) {
             Write-DebugMessage "InputObject is `$null — returning `$null"
             return $null

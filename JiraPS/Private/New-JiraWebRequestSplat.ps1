@@ -59,6 +59,7 @@
         MaximumRedirection = 0
         ErrorAction        = "Stop"
         Verbose            = $false
+        Debug              = $false
     }
 
     if ($TimeoutSec -gt 0) { $splatParameters["TimeoutSec"] = $TimeoutSec }

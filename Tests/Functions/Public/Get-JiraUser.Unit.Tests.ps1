@@ -79,8 +79,13 @@ InModuleScope JiraPS {
         }
 
         It 'explains unsupported Data Center enumeration without adding a version requirement' {
-            Mock Invoke-JiraRequest { throw [Management.Automation.ErrorRecord]::new([Exception]::new('missing'), 'NotFound', [Management.Automation.ErrorCategory]::ObjectNotFound, $null) }
+            Mock Invoke-JiraRequest { WriteError -Message 'Server responded with NotFound' -ErrorId 'InvalidResponse.Status404' -Category InvalidResult -Cmdlet $PSCmdlet }
             { Get-JiraUser -All } | Should -Throw '*Use -Query*'
+        }
+
+        It 'preserves other enumeration failures' {
+            Mock Invoke-JiraRequest { WriteError -Message 'Server responded with Forbidden' -ErrorId 'InvalidResponse.Status403' -Category InvalidResult -Cmdlet $PSCmdlet }
+            { Get-JiraUser -All } | Should -Throw -ErrorId 'InvalidResponse.Status403*'
         }
 
         It 'rejects output paging on exact lookup' {

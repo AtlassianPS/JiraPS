@@ -48,10 +48,11 @@
             UseBasicParsing    = $true
             TimeoutSec         = 30
             ErrorAction        = 'Stop'
+            Debug              = $false
         }
-        Set-TlsLevel -Tls12
+        $previousProtocol = Set-TlsLevel -Tls12
         try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
-        finally { Set-TlsLevel -Revert }
+        finally { Set-TlsLevel -Revert $previousProtocol }
         if ([int]$response.StatusCode -ne 200 -or $response.Headers['Content-Type'] -notmatch 'application/json') {
             throw 'Expected a successful JSON discovery response.'
         }
@@ -66,76 +67,70 @@
     if ($InFile -and $PSBoundParameters.ContainsKey('Body')) { throw 'An attachment upload cannot also supply Body.' }
     if ($Paging -and $PSCmdlet.PagingParameters.First -eq 0 -and -not $PSCmdlet.PagingParameters.IncludeTotalCount) { return }
 
-    Set-TlsLevel -Tls12
-    try {
-        Write-DebugMessage -BoundParameters $PSBoundParameters
-        $resource = Resolve-JiraRequestContext -Uri $Uri -RequestContext $RequestContext -GetParameter $GetParameter -DefaultPageSize $PageSize -Paging:$Paging -Cmdlet $PSCmdlet
-        $PSBoundParameters['GetParameter'] = $resource.GetParameter
-        if ($Paging) { $PSBoundParameters['Uri'] = $resource.Uri }
+    Write-DebugMessage -BoundParameters $PSBoundParameters
+    $resource = Resolve-JiraRequestContext -Uri $Uri -RequestContext $RequestContext -GetParameter $GetParameter -DefaultPageSize $PageSize -Paging:$Paging -Cmdlet $PSCmdlet
+    $PSBoundParameters['GetParameter'] = $resource.GetParameter
+    if ($Paging) { $PSBoundParameters['Uri'] = $resource.Uri }
 
-        $PSDefaultParameterValues = Resolve-DefaultParameterValue -Reference $global:PSDefaultParameterValues -CommandName 'Invoke-WebRequest'
-        foreach ($key in $PSDefaultParameterValues.Keys) {
-            if ($key -match ':(Credential|Certificate|CertificateThumbprint|UseDefaultCredentials|WebSession|SessionVariable|Authentication|Token|PreserveAuthorizationOnRedirect)$') {
-                throw "Remove conflicting low-level authentication default $key and use Jira authentication parameters."
-            }
+    $PSDefaultParameterValues = Resolve-DefaultParameterValue -Reference $global:PSDefaultParameterValues -CommandName 'Invoke-WebRequest'
+    foreach ($key in $PSDefaultParameterValues.Keys) {
+        if ($key -match ':(Credential|Certificate|CertificateThumbprint|UseDefaultCredentials|WebSession|SessionVariable|Authentication|Token|PreserveAuthorizationOnRedirect)$') {
+            throw "Remove conflicting low-level authentication default $key and use Jira authentication parameters."
         }
-        foreach ($headerSet in @($Headers, $PSDefaultParameterValues['Invoke-WebRequest:Headers'])) {
-            if ($headerSet -and @($headerSet.Keys | Where-Object { $_ -match '^(Authorization|Proxy-Authorization|Cookie|Cookie2)$' }).Count) {
-                throw 'Authentication headers are unsupported. Use the Jira authentication parameters.'
-            }
-        }
-
-        $fullCacheKey = if ($CacheKey -and $RequestContext.State -eq 'Active' -and -not ($RawResponse -or $OutFile)) {
-            '{0}:{1}:{2}' -f $RequestContext.InstanceId, $resource.PaginatedUri.AbsoluteUri, $CacheKey
-        }
-        $cached = Get-JiraCachedResponse -CacheKey $fullCacheKey -Method $Method -BypassCache:$BypassCache
-        $responseParameters = @{
-            CacheKey        = $fullCacheKey
-            CacheExpiry     = $CacheExpiry
-            Method          = $Method
-            Paging          = $Paging
-            RawResponse     = $RawResponse
-            OutFile         = $OutFile
-            BoundParameters = $PSBoundParameters
-            Cmdlet          = $Cmdlet
-            CommandName     = $Cmdlet.MyInvocation.MyCommand.Name
-        }
-        if ($cached) {
-            Resolve-JiraWebResponse @responseParameters -CachedResponse $cached.Data
-            return
-        }
-
-        $request = @{
-            Uri                = $resource.PaginatedUri
-            Method             = $Method
-            Headers            = (Join-Hashtable -Hashtable $script:DefaultHeaders, $PSDefaultParameterValues['Invoke-WebRequest:Headers'], $Headers)
-            RequestContext     = $RequestContext
-            TimeoutSec         = $TimeoutSec
-            DefaultContentType = $script:DefaultContentType
-        }
-        foreach ($key in @('Body', 'ContentType', 'InFile', 'OutFile')) {
-            if ($PSBoundParameters.ContainsKey($key)) { $request[$key] = $PSBoundParameters[$key] }
-        }
-        $splat = New-JiraWebRequestSplat @request
-        Write-Verbose "[$($Cmdlet.MyInvocation.MyCommand.Name)] $Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
-        $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
-        $webResponse = $result.WebResponse
-        if ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400) {
-            throw 'Jira redirected the request. Use the final product endpoint to create a new connection.'
-        }
-        $maxRetries = if ($Method -in @('Get', 'Head', 'Options')) { 3 } else { 0 }
-        if (Test-ServerResponse -InputObject $webResponse -Cmdlet $Cmdlet -RetryCount $_RetryCount -MaxRetries $maxRetries) {
-            $PSBoundParameters['_RetryCount'] = $_RetryCount + 1
-            Invoke-JiraRequest @PSBoundParameters
-            return
-        }
-        if ($script:JiraResponseHeaderLogConfiguration) {
-            try { Write-JiraResponseHeaderLog -InputObject $webResponse }
-            catch { Write-Debug "[$($Cmdlet.MyInvocation.MyCommand.Name)] Failed to log response headers: $_" }
-        }
-        Resolve-JiraWebResponse @responseParameters -WebResponse $webResponse -Exception $result.Exception
     }
-    finally {
-        Set-TlsLevel -Revert
+    foreach ($headerSet in @($Headers, $PSDefaultParameterValues['Invoke-WebRequest:Headers'])) {
+        if ($headerSet -and @($headerSet.Keys | Where-Object { $_ -match '^(Authorization|Proxy-Authorization|Cookie|Cookie2)$' }).Count) {
+            throw 'Authentication headers are unsupported. Use the Jira authentication parameters.'
+        }
     }
+
+    $fullCacheKey = if ($CacheKey -and $RequestContext.State -eq 'Active' -and -not ($RawResponse -or $OutFile)) {
+        '{0}:{1}:{2}' -f $RequestContext.InstanceId, $resource.PaginatedUri.AbsoluteUri, $CacheKey
+    }
+    $cached = Get-JiraCachedResponse -CacheKey $fullCacheKey -Method $Method -BypassCache:$BypassCache
+    $responseParameters = @{
+        CacheKey        = $fullCacheKey
+        CacheExpiry     = $CacheExpiry
+        Method          = $Method
+        Paging          = $Paging
+        RawResponse     = $RawResponse
+        OutFile         = $OutFile
+        BoundParameters = $PSBoundParameters
+        Cmdlet          = $Cmdlet
+        CommandName     = $Cmdlet.MyInvocation.MyCommand.Name
+    }
+    if ($cached) {
+        Resolve-JiraWebResponse @responseParameters -CachedResponse $cached.Data
+        return
+    }
+
+    $request = @{
+        Uri                = $resource.PaginatedUri
+        Method             = $Method
+        Headers            = (Join-Hashtable -Hashtable $script:DefaultHeaders, $PSDefaultParameterValues['Invoke-WebRequest:Headers'], $Headers)
+        RequestContext     = $RequestContext
+        TimeoutSec         = $TimeoutSec
+        DefaultContentType = $script:DefaultContentType
+    }
+    foreach ($key in @('Body', 'ContentType', 'InFile', 'OutFile')) {
+        if ($PSBoundParameters.ContainsKey($key)) { $request[$key] = $PSBoundParameters[$key] }
+    }
+    $splat = New-JiraWebRequestSplat @request
+    Write-Verbose "[$($Cmdlet.MyInvocation.MyCommand.Name)] $Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
+    $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
+    $webResponse = $result.WebResponse
+    if ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400) {
+        throw 'Jira redirected the request. Use the final product endpoint to create a new connection.'
+    }
+    $maxRetries = if ($Method -in @('Get', 'Head', 'Options')) { 3 } else { 0 }
+    if (Test-ServerResponse -InputObject $webResponse -Cmdlet $Cmdlet -RetryCount $_RetryCount -MaxRetries $maxRetries) {
+        $PSBoundParameters['_RetryCount'] = $_RetryCount + 1
+        Invoke-JiraRequest @PSBoundParameters
+        return
+    }
+    if ($script:JiraResponseHeaderLogConfiguration) {
+        try { Write-JiraResponseHeaderLog -InputObject $webResponse }
+        catch { Write-Debug "[$($Cmdlet.MyInvocation.MyCommand.Name)] Failed to log response headers: $_" }
+    }
+    Resolve-JiraWebResponse @responseParameters -WebResponse $webResponse -Exception $result.Exception
 }

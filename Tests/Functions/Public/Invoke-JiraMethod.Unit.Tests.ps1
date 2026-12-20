@@ -16,7 +16,6 @@ InModuleScope JiraPS {
             $script:status = [Net.HttpStatusCode]::OK
             $script:sequence = [Collections.Generic.Queue[String]]::new()
             $script:JiraCache = @{}
-            Mock Set-TlsLevel {}
             Mock Resolve-DefaultParameterValue { @{} }
             Mock Test-ServerResponse { $false }
             Mock Invoke-WebRequest {
@@ -42,6 +41,7 @@ InModuleScope JiraPS {
                         TimeoutSec  = $TimeoutSec
                         OutFile     = $OutFile
                         PassThru    = $PassThru
+                        Protocol    = [Net.ServicePointManager]::SecurityProtocol
                         Response    = $response
                     })
                 $response
@@ -440,19 +440,75 @@ InModuleScope JiraPS {
             Should -Invoke Test-ServerResponse -Times 1 -Exactly -ParameterFilter { $MaxRetries -eq 0 }
         }
 
-        It 'rejects redirects and releases TLS state on failure' {
-            $script:status = [Net.HttpStatusCode]::Found
-            { Invoke-JiraMethod '/rest/api/2/field' } | Should -Throw '*redirected*'
-            Should -Invoke Set-TlsLevel -Times 1 -Exactly -ParameterFilter { $Revert }
-        }
-
-        It 'applies and releases TLS state around discovery' {
-            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' {
-                [PSCustomObject]@{ StatusCode = 200; Content = '{}'; Headers = @{ 'Content-Type' = 'application/json' } }
+        Context 'TLS protocol' {
+            BeforeEach {
+                $script:originalProtocol = [Net.ServicePointManager]::SecurityProtocol
+                [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::SystemDefault
             }
-            $null = Invoke-JiraRequest -Uri 'https://site.atlassian.net/_edge/tenant_info' -Discovery
-            Should -Invoke Set-TlsLevel -Times 1 -Exactly -ParameterFilter { $Tls12 }
-            Should -Invoke Set-TlsLevel -Times 1 -Exactly -ParameterFilter { $Revert }
+
+            AfterEach {
+                [Net.ServicePointManager]::SecurityProtocol = $script:originalProtocol
+            }
+
+            It 'restores the caller protocol after a retried request' {
+                $script:attempt = 0
+                Mock Test-ServerResponse { (++$script:attempt) -eq 1 }
+
+                $null = Invoke-JiraMethod '/rest/api/2/field'
+
+                $requests.Protocol | Should -Be @([Net.SecurityProtocolType]::Tls12, [Net.SecurityProtocolType]::Tls12)
+                [Net.ServicePointManager]::SecurityProtocol | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+            }
+
+            It 'keeps the caller protocol while paged results stream and after they finish' {
+                $sequence.Enqueue('{"startAt":0,"maxResults":2,"total":3,"issues":[{"id":1},{"id":2}]}')
+                $sequence.Enqueue('{"startAt":2,"maxResults":2,"total":3,"issues":[{"id":3}]}')
+
+                $streamProtocols = Invoke-JiraMethod '/rest/api/2/search' -Paging -PageSize 2 |
+                    ForEach-Object { [Net.ServicePointManager]::SecurityProtocol }
+
+                $requests.Protocol | Should -Be @([Net.SecurityProtocolType]::Tls12, [Net.SecurityProtocolType]::Tls12)
+                $streamProtocols | Should -HaveCount 3
+                $streamProtocols | Select-Object -Unique | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+                [Net.ServicePointManager]::SecurityProtocol | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+            }
+
+            It 'restores the caller protocol when the request throws' {
+                Mock Invoke-WebRequest { throw 'connection failed' }
+
+                { Invoke-JiraMethod '/rest/api/2/field' -ErrorAction Stop } | Should -Throw '*connection failed*'
+
+                [Net.ServicePointManager]::SecurityProtocol | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+            }
+
+            It 'rejects redirects and restores the caller protocol' {
+                $script:status = [Net.HttpStatusCode]::Found
+
+                { Invoke-JiraMethod '/rest/api/2/field' } | Should -Throw '*redirected*'
+
+                $requests.Protocol | Should -Be ([Net.SecurityProtocolType]::Tls12)
+                [Net.ServicePointManager]::SecurityProtocol | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+            }
+
+            It 'raises the protocol only for the discovery request' {
+                Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' {
+                    $script:discoveryProtocol = [Net.ServicePointManager]::SecurityProtocol
+                    [PSCustomObject]@{ StatusCode = 200; Content = '{}'; Headers = @{ 'Content-Type' = 'application/json' } }
+                }
+
+                $null = Invoke-JiraRequest -Uri 'https://site.atlassian.net/_edge/tenant_info' -Discovery
+
+                $script:discoveryProtocol | Should -Be ([Net.SecurityProtocolType]::Tls12)
+                [Net.ServicePointManager]::SecurityProtocol | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+            }
+
+            It 'restores the caller protocol when discovery throws' {
+                Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' { throw 'connection failed' }
+
+                { Invoke-JiraRequest -Uri 'https://site.atlassian.net/_edge/tenant_info' -Discovery } | Should -Throw '*connection failed*'
+
+                [Net.ServicePointManager]::SecurityProtocol | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+            }
         }
     }
 }

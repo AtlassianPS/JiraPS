@@ -40,5 +40,11 @@ InModuleScope JiraPS {
             [Object]::ReferenceEquals($result.WebSession, $context.GetWebSession()) | Should -BeTrue
             $result.MaximumRedirection | Should -Be 0
         }
+
+        It 'disables native debug output, which would show headers and bodies' {
+            $result = New-JiraWebRequestSplat -RequestContext (Get-JiraConnection -Default) -Uri https://jira.example.com/rest/api/2/myself -Method Get -Headers @{}
+            $result.Debug | Should -BeFalse
+            $result.Verbose | Should -BeFalse
+        }
     }
 }
