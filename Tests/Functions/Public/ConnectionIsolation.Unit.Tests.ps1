@@ -237,11 +237,21 @@ InModuleScope JiraPS {
             $script:foreignUser = [AtlassianPS.JiraPS.User]@{ Name = 'jdoe'; RestUrl = 'https://jira.example.com/rest/api/2/user?username=jdoe' }
             $script:foreignAttachment = [AtlassianPS.JiraPS.Attachment]@{ Id = '1'; FileName = 'a.txt'; Self = 'https://jira.example.com/rest/api/2/attachment/1' }
             $script:foreignProject = [AtlassianPS.JiraPS.Project]@{ Id = '10000'; Key = 'TEST'; RestUrl = 'https://jira.example.com/rest/api/2/project/10000' }
+            $script:foreignFilter = [AtlassianPS.JiraPS.Filter]@{ Id = '7'; Name = 'filter'; RestUrl = 'https://jira.example.com/rest/api/2/filter/7' }
+            $script:foreignIssueType = [AtlassianPS.JiraPS.IssueType]@{ Id = 1; RestUrl = 'https://jira.example.com/rest/api/2/issuetype/1' }
+            $script:foreignPriority = [AtlassianPS.JiraPS.Priority]@{ Id = 1; RestUrl = 'https://jira.example.com/rest/api/2/priority/1' }
+            $script:foreignComponent = [AtlassianPS.JiraPS.Component]@{ Id = '1'; RestUrl = 'https://jira.example.com/rest/api/2/component/1' }
+            $script:foreignLinkType = [AtlassianPS.JiraPS.IssueLinkType]@{ Id = '1'; RestUrl = 'https://jira.example.com/rest/api/2/issueLinkType/1' }
+            $script:foreignTransition = [AtlassianPS.JiraPS.Transition]@{
+                Id           = 11
+                ResultStatus = [AtlassianPS.JiraPS.Status]@{ Id = 3; RestUrl = 'https://jira.example.com/rest/api/2/status/3' }
+            }
+            $script:otherCloud = New-TestJiraConnection -Name isolation-other-cloud -BaseUri https://other.atlassian.net -DeploymentType Cloud
             $script:localIssue = [AtlassianPS.JiraPS.Issue]@{ Key = 'OTHER-1'; RestUrl = 'https://other.example.com/rest/api/2/issue/20001' }
         }
 
         AfterAll {
-            $otherSite | Disconnect-Jira
+            $otherSite, $otherCloud | Disconnect-Jira
         }
 
         BeforeEach {
@@ -263,9 +273,166 @@ InModuleScope JiraPS {
             @{ Command = 'Add-JiraGroupMember -User'; Invoke = { Add-JiraGroupMember -Group jira-users -User $foreignUser -Connection $otherSite -Confirm:$false } }
             @{ Command = 'Remove-JiraGroupMember'; Invoke = { Remove-JiraGroupMember -Group jira-users -User $foreignUser -Connection $otherSite -Confirm:$false } }
             @{ Command = 'Save-JiraIssueAttachment'; Invoke = { Save-JiraIssueAttachment -Attachment $foreignAttachment -Path $TestDrive -Connection $otherSite } }
+            @{ Command = 'Add-JiraFilterPermission'; Invoke = { Add-JiraFilterPermission -Filter $foreignFilter -Type Global -Connection $otherSite -WhatIf } }
+            @{ Command = 'Set-JiraFilter'; Invoke = { Set-JiraFilter -Filter $foreignFilter -Name renamed -Connection $otherSite -WhatIf } }
+            @{ Command = 'Remove-JiraFilter'; Invoke = { Remove-JiraFilter -Filter $foreignFilter -Connection $otherSite -WhatIf } }
+            @{ Command = 'Remove-JiraFilterPermission -All'; Invoke = { Remove-JiraFilterPermission -Filter $foreignFilter -All -Connection $otherSite -WhatIf } }
+            @{ Command = 'New-JiraVersion -InputObject'; Invoke = { New-JiraVersion -InputObject $foreignVersion -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'New-JiraVersion -Project'; Invoke = { New-JiraVersion -Name v1 -Project $foreignProject -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'New-JiraIssue -Project'; Invoke = { New-JiraIssue -Project $foreignProject -IssueType 1 -Summary new -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'New-JiraIssue -IssueType'; Invoke = { New-JiraIssue -Project TEST -IssueType $foreignIssueType -Summary new -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'New-JiraIssue -Priority'; Invoke = { New-JiraIssue -Project TEST -IssueType 1 -Summary new -Priority $foreignPriority -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'New-JiraIssue -Assignee'; Invoke = { New-JiraIssue -Project TEST -IssueType 1 -Summary new -Assignee $foreignUser -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'New-JiraIssue -FixVersion'; Invoke = { New-JiraIssue -Project TEST -IssueType 1 -Summary new -FixVersion 2, $foreignVersion -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'New-JiraIssue -Components'; Invoke = { New-JiraIssue -Project TEST -IssueType 1 -Summary new -Components $foreignComponent -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Invoke-JiraIssueTransition -Transition'; Invoke = { Invoke-JiraIssueTransition -Issue $localIssue -Transition $foreignTransition -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Find-JiraFilter -Project'; Invoke = { Find-JiraFilter -Project $foreignProject -Connection $otherCloud } }
+            @{ Command = 'Get-JiraComponent'; Invoke = { Get-JiraComponent -Project $foreignProject -Connection $otherSite } }
+            @{ Command = 'Get-JiraFilter'; Invoke = { Get-JiraFilter -Filter $foreignFilter -Connection $otherSite } }
+            @{ Command = 'Get-JiraFilterPermission'; Invoke = { Get-JiraFilterPermission -Filter $foreignFilter -Connection $otherSite } }
+            @{ Command = 'Get-JiraGroup from the pipeline'; Invoke = { $foreignGroup | Get-JiraGroup -Connection $otherSite } }
+            @{ Command = 'Get-JiraGroupMember'; Invoke = { Get-JiraGroupMember -Group $foreignGroup -Connection $otherSite } }
+            @{ Command = 'Get-JiraIssue'; Invoke = { Get-JiraIssue -Issue $foreignIssue -Connection $otherSite } }
+            @{ Command = 'Get-JiraIssue with a piped version ID'; Invoke = { $foreignVersion | Get-JiraIssue -Connection $otherSite } }
+            @{ Command = 'Get-JiraIssue -Filter'; Invoke = { Get-JiraIssue -Filter $foreignFilter -Connection $otherSite } }
+            @{ Command = 'Get-JiraIssueCreateMetadata'; Invoke = { Get-JiraIssueCreateMetadata -Project TEST -IssueType $foreignIssueType -Connection $otherSite } }
+            @{ Command = 'Get-JiraIssueEditMetadata'; Invoke = { Get-JiraIssueEditMetadata -Issue $foreignIssue -Connection $otherSite } }
+            @{ Command = 'Get-JiraIssueLinkType'; Invoke = { Get-JiraIssueLinkType -LinkType $foreignLinkType -Connection $otherSite } }
+            @{ Command = 'Get-JiraIssueType'; Invoke = { Get-JiraIssueType -IssueType $foreignIssueType -Connection $otherSite } }
+            @{ Command = 'Get-JiraProject'; Invoke = { Get-JiraProject -Project $foreignProject -Connection $otherSite } }
+            @{ Command = 'Get-JiraStatus'; Invoke = { Get-JiraStatus -Status $foreignTransition.ResultStatus -Connection $otherSite } }
+            @{ Command = 'Get-JiraUser'; Invoke = { Get-JiraUser -User $foreignUser -Connection $otherSite } }
+            @{ Command = 'Get-JiraVersion -Version'; Invoke = { Get-JiraVersion -Version $foreignVersion -Connection $otherSite } }
+            @{ Command = 'Get-JiraVersion -Project'; Invoke = { Get-JiraVersion -Project $foreignProject -Connection $otherSite } }
+            @{ Command = 'Add-JiraIssueLink -InwardIssue'; Invoke = { Add-JiraIssueLink -IssueLink (New-JiraIssueLinkRequest -LinkType Blocks -FromIssue $foreignIssue -ToIssue OTHER-1) -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Add-JiraIssueLink -OutwardIssue'; Invoke = { Add-JiraIssueLink -IssueLink (New-JiraIssueLinkRequest -LinkType Blocks -FromIssue OTHER-1 -ToIssue $foreignIssue) -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Add-JiraIssueLink -Type'; Invoke = { Add-JiraIssueLink -IssueLink (New-JiraIssueLinkRequest -LinkType $foreignLinkType -FromIssue OTHER-1 -ToIssue OTHER-2) -Connection $otherSite -Confirm:$false } }
+            @{ Command = 'Add-JiraIssueLink with projected issues'; Invoke = { Add-JiraIssueLink -IssueLink ([PSCustomObject]@{ type = 'Blocks'; inwardIssue = 'OTHER-1'; outwardIssue = ($foreignIssue | Select-Object Key, RestUrl) }) -Connection $otherSite -Confirm:$false } }
         ) {
             { & $Invoke } | Should -Throw '*does not belong to the selected connection endpoint*'
             Should -Invoke Invoke-WebRequest -Exactly 0
+        }
+
+        It 'rejects <Shape> issue before any request' -ForEach @(
+            @{ Shape = 'a projected'; Convert = { $foreignIssue | Select-Object Key, RestUrl } }
+            @{ Shape = 'a CLIXML'; Convert = { [Management.Automation.PSSerializer]::Deserialize([Management.Automation.PSSerializer]::Serialize($foreignIssue)) } }
+        ) {
+            $converted = & $Convert
+
+            { $converted | Remove-JiraIssue -Connection $otherSite -Confirm:$false } | Should -Throw '*does not belong to the selected connection endpoint*'
+            { Remove-JiraIssue -Issue $converted -Connection $otherSite -Confirm:$false } | Should -Throw '*does not belong to the selected connection endpoint*'
+            { $converted | Get-JiraIssue -Connection $otherSite } | Should -Throw '*does not belong to the selected connection endpoint*'
+            Should -Invoke Invoke-WebRequest -Exactly 0
+        }
+
+        It 'does not use the ID of <Shape> as an issue ID' -ForEach @(
+            @{ Shape = 'a version'; Convert = { $foreignVersion } }
+            @{ Shape = 'a projected version'; Convert = { $foreignVersion | Select-Object Id } }
+            @{ Shape = 'a CLIXML version'; Convert = { [Management.Automation.PSSerializer]::Deserialize([Management.Automation.PSSerializer]::Serialize($foreignVersion)) } }
+            @{ Shape = 'a process'; Convert = { Get-Process -Id $PID } }
+        ) {
+            $converted = & $Convert
+
+            { Remove-JiraIssue -Issue $converted -Connection $otherSite -Confirm:$false } | Should -Throw '*Cannot*AtlassianPS.JiraPS.Issue*'
+            { $converted | Remove-JiraIssue -Connection $otherSite -Confirm:$false -ErrorAction Stop } | Should -Throw '*Cannot*AtlassianPS.JiraPS.Issue*'
+            Should -Invoke Invoke-WebRequest -Exactly 0
+        }
+
+        It 'does not use the ID of a filter permission as an issue link ID' {
+            $permission = [AtlassianPS.JiraPS.FilterPermission]@{ Id = 5; Type = 'GLOBAL' }
+
+            { Remove-JiraIssueLink -IssueLink $permission -Connection $otherSite -Confirm:$false } | Should -Throw
+            { $permission | Remove-JiraIssueLink -Connection $otherSite -Confirm:$false -ErrorAction Stop } | Should -Throw
+            Should -Invoke Invoke-WebRequest -Exactly 0
+        }
+    }
+
+    Describe 'Objects without a URL of their own' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+            $script:sourceAccount = New-TestJiraConnection -Name origin-source -BaseUri https://source.atlassian.net -DeploymentType Cloud
+            $script:secondAccount = New-TestJiraConnection -Name origin-second-account -BaseUri https://source.atlassian.net -DeploymentType Cloud -PersonalAccessToken second
+            $script:gateway = New-TestJiraConnection -Name origin-gateway -BaseUri https://api.atlassian.com/ex/jira/cloud-1 -SiteUri https://source.atlassian.net -CloudId cloud-1 -DeploymentType Cloud
+            $script:otherSite = New-TestJiraConnection -Name origin-other -BaseUri https://other.atlassian.net -DeploymentType Cloud
+
+            $script:readIssueLink = { param($Connection) Get-JiraIssueLink -IssueLink 1 -Connection $Connection }
+            $script:readEmbeddedIssueLink = { param($Connection) (Get-JiraIssue -Issue TEST-1 -Connection $Connection).IssueLinks[0] }
+            $script:readPermission = { param($Connection) Get-JiraFilterPermission -Filter 7 -Connection $Connection }
+            $script:readGroup = { param($Connection) Get-JiraGroup -GroupName jira-users -Connection $Connection }
+            $script:readAddedGroup = { param($Connection) Add-JiraGroupMember -Group jira-users -User user-1 -PassThru -Connection $Connection -Confirm:$false }
+            $script:removeIssueLink = { param($InputObject, $Connection) $InputObject | Remove-JiraIssueLink -Connection $Connection -Confirm:$false }
+            $script:removePermission = { param($InputObject, $Connection) Remove-JiraFilterPermission -Filter 7 -Permission $InputObject -Connection $Connection -Confirm:$false }
+            $script:removeGroup = { param($InputObject, $Connection) $InputObject | Remove-JiraGroup -Connection $Connection -Confirm:$false }
+        }
+
+        AfterAll {
+            $sourceAccount, $secondAccount, $gateway, $otherSite | Disconnect-Jira
+        }
+
+        BeforeEach {
+            $script:writes = [Collections.Generic.List[Uri]]::new()
+            $script:requestCount = 0
+            Mock Invoke-WebRequest {
+                $script:requestCount++
+                if ($Method -eq 'Delete') { $script:writes.Add($Uri) }
+                $base = $Uri.AbsoluteUri -replace '/rest/.*'
+                $payload = switch -Regex ($Uri.AbsolutePath) {
+                    '/issueLink/1$' { @{ id = '1' }; break }
+                    '/issue/TEST-1$' { @{ id = '9'; key = 'TEST-1'; self = "$base/rest/api/2/issue/9"; fields = @{ issuelinks = @(@{ id = '1' }) } }; break }
+                    '/filter/7/permission' { @{ id = 5; type = 'global' }; break }
+                    '/filter/7$' { @{ id = '7'; name = 'filter'; self = "$base/rest/api/2/filter/7" }; break }
+                    '/group/bulk$' { @{ isLast = $true; total = 1; startAt = 0; maxResults = 50; values = @(@{ name = 'jira-users'; groupId = 'group-1' }) }; break }
+                    '/group/member$' { @{ isLast = $true; total = 0; startAt = 0; maxResults = 50; values = @() }; break }
+                    '/group/user$' { @{ name = 'jira-users'; groupId = 'group-1' }; break }
+                    '/user$' { @{ accountId = 'user-1'; self = "$base/rest/api/3/user?accountId=user-1" }; break }
+                    default { @{} }
+                }
+                $content = ConvertTo-Json -InputObject $payload -Depth 6
+                [PSCustomObject]@{
+                    StatusCode       = 200
+                    Content          = $content
+                    RawContentStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($content))
+                    Headers          = @{ 'Content-Type' = 'application/json' }
+                }
+            }
+        }
+
+        It 'rejects <Name> from another site before any request' -ForEach @(
+            @{ Name = 'an issue link'; Read = 'readIssueLink'; Remove = 'removeIssueLink' }
+            @{ Name = 'a link embedded in an issue'; Read = 'readEmbeddedIssueLink'; Remove = 'removeIssueLink' }
+            @{ Name = 'a filter permission'; Read = 'readPermission'; Remove = 'removePermission' }
+            @{ Name = 'a Cloud group'; Read = 'readGroup'; Remove = 'removeGroup' }
+            @{ Name = 'a group returned by Add-JiraGroupMember'; Read = 'readAddedGroup'; Remove = 'removeGroup' }
+        ) {
+            $item = & (Get-Variable $Read -ValueOnly) $sourceAccount
+            $item | Should -Not -BeNullOrEmpty
+            $script:requestCount = 0
+
+            { & (Get-Variable $Remove -ValueOnly) $item $otherSite } | Should -Throw '*does not belong to the selected connection endpoint*'
+            $requestCount | Should -Be 0
+        }
+
+        It 'rejects a group from a nested installation on the same host' {
+            $group = [AtlassianPS.JiraPS.Group]@{ Name = 'jira-users'; SourceUri = 'https://source.atlassian.net/jira' }
+
+            { $group | Remove-JiraGroup -Connection $sourceAccount -Confirm:$false } | Should -Throw '*selected connection endpoint*'
+            $requestCount | Should -Be 0
+        }
+
+        It 'accepts <Name> through another connection to the same site' -ForEach @(
+            @{ Name = 'an issue link'; Read = 'readIssueLink'; Remove = 'removeIssueLink' }
+            @{ Name = 'a filter permission'; Read = 'readPermission'; Remove = 'removePermission' }
+            @{ Name = 'a Cloud group'; Read = 'readGroup'; Remove = 'removeGroup' }
+        ) {
+            foreach ($pair in @(@($sourceAccount, $secondAccount), @($sourceAccount, $gateway), @($gateway, $sourceAccount))) {
+                $writes.Clear()
+                $item = & (Get-Variable $Read -ValueOnly) $pair[0]
+
+                $null = & (Get-Variable $Remove -ValueOnly) $item $pair[1]
+
+                $writes.Count | Should -Be 1
+                $writes[0].AbsoluteUri | Should -BeLike "$($pair[1].BaseUri.AbsoluteUri.TrimEnd('/'))/*"
+            }
         }
     }
 }

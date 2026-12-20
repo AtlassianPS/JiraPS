@@ -109,6 +109,7 @@ namespace AtlassianPS.JiraPS
         {
             if (base.ShouldMapLegacyObject(pso)) { return true; }
             if (pso == null || pso.Properties == null) { return false; }
+            if (JiraTransform.IsOtherDomainType(pso, typeof(IssueLink))) { return false; }
 
             return HasProperty(pso, "type")
                 || HasProperty(pso, "inwardIssue")
@@ -117,7 +118,7 @@ namespace AtlassianPS.JiraPS
 
         protected override object MapLegacyObject(System.Management.Automation.PSObject pso)
         {
-            var issueLink = new IssueLink();
+            var issueLink = new IssueLink { SourceUri = JiraTransform.SourceUri(pso) };
             var hasKnownShape = false;
 
             foreach (var prop in pso.Properties)
@@ -195,7 +196,7 @@ namespace AtlassianPS.JiraPS
             var pso = value as System.Management.Automation.PSObject;
             if (pso != null)
             {
-                var mapped = new IssueLinkType();
+                var mapped = new IssueLinkType { RestUrl = JiraTransform.SourceUri(pso) };
                 var hasName = false;
                 var hasId = false;
                 foreach (var prop in pso.Properties)
@@ -261,7 +262,7 @@ namespace AtlassianPS.JiraPS
             var pso = value as System.Management.Automation.PSObject;
             if (pso != null)
             {
-                var mapped = new Issue();
+                var mapped = new Issue { SourceUri = JiraTransform.SourceUri(pso) };
                 var hasKey = false;
                 var hasId = false;
                 foreach (var prop in pso.Properties)
@@ -377,7 +378,7 @@ namespace AtlassianPS.JiraPS
             var legacyTyped = value as IssueLinkType;
             if (legacyTyped != null)
             {
-                return new IssueLinkTypeRef { Id = legacyTyped.Id, Name = legacyTyped.Name };
+                return new IssueLinkTypeRef { Id = legacyTyped.Id, Name = legacyTyped.Name, RestUrl = legacyTyped.RestUrl };
             }
 
             var text = value as string;
@@ -394,7 +395,7 @@ namespace AtlassianPS.JiraPS
             var pso = value as System.Management.Automation.PSObject;
             if (pso != null)
             {
-                var mapped = new IssueLinkTypeRef();
+                var mapped = new IssueLinkTypeRef { RestUrl = JiraTransform.SourceUri(pso) };
                 var hasName = false;
                 var hasId = false;
                 foreach (var prop in pso.Properties)
@@ -426,7 +427,7 @@ namespace AtlassianPS.JiraPS
             var dict = value as System.Collections.IDictionary;
             if (dict != null)
             {
-                var mapped = new IssueLinkTypeRef();
+                var mapped = new IssueLinkTypeRef { RestUrl = JiraTransform.SourceUri(dict) };
                 var hasName = false;
                 var hasId = false;
                 foreach (System.Collections.DictionaryEntry entry in dict)
@@ -474,7 +475,7 @@ namespace AtlassianPS.JiraPS
             var legacyIssue = value as Issue;
             if (legacyIssue != null)
             {
-                return new LinkedIssueRef { Id = legacyIssue.Id, Key = legacyIssue.Key };
+                return new LinkedIssueRef { Id = legacyIssue.Id, Key = legacyIssue.Key, RestUrl = legacyIssue.RestUrl ?? legacyIssue.SourceUri };
             }
 
             var legacyIssueRef = value as IssueLink;
@@ -482,11 +483,11 @@ namespace AtlassianPS.JiraPS
             {
                 if (legacyIssueRef.OutwardIssue != null)
                 {
-                    return new LinkedIssueRef { Id = legacyIssueRef.OutwardIssue.Id, Key = legacyIssueRef.OutwardIssue.Key };
+                    return new LinkedIssueRef { Id = legacyIssueRef.OutwardIssue.Id, Key = legacyIssueRef.OutwardIssue.Key, RestUrl = legacyIssueRef.OutwardIssue.RestUrl ?? legacyIssueRef.OutwardIssue.SourceUri };
                 }
                 if (legacyIssueRef.InwardIssue != null)
                 {
-                    return new LinkedIssueRef { Id = legacyIssueRef.InwardIssue.Id, Key = legacyIssueRef.InwardIssue.Key };
+                    return new LinkedIssueRef { Id = legacyIssueRef.InwardIssue.Id, Key = legacyIssueRef.InwardIssue.Key, RestUrl = legacyIssueRef.InwardIssue.RestUrl ?? legacyIssueRef.InwardIssue.SourceUri };
                 }
             }
 
@@ -504,7 +505,7 @@ namespace AtlassianPS.JiraPS
             var pso = value as System.Management.Automation.PSObject;
             if (pso != null)
             {
-                var mapped = new LinkedIssueRef();
+                var mapped = new LinkedIssueRef { RestUrl = JiraTransform.SourceUri(pso) };
                 var hasKey = false;
                 var hasId = false;
                 foreach (var prop in pso.Properties)
@@ -536,7 +537,7 @@ namespace AtlassianPS.JiraPS
             var dict = value as System.Collections.IDictionary;
             if (dict != null)
             {
-                var mapped = new LinkedIssueRef();
+                var mapped = new LinkedIssueRef { RestUrl = JiraTransform.SourceUri(dict) };
                 var hasKey = false;
                 var hasId = false;
                 foreach (System.Collections.DictionaryEntry entry in dict)
@@ -659,16 +660,22 @@ namespace AtlassianPS.JiraPS
         protected override bool ShouldMapLegacyObject(System.Management.Automation.PSObject pso)
         {
             return base.ShouldMapLegacyObject(pso) ||
-                (AllowCollection && (pso.Properties["Key"] != null || pso.Properties["Id"] != null));
+                (AllowCollection && pso.BaseObject is System.Management.Automation.PSCustomObject &&
+                    !JiraTransform.IsOtherDomainType(pso, typeof(Issue)) &&
+                    (pso.Properties["Key"] != null || pso.Properties["Id"] != null));
         }
 
         protected override object MapLegacyObject(System.Management.Automation.PSObject pso)
         {
-            var issue = new Issue();
+            var issue = new Issue { SourceUri = JiraTransform.SourceUri(pso) };
             if (AllowCollection && !base.ShouldMapLegacyObject(pso))
             {
                 var identifier = pso.Properties["Key"] ?? pso.Properties["Id"];
-                return FromString(System.Management.Automation.LanguagePrimitives.ConvertTo<string>(identifier.Value));
+                // Projected and deserialized issues need a fresh lookup, but the original site still matters.
+                return new Issue(System.Management.Automation.LanguagePrimitives.ConvertTo<string>(identifier.Value))
+                {
+                    SourceUri = JiraTransform.SourceUri(pso)
+                };
             }
             foreach (var prop in pso.Properties)
             {
@@ -718,7 +725,7 @@ namespace AtlassianPS.JiraPS
                     case "EmailAddress": case "emailAddress": user.EmailAddress = prop.Value as string; break;
                     case "TimeZone": case "timeZone": user.TimeZone = prop.Value as string; break;
                     case "Locale": case "locale": user.Locale = prop.Value as string; break;
-                    case "RestUrl": case "RestURL":
+                    case "RestUrl": case "RestURL": case "self":
                         user.RestUrl = JiraTransform.ToUri(prop.Value); break;
                 }
             }
@@ -746,6 +753,7 @@ namespace AtlassianPS.JiraPS
                         group.Id = prop.Value as string; break;
                     case "RestUrl": case "RestURL": case "self":
                         group.RestUrl = JiraTransform.ToUri(prop.Value); break;
+                    case "SourceUri": group.SourceUri = JiraTransform.ToUri(prop.Value); break;
                     case "Size": case "size":
                         if (prop.Value != null)
                         {
@@ -888,7 +896,7 @@ namespace AtlassianPS.JiraPS
                                     {
                                         throw new System.Management.Automation.ArgumentTransformationMetadataException("FilterPermissions require numeric IDs.");
                                     }
-                                    permission = new FilterPermission { Id = id };
+                                    permission = new FilterPermission { Id = id, SourceUri = JiraTransform.SourceUri(raw) };
                                 }
                                 permissions.Add(permission);
                             }

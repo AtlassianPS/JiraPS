@@ -37,6 +37,7 @@
     process {
         if ($PSCmdlet.ParameterSetName -eq 'Version') {
             foreach ($item in $Version) {
+                Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                 if (-not $item.Id) { throw 'Version requires a numeric version ID. Use -Project and -Name to match version names.' }
                 $result = Invoke-JiraRequest -RequestContext $RequestContext -Uri "/rest/api/2/version/$($item.Id)" -Method Get
                 foreach ($value in @(ConvertTo-JiraVersion -InputObject $result)) { $matches.Add($value) }
@@ -44,6 +45,7 @@
         }
         else {
             foreach ($item in $Project) {
+                Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                 $projectValue = if ($item.Key) { $item.Key } else { $item.Id }
                 $projectObject = Get-JiraProject -Project $projectValue -Connection $RequestContext -ErrorAction Stop
                 $parameters = @{

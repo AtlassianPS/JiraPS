@@ -59,9 +59,13 @@
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
+        # An object piped by property name binds only its Key or Id, so check the piped object itself.
+        if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
+
         switch ($PSCmdlet.ParameterSetName) {
             'Issue' {
                 foreach ($item in $Issue) {
+                    Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                     $_key = if ($item.Key) { $item.Key } else { $item.Id }
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_key]"
                     Write-DebugMessage "Processing `$_key [$_key]"
@@ -108,6 +112,7 @@
                 Invoke-JiraRequest -RequestContext $RequestContext @parameter
             }
             'ByFilter' {
+                Confirm-JiraObjectOrigin -InputObject $Filter -RequestContext $RequestContext
                 $filterObj = (Get-JiraFilter -Id $Filter.ID -Connection $RequestContext -ErrorAction Stop).SearchUrl
                 $expandValue = if ($IncludeHistory) { "transitions,changelog" }
                 else { "transitions" }

@@ -38,6 +38,7 @@
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
         $filters = foreach ($item in $Filter) {
+            Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
             if ($item.RestUrl) { $item }
             else {
                 Get-JiraFilter -Id $item.Id -Connection $RequestContext -ErrorAction Stop
@@ -62,10 +63,10 @@
                 Body   = ConvertTo-Json $body
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($_filter.Name, "Add Permission [$Type - $Value]")) {
+            if ($PSCmdlet.ShouldProcess("$($_filter.Name) on connection '$($RequestContext.Name)'", "Add Permission [$Type - $Value]")) {
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
-                ConvertTo-JiraFilterPermission -InputObject $result
+                ConvertTo-JiraFilterPermission -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext)
             }
         }
     }

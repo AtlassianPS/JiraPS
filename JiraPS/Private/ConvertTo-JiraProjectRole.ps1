@@ -20,7 +20,7 @@
                 'ID'          = ConvertTo-JiraNullableInt64 $i.id
                 'Name'        = $i.name
                 'Description' = $i.description
-                'Actors'      = [AtlassianPS.JiraPS.RoleActor[]]@(ConvertTo-JiraRoleActor $i.actors)
+                'Actors'      = [AtlassianPS.JiraPS.RoleActor[]]@(ConvertTo-JiraRoleActor -InputObject $i.actors -SourceUri $i.self)
                 'RestUrl'     = [uri]$i.self
             }
 

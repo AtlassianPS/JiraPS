@@ -70,6 +70,10 @@
                     -Cmdlet $PSCmdlet
             }
 
+            foreach ($reference in @($typedIssueLink.Type, $typedIssueLink.InwardIssue, $typedIssueLink.OutwardIssue)) {
+                Confirm-JiraObjectOrigin -InputObject $reference -RequestContext $RequestContext
+            }
+
             $inwardTarget = if ($typedIssueLink.InwardIssue.Key) { $typedIssueLink.InwardIssue.Key }
             else { $typedIssueLink.InwardIssue.Id }
             $inwardField = if ($typedIssueLink.InwardIssue.Key) { "key" } else { "id" }

@@ -86,6 +86,10 @@
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
+        foreach ($item in @($Project, $IssueType, $Priority, $Reporter, $Assignee) + $FixVersion + $Components) {
+            if ($item) { Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext }
+        }
+
         $ProjectObj = Get-JiraProject -Project $Project -Connection $RequestContext -ErrorAction Stop -Debug:$false
         $issueTypeObj = $projectObj.IssueTypes | Where-Object -FilterScript {
             if ($null -ne $IssueType.Id) { $_.Id -eq $IssueType.Id } else { $_.Name -eq $IssueType.Name }

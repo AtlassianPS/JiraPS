@@ -8,7 +8,10 @@
     param(
         [Parameter( ValueFromPipeline )]
         [PSObject[]]
-        $InputObject
+        $InputObject,
+
+        [Uri]
+        $SourceUri
     )
 
     process {
@@ -19,7 +22,7 @@
             [AtlassianPS.JiraPS.FilterSubscription]@{
                 Id    = ConvertTo-JiraNullableInt64 $i.id
                 User  = if ($null -ne $i.user) { ConvertTo-JiraUser -InputObject $i.user } else { $null }
-                Group = if ($null -ne $i.group) { ConvertTo-JiraGroup -InputObject $i.group } else { $null }
+                Group = if ($null -ne $i.group) { ConvertTo-JiraGroup -InputObject $i.group -SourceUri $SourceUri } else { $null }
             }
         }
     }

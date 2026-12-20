@@ -59,6 +59,7 @@
         $requestBody = @{}
         switch ($PSCmdlet.ParameterSetName) {
             'byObject' {
+                Confirm-JiraObjectOrigin -InputObject $InputObject -RequestContext $RequestContext
                 $requestBody["name"] = $InputObject.Name
                 $requestBody["description"] = $InputObject.Description
                 $requestBody["archived"] = [bool]($InputObject.Archived)
@@ -68,6 +69,7 @@
                 if ($InputObject.Project) { $requestBody["projectId"] = $InputObject.Project }
             }
             'byParameters' {
+                Confirm-JiraObjectOrigin -InputObject $Project -RequestContext $RequestContext
                 $requestBody["name"] = $Name
                 if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Description")) { $requestBody["description"] = $Description }
                 if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Archived")) { $requestBody["archived"] = $Archived }

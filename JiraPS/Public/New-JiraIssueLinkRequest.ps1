@@ -35,7 +35,7 @@
     }
 
     process {
-        $typeRef = [AtlassianPS.JiraPS.IssueLinkTypeRef]@{}
+        $typeRef = [AtlassianPS.JiraPS.IssueLinkTypeRef]@{ RestUrl = $LinkType.RestUrl }
         if ($LinkType.Name) { $typeRef.Name = $LinkType.Name }
         if ($LinkType.Id) { $typeRef.Id = $LinkType.Id }
 
@@ -49,7 +49,9 @@
                 -Cmdlet $PSCmdlet
         }
 
-        $inwardRef = [AtlassianPS.JiraPS.LinkedIssueRef]@{}
+        $inwardRef = [AtlassianPS.JiraPS.LinkedIssueRef]@{
+            RestUrl = if ($FromIssue.RestUrl) { $FromIssue.RestUrl } else { $FromIssue.SourceUri }
+        }
         if ($FromIssue.Key) { $inwardRef.Key = $FromIssue.Key }
         if ($FromIssue.Id) { $inwardRef.Id = $FromIssue.Id }
         if (-not $inwardRef.Key -and -not $inwardRef.Id) {
@@ -62,7 +64,9 @@
                 -Cmdlet $PSCmdlet
         }
 
-        $outwardRef = [AtlassianPS.JiraPS.LinkedIssueRef]@{}
+        $outwardRef = [AtlassianPS.JiraPS.LinkedIssueRef]@{
+            RestUrl = if ($ToIssue.RestUrl) { $ToIssue.RestUrl } else { $ToIssue.SourceUri }
+        }
         if ($ToIssue.Key) { $outwardRef.Key = $ToIssue.Key }
         if ($ToIssue.Id) { $outwardRef.Id = $ToIssue.Id }
         if (-not $outwardRef.Key -and -not $outwardRef.Id) {

@@ -15,7 +15,7 @@ InModuleScope JiraPS {
             # $VerbosePreference = 'Continue'
 
             #region Definitions
-            $script:jiraServer = 'http://jiraserver.example.com'
+            $script:jiraServer = 'https://jira.example.com'
             $script:versionName = '1.0.0.0'
             $script:versionID = '16840'
             $script:projectKey = 'LDD'

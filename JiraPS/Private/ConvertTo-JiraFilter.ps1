@@ -39,7 +39,7 @@
                 $hash.Subscription = $i.Subscription
             }
             else {
-                $hash.SharePermission = [AtlassianPS.JiraPS.FilterPermission[]]@(ConvertTo-JiraFilterPermission -InputObject $i.sharePermissions)
+                $hash.SharePermission = [AtlassianPS.JiraPS.FilterPermission[]]@(ConvertTo-JiraFilterPermission -InputObject $i.sharePermissions -SourceUri $hash.RestUrl)
             }
             if ($null -ne $i.sharedUsers) {
                 $users = $i.sharedUsers
@@ -58,16 +58,16 @@
                     MaxResults = $subscriptions.'max-results'
                     StartIndex = $subscriptions.'start-index'
                     EndIndex   = $subscriptions.'end-index'
-                    Items      = [AtlassianPS.JiraPS.FilterSubscription[]]@(ConvertTo-JiraFilterSubscription -InputObject $subscriptions.items)
+                    Items      = [AtlassianPS.JiraPS.FilterSubscription[]]@(ConvertTo-JiraFilterSubscription -InputObject $subscriptions.items -SourceUri $hash.RestUrl)
                 }
             }
 
             if ($PSBoundParameters.ContainsKey('FilterPermissions')) {
-                $hash.FilterPermissions = [AtlassianPS.JiraPS.FilterPermission[]]@(ConvertTo-JiraFilterPermission -InputObject $FilterPermissions)
+                $hash.FilterPermissions = [AtlassianPS.JiraPS.FilterPermission[]]@(ConvertTo-JiraFilterPermission -InputObject $FilterPermissions -SourceUri $hash.RestUrl)
             }
             elseif ($i -is [AtlassianPS.JiraPS.Filter]) { $hash.FilterPermissions = $i.FilterPermissions }
             elseif ($i.sharePermissions) {
-                $hash.FilterPermissions = [AtlassianPS.JiraPS.FilterPermission[]]@(ConvertTo-JiraFilterPermission -InputObject $i.sharePermissions)
+                $hash.FilterPermissions = [AtlassianPS.JiraPS.FilterPermission[]]@(ConvertTo-JiraFilterPermission -InputObject $i.sharePermissions -SourceUri $hash.RestUrl)
             }
             else { $hash.FilterPermissions = [AtlassianPS.JiraPS.FilterPermission[]]@() }
 

@@ -85,7 +85,7 @@
                 }
             }
 
-            if ($PassThru) { Write-Output (ConvertTo-JiraGroup -InputObject $result) }
+            if ($PassThru) { Write-Output (ConvertTo-JiraGroup -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext)) }
         }
     }
 

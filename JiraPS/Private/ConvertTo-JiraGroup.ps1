@@ -8,7 +8,10 @@
     param(
         [Parameter( ValueFromPipeline )]
         [PSObject[]]
-        $InputObject
+        $InputObject,
+
+        [Uri]
+        $SourceUri
     )
 
     process {
@@ -17,9 +20,10 @@
             Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.Group"
 
             $hash = @{
-                Name    = $i.name
-                Id      = if ($i.groupId) { $i.groupId } elseif ($i.id) { $i.id } else { $null }
-                RestUrl = [uri]$i.self
+                Name      = $i.name
+                Id        = if ($i.groupId) { $i.groupId } elseif ($i.id) { $i.id } else { $null }
+                RestUrl   = [uri]$i.self
+                SourceUri = $SourceUri
             }
 
             if ($i.users) {

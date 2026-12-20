@@ -39,8 +39,21 @@ Disconnecting the default leaves the other connections unselected; the next conn
 
 Ordinary Jira commands accept an optional Connection: a connection object or the name of an active connection.
 Use Connect-Jira to set the endpoint and authentication.
-Tab completion offers the names of the active connections; an unknown name is an error before the command runs.
+Tab completion offers the names of the active connections; an unknown name is an error before any request.
 Passing a connection that is null, such as the result of a lookup that found nothing, is an error rather than a silent fallback to the default.
+The same checks apply to connection names set through `$PSDefaultParameterValues`.
+
+## Using a connection in a pipeline
+
+Pass the connection to each command that uses it.
+
+```powershell
+Get-JiraIssue -Key PROJ-1 -Connection admin | Set-JiraIssue -Summary 'Updated summary' -Connection admin -WhatIf
+```
+
+JiraPS rejects objects that identify a different site.
+A key or ID alone carries no site information, so JiraPS looks it up on the selected site.
+Keep the original object in the pipeline to preserve the site check.
 
 ## Deployment support
 

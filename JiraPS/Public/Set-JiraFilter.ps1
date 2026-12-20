@@ -46,6 +46,7 @@
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
+        Confirm-JiraObjectOrigin -InputObject $Filter -RequestContext $RequestContext
         if ($Filter -and -not $Filter.RestUrl) {
             $Filter = Get-JiraFilter -Id $Filter.Id -Connection $RequestContext -ErrorAction Stop
         }

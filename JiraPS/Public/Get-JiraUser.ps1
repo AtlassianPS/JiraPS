@@ -46,6 +46,7 @@
             }
             'User' {
                 foreach ($item in $User) {
+                    Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                     $identifier = if ($isCloud -and $item.AccountId) { $item.AccountId } else { $item.Name }
                     if (-not $identifier -or ($isCloud -and $item.RestUrl -and -not $item.AccountId)) {
                         throw 'User requires an accountId on Cloud or a username on Data Center. Display names are not identifiers.'

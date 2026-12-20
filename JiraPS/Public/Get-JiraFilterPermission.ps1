@@ -28,6 +28,7 @@
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
         $filters = foreach ($item in $Filter) {
+            Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
             if ($item.RestUrl) { $item }
             else {
                 Get-JiraFilter -Id $item.Id -Connection $RequestContext -ErrorAction Stop
@@ -42,7 +43,7 @@
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
-            ConvertTo-JiraFilterPermission -InputObject $result
+            ConvertTo-JiraFilterPermission -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext)
         }
     }
 

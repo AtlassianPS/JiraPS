@@ -31,7 +31,7 @@ InModuleScope JiraPS {
                 [AtlassianPS.JiraPS.Filter]@{
                     Id      = '10'
                     Name    = 'Filter'
-                    RestUrl = 'https://jira.example/rest/api/2/filter/10'
+                    RestUrl = 'https://jira.example.com/rest/api/2/filter/10'
                 }
             }
         }
@@ -137,17 +137,17 @@ InModuleScope JiraPS {
             Remove-JiraFilterPermission 10 ([AtlassianPS.JiraPS.FilterPermission]@{ Id = 20 }) -Confirm:$false
             Remove-JiraFilterPermission -FilterId 10 -PermissionId 21 -Confirm:$false
             Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Times 1 -Exactly -ParameterFilter {
-                $Uri -eq 'https://jira.example/rest/api/2/filter/10/permission/20'
+                $Uri -eq 'https://jira.example.com/rest/api/2/filter/10/permission/20'
             }
             Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Times 1 -Exactly -ParameterFilter {
-                $Uri -eq 'https://jira.example/rest/api/2/filter/10/permission/21'
+                $Uri -eq 'https://jira.example.com/rest/api/2/filter/10/permission/21'
             }
         }
 
         It 'keeps legacy permission IDs when a filter is piped into deletion' {
             $legacy = [PSCustomObject]@{
                 Id                = '10'
-                RestUrl           = 'https://jira.example/rest/api/2/filter/10'
+                RestUrl           = 'https://jira.example.com/rest/api/2/filter/10'
                 FilterPermissions = @(
                     [PSCustomObject]@{ Id = 20 }
                 )
@@ -155,14 +155,14 @@ InModuleScope JiraPS {
             $legacy.PSObject.TypeNames.Insert(0, 'AtlassianPS.JiraPS.Filter')
             $legacy | Remove-JiraFilterPermission -Permission 20 -Confirm:$false
             Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Times 1 -Exactly -ParameterFilter {
-                $Uri -eq 'https://jira.example/rest/api/2/filter/10/permission/20'
+                $Uri -eq 'https://jira.example.com/rest/api/2/filter/10/permission/20'
             }
         }
 
         It 'deletes multiple typed filters and numeric IDs without scalar reassignments' {
             @(
-                [AtlassianPS.JiraPS.Filter]@{ Id = '10'; RestUrl = 'https://jira.example/rest/api/2/filter/10' }
-                [AtlassianPS.JiraPS.Filter]@{ Id = '11'; RestUrl = 'https://jira.example/rest/api/2/filter/11' }
+                [AtlassianPS.JiraPS.Filter]@{ Id = '10'; RestUrl = 'https://jira.example.com/rest/api/2/filter/10' }
+                [AtlassianPS.JiraPS.Filter]@{ Id = '11'; RestUrl = 'https://jira.example.com/rest/api/2/filter/11' }
             ) | Remove-JiraFilter -Confirm:$false
             Remove-JiraFilter -Id 10, 11 -Confirm:$false
             Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Times 4 -Exactly -ParameterFilter {

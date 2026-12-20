@@ -31,6 +31,8 @@
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
+        foreach ($_issueType in $IssueType) { Confirm-JiraObjectOrigin -InputObject $_issueType -RequestContext $RequestContext }
+
         if ($null -eq $allIssueTypes) {
             $parameter = @{
                 URI         = $resourceURi

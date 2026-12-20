@@ -54,6 +54,7 @@
         foreach ($link in $linksToRemove) {
             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$link]"
             Write-DebugMessage "Processing `$link [$link]"
+            Confirm-JiraObjectOrigin -InputObject $link -RequestContext $RequestContext
 
             $parameter = @{
                 URI    = $resourceURi -f $link.id

@@ -8,7 +8,10 @@
     param(
         [Parameter( ValueFromPipeline )]
         [PSObject[]]
-        $InputObject
+        $InputObject,
+
+        [Uri]
+        $SourceUri
     )
 
     process {
@@ -23,7 +26,7 @@
                 Type        = ConvertTo-JiraEnum -Type ([AtlassianPS.JiraPS.ActorType]) -Value $i.type
                 AvatarUrl   = [uri]$i.avatarUrl
                 ActorUser   = if ($null -ne $i.actorUser) { ConvertTo-JiraUser -InputObject $i.actorUser } else { $null }
-                ActorGroup  = if ($null -ne $i.actorGroup) { ConvertTo-JiraGroup -InputObject $i.actorGroup } else { $null }
+                ActorGroup  = if ($null -ne $i.actorGroup) { ConvertTo-JiraGroup -InputObject $i.actorGroup -SourceUri $SourceUri } else { $null }
             }
         }
     }

@@ -41,6 +41,7 @@
                 foreach ($_project in $Project) {
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_project]"
                     Write-DebugMessage "Processing `$_project [$_project]"
+                    Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
 
                     $projectIdentifier = if ($_project.Key) { $_project.Key }
                     else { $_project.Id }

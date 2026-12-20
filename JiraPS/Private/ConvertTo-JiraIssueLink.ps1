@@ -8,7 +8,10 @@
     param(
         [Parameter( ValueFromPipeline )]
         [PSObject[]]
-        $InputObject
+        $InputObject,
+
+        [Uri]
+        $SourceUri
     )
 
     process {
@@ -17,7 +20,8 @@
             Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.IssueLink"
 
             $props = @{
-                'Id' = ConvertTo-JiraNullableInt64 $i.id
+                'Id'        = ConvertTo-JiraNullableInt64 $i.id
+                'SourceUri' = if ($i.self) { [Uri]$i.self } else { $SourceUri }
             }
 
             if ($i.type) { $props.Type = ConvertTo-JiraIssueLinkType $i.type }

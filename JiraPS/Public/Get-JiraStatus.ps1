@@ -48,6 +48,7 @@
                 foreach ($_status in $Status) {
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_status]"
                     Write-DebugMessage "Processing `$_status [$_status]"
+                    Confirm-JiraObjectOrigin -InputObject $_status -RequestContext $RequestContext
 
                     $statusIdentifier = if ($null -ne $_status.Id) { [String] $_status.Id }
                     else { $_status.Name }

@@ -38,6 +38,7 @@
                 foreach ($filter in $Filter) {
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$filter]"
                     Write-DebugMessage "Processing `$filter [$filter]"
+                    Confirm-JiraObjectOrigin -InputObject $filter -RequestContext $RequestContext
 
                     $parameter = @{
                         URI    = $resourceURi -f $filter.Id

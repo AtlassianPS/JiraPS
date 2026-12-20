@@ -29,6 +29,7 @@
 
         foreach ($link in $IssueLink) {
             if ($null -eq $link.Id -or $link.Id -le 0) { throw 'IssueLink requires a positive issue-link ID.' }
+            Confirm-JiraObjectOrigin -InputObject $link -RequestContext $RequestContext
             $_id = $link.Id
             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_id]"
             Write-DebugMessage "Processing `$_id [$_id]"
@@ -40,7 +41,7 @@
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
-            Write-Output (ConvertTo-JiraIssueLink -InputObject $result)
+            Write-Output (ConvertTo-JiraIssueLink -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext))
         }
     }
 

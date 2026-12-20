@@ -29,6 +29,9 @@
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
+        # A piped group binds only its name, so check the piped object itself.
+        if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
+
         foreach ($group in $GroupName) {
             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$group]"
             Write-DebugMessage "Processing `$group [$group]"
@@ -76,7 +79,7 @@
                 $groupResult = Resolve-JiraGroupPayload -InputObject $result -RequestedGroupName $group
             }
 
-            Write-Output (ConvertTo-JiraGroup -InputObject $groupResult)
+            Write-Output (ConvertTo-JiraGroup -InputObject $groupResult -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext))
         }
     }
 

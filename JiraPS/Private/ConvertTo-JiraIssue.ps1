@@ -42,7 +42,7 @@
                     }
                     'issuelinks' {
                         if ($null -ne $field.Value) {
-                            $hash.IssueLinks = [AtlassianPS.JiraPS.IssueLink[]]@(ConvertTo-JiraIssueLink -InputObject $field.Value)
+                            $hash.IssueLinks = [AtlassianPS.JiraPS.IssueLink[]]@(ConvertTo-JiraIssueLink -InputObject $field.Value -SourceUri $hash.RestUrl)
                         }
                         break
                     }

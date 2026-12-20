@@ -225,6 +225,7 @@ namespace AtlassianPS.JiraPS
 
     public class IssueLinkTypeRef
     {
+        public Uri RestUrl { get; set; }
         public string Id { get; set; }
         public string Name { get; set; }
 
@@ -238,6 +239,7 @@ namespace AtlassianPS.JiraPS
 
     public class LinkedIssueRef
     {
+        public Uri RestUrl { get; set; }
         public string Id { get; set; }
         public string Key { get; set; }
 
@@ -260,6 +262,7 @@ namespace AtlassianPS.JiraPS
 
     public class IssueLink
     {
+        public Uri SourceUri { get; set; }
         public long? Id { get; set; }
         public IssueLinkType Type { get; set; }
         public Issue InwardIssue { get; set; }
@@ -447,6 +450,7 @@ namespace AtlassianPS.JiraPS
 
     public class FilterPermission
     {
+        public Uri SourceUri { get; set; }
         public long? Id { get; set; }
         public FilterShareType? Type { get; set; }
         public User User { get; set; }

@@ -30,6 +30,7 @@
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
+        if ($LinkType) { Confirm-JiraObjectOrigin -InputObject $LinkType -RequestContext $RequestContext }
         $byId = $LinkType -and $null -ne $LinkType.Id
         $parameter = @{
             URI         = if ($byId) { "$resourceUri/$($LinkType.Id)" } else { $resourceUri }

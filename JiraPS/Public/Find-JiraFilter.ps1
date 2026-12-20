@@ -81,6 +81,7 @@
         }
         if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey('GroupName')) { $parameter['GetParameter']['groupName'] = $GroupName }
         if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey('Project')) {
+            Confirm-JiraObjectOrigin -InputObject $Project -RequestContext $RequestContext
             if ($Project.Id) {
                 # Caller passed a Project that already had its numeric ID
                 # (either a real object or a numeric scalar coerced by the

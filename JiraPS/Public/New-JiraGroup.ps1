@@ -39,10 +39,10 @@
                 Body   = ConvertTo-Json -InputObject $requestBody
             }
             Write-DebugMessage "Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($GroupName, "Creating group [$GroupName] to JIRA")) {
+            if ($PSCmdlet.ShouldProcess("$_group on connection '$($RequestContext.Name)'", "Creating group [$_group] to JIRA")) {
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
-                Write-Output (ConvertTo-JiraGroup -InputObject $result)
+                Write-Output (ConvertTo-JiraGroup -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext))
             }
         }
     }

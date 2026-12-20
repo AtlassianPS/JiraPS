@@ -16,8 +16,8 @@
     )
 
     process {
+        Confirm-JiraObjectOrigin -InputObject $InputObject -RequestContext $RequestContext
         if ($InputObject.RestURL) {
-            Confirm-JiraObjectOrigin -InputObject $InputObject -RequestContext $RequestContext
             Write-DebugMessage "Using `$InputObject as object"
             return $InputObject
         }

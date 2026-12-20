@@ -136,8 +136,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   Unmatched field and issue type selectors return no objects.
 - Explicit Cloud gateway connections can learn the site origin from authenticated `myself.self` when `serverInfo` is unavailable.
   Returned site resource links use the same validated gateway, and foreign endpoints remain rejected.
-- Commands that change, delete or download an item reject an issue, user, group, project, version, attachment or remote link object whose own URL belongs to another site.
-  Such an object can no longer change an unrelated item with the same ID or name on the selected site.
+- Commands check the source site of Jira objects before reusing their identifiers.
+  Groups, issue links and filter permissions retain their source even when Jira omits the resource URL. (#757)
 - A missing connection named in `$PSDefaultParameterValues` stops the command before it can run against the default site.
 - Debug output suppresses HTTP traces that can expose authentication headers.
   Raw responses, failed requests and later calls on the same connection no longer retain outgoing headers.

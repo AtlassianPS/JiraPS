@@ -36,6 +36,7 @@
                 foreach ($_project in $Project) {
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_project]"
                     Write-DebugMessage "Processing `$_project [$_project]"
+                    Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
 
                     # The /project/{projectIdOrKey}/components endpoint accepts
                     # either a project key or a numeric ID, so we forward whichever

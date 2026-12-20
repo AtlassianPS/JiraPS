@@ -14,7 +14,7 @@ InModuleScope JiraPS {
             # $VerbosePreference = 'Continue'
 
             #region Definitions
-            $script:jiraServer = 'http://jiraserver.example.com'
+            $script:jiraServer = 'https://jira.example.com'
             $script:testUsername = 'powershell-test'
             $script:testEmail = "$testUsername@example.com"
             $script:testDisplayName = 'Test User'

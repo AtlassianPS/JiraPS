@@ -28,6 +28,7 @@
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
+        Confirm-JiraObjectOrigin -InputObject $Issue -RequestContext $RequestContext
         $parameter = @{
             URI    = $resourceURi -f $(if ($Issue.Key) { $Issue.Key } else { $Issue.Id })
             Method = "GET"
