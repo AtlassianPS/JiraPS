@@ -57,7 +57,7 @@ That section is used for both the GitHub release and the PSGallery manifest `Pri
 3. When automatic release is enabled, `Continuous Release` reconciles merged intent after successful `master` CI.
 4. The release bot commits the versioned changelog and exact source manifest version.
 5. CI builds and verifies the final release candidate.
-6. The publisher downloads that exact artifact, creates an annotated tag, publishes to PSGallery, creates the GitHub release, and notifies the website.
+6. The publisher downloads that exact artifact, creates an annotated tag, publishes to PSGallery, and creates the GitHub release.
 
 ## Validation
 
