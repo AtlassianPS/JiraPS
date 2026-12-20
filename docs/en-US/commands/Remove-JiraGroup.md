@@ -15,7 +15,7 @@ Removes an existing group from Jira.
 ## SYNTAX
 
 ```powershell
-Remove-JiraGroup [-Group] <AtlassianPS.JiraPS.Group[]> [[-Connection] <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-JiraGroup [-Group] <AtlassianPS.JiraPS.Group[]> [[-Connection] <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -70,7 +70,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

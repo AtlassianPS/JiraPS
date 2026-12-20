@@ -17,7 +17,7 @@ Send a request to a Jira REST endpoint.
 ```powershell
 Invoke-JiraMethod [-Uri] <uri> [-Method <WebRequestMethod>] [-Body <Object>] [-ContentType <string>]
  [-Headers <hashtable>] [-QueryParameter <hashtable>] [-Paging] [-PageSize <int>]
- [-OutFile <string>] [-RawResponse] [-TimeoutSec <int>] [-Connection <AtlassianPS.Connection>] [-WhatIf]
+ [-OutFile <string>] [-RawResponse] [-TimeoutSec <int>] [-Connection <Object>] [-WhatIf]
  [-Confirm] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>]
 ```
 
@@ -188,7 +188,7 @@ Omitting Connection uses the selected default connection.
 An explicit null, such as the result of a lookup that found nothing, is an error.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

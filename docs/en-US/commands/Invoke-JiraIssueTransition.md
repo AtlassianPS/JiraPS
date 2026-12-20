@@ -19,14 +19,14 @@ Changes an issue's status by performing a Jira transition.
 ```powershell
 Invoke-JiraIssueTransition -Issue <AtlassianPS.JiraPS.Issue> -Transition <AtlassianPS.JiraPS.Transition> [-Fields <psobject>]
  [-Assignee <AtlassianPS.JiraPS.User>] [-Comment <string>] [-TimeSpent <timespan>] [-Passthru]
- [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Unassign
 
 ```powershell
 Invoke-JiraIssueTransition -Issue <AtlassianPS.JiraPS.Issue> -Transition <AtlassianPS.JiraPS.Transition> [-Fields <psobject>] [-Unassign]
- [-Comment <string>] [-TimeSpent <timespan>] [-Passthru] [-Connection <AtlassianPS.Connection>] [-WhatIf]
+ [-Comment <string>] [-TimeSpent <timespan>] [-Passthru] [-Connection <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -175,7 +175,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

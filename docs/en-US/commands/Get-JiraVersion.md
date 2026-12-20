@@ -17,7 +17,7 @@ Returns versions in a Jira project.
 ### Version (Default)
 
 ```powershell
-Get-JiraVersion [-Version] <AtlassianPS.JiraPS.Version[]> [-PageSize <int>] [-Connection <AtlassianPS.Connection>]
+Get-JiraVersion [-Version] <AtlassianPS.JiraPS.Version[]> [-PageSize <int>] [-Connection <Object>]
  [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>] [<CommonParameters>]
 ```
 
@@ -25,7 +25,7 @@ Get-JiraVersion [-Version] <AtlassianPS.JiraPS.Version[]> [-PageSize <int>] [-Co
 
 ```powershell
 Get-JiraVersion -Project <AtlassianPS.JiraPS.Project[]> [-Name <string[]>] [-Sort <string>] [-PageSize <int>]
- [-Connection <AtlassianPS.Connection>] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>] [<CommonParameters>]
+ [-Connection <Object>] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -69,7 +69,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

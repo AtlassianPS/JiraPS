@@ -17,7 +17,7 @@ Modifies labels on an existing Jira issue.
 ### ReplaceLabels (Default)
 
 ```powershell
-Set-JiraIssueLabel [-Issue] <AtlassianPS.JiraPS.Issue> -Set <string[]> [-PassThru] [-Connection <AtlassianPS.Connection>] [-WhatIf]
+Set-JiraIssueLabel [-Issue] <AtlassianPS.JiraPS.Issue> -Set <string[]> [-PassThru] [-Connection <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -25,13 +25,13 @@ Set-JiraIssueLabel [-Issue] <AtlassianPS.JiraPS.Issue> -Set <string[]> [-PassThr
 
 ```powershell
 Set-JiraIssueLabel [-Issue] <AtlassianPS.JiraPS.Issue> [-Add <string[]>] [-Remove <string[]>] [-PassThru]
- [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ClearLabels
 
 ```powershell
-Set-JiraIssueLabel [-Issue] <AtlassianPS.JiraPS.Issue> -Clear [-PassThru] [-Connection <AtlassianPS.Connection>] [-WhatIf]
+Set-JiraIssueLabel [-Issue] <AtlassianPS.JiraPS.Issue> -Clear [-PassThru] [-Connection <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -144,7 +144,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

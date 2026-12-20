@@ -15,7 +15,7 @@ This function removes an existing version.
 ## SYNTAX
 
 ```powershell
-Remove-JiraVersion [-Version] <AtlassianPS.JiraPS.Version[]> [[-Connection] <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-JiraVersion [-Version] <AtlassianPS.JiraPS.Version[]> [[-Connection] <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -71,7 +71,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

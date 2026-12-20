@@ -23,7 +23,14 @@
         $Cmdlet = $((Get-Variable -Scope 1 PSCmdlet).Value)
     )
 
-    if ($BoundParameters.Keys -contains 'Connection' -and $null -eq $BoundParameters['Connection']) {
+    # PowerShell drops failed default parameter transformations with a warning.
+    # Resolve names here so a stale default cannot redirect a command to another site.
+    $connection = $BoundParameters['Connection']
+    if ($connection -is [String]) {
+        return Get-JiraConnection -Name $connection -ErrorAction Stop
+    }
+
+    if ($BoundParameters.Keys -contains 'Connection' -and $null -eq $connection) {
         ThrowError -ExceptionType 'System.ArgumentException' `
             -Message 'Connection is null. Pass a connection or its name, or omit -Connection to use the default.' `
             -ErrorId 'JiraConnection.Null' `
@@ -31,5 +38,13 @@
             -Cmdlet $Cmdlet
     }
 
-    Invoke-JiraConnectionRegistry -Method Resolve -ArgumentList @(, $BoundParameters['Connection']) -Cmdlet $Cmdlet
+    if ($null -ne $connection -and $connection -isnot [AtlassianPS.Connection]) {
+        ThrowError -ExceptionType 'System.ArgumentException' `
+            -Message 'Pass a Jira connection or its name to -Connection.' `
+            -ErrorId 'JiraConnection.Invalid' `
+            -Category InvalidArgument `
+            -Cmdlet $Cmdlet
+    }
+
+    Invoke-JiraConnectionRegistry -Method Resolve -ArgumentList @(, $connection) -Cmdlet $Cmdlet
 }

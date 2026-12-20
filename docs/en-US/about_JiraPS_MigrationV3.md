@@ -59,10 +59,67 @@ This guide lists every breaking change introduced in v3 and shows how to update 
 | Project `Roles` and user `AvatarUrl` | These properties use dictionaries of URI values. Read entries by key. |
 | Filter and related object parameters | Commands declare the object types they accept. Identifier and name shorthand remain available where documented. |
 
-## Removed legacy commands
+## Old and new names
 
-`Format-Jira`, the session commands and the Jira-specific server configuration commands are removed in v3.
-Use `ConvertTo-JiraTable`, shared named endpoint profiles and the live connection commands below.
+These tables compare v2.16 with v3.
+Parameter names that still work as aliases, such as `Get-JiraIssue -Key` and `Get-JiraFilter -Id`, are not listed.
+
+### Removed commands
+
+| v2.16 | v3 |
+| ----- | -- |
+| `Set-JiraConfigServer` | `Connect-Jira`, or `Add-AtlassianServerConfiguration` to save the endpoint |
+| `Get-JiraConfigServer` | `Get-JiraConnection`, or `Get-AtlassianServerConfiguration` for saved endpoints |
+| `New-JiraSession` | `Connect-Jira` |
+| `Get-JiraSession` | `Get-JiraConnection` |
+| `Remove-JiraSession` | `Disconnect-Jira` |
+| `Get-JiraIssueAttachmentFile` | `Save-JiraIssueAttachment` |
+| `Format-Jira` | `ConvertTo-JiraTable` |
+
+### Removed and renamed parameters
+
+| Command | v2.16 | v3 |
+| ------- | ----- | -- |
+| All commands | `-Credential` | Pass it to `Connect-Jira`; select the connection with `-Connection` |
+| `Get-JiraUser` | `-UserName 'john'` (aliases `-User`, `-Name`) as a search | `-Query 'john'` |
+| `Get-JiraUser` | `-UserName 'john' -Exact` | `-User 'john'` |
+| `Get-JiraUser` | `-AccountId`, `-InputObject` | `-User` |
+| `Get-JiraUser` | `-MaxResults`, `-Skip` | `-First`, `-Skip` with `-Query` or `-All` |
+| `Get-JiraUser` | `-IncludeInactive` | `-Query` with `-IncludeInactive` on Data Center; `-All` on Cloud |
+| `Get-JiraVersion` | `Get-JiraVersion PROJ` (positional project) | `Get-JiraVersion -Project PROJ` |
+| `Get-JiraVersion` | `-InputVersion` | `-Version` |
+| `Get-JiraVersion` | `-InputProject` | `-Project` |
+| `Get-JiraVersion` | `-Versions` | `-Name` |
+| `Get-JiraIssue` | `-InputObject` | `-Issue` |
+| `Get-JiraIssue`, `Get-JiraGroupMember` | `-StartIndex`, `-MaxResults` | `-Skip`, `-First` |
+| `Get-JiraFilter`, `Set-JiraFilter`, `Remove-JiraFilter` | `-InputObject` | `-Filter` |
+| `Get-JiraServerInformation` | `-Force` | `-Refresh` |
+| `Add-JiraGroupMember` | `-UserName` | `-User` |
+| `Add-JiraIssueLink` | `-Issue` | Set both issues in `-IssueLink`; see `New-JiraIssueLinkRequest` |
+| `New-JiraUser` | `-Notify` | None |
+| `Remove-JiraIssue` | `-InputObject`, `-IssueId`, `-issueIdOrKey` | `-Issue` |
+| `Remove-JiraRemoteLink` | `-LinkId` | `-Link` |
+| `Remove-JiraGroup`, `Remove-JiraGroupMember`, `Remove-JiraIssue`, `Remove-JiraIssueAttachment`, `Remove-JiraRemoteLink`, `Remove-JiraUser`, `Remove-JiraVersion` | `-Force` | `-Confirm:$false` |
+| `Invoke-JiraMethod` | `-GetParameter` | `-QueryParameter` |
+| `Invoke-JiraMethod` | `-RawBody` | None; strings and byte arrays are sent without JSON conversion |
+| `Invoke-JiraMethod` | `-InFile` | `Add-JiraIssueAttachment` for uploads |
+| `Invoke-JiraMethod` | `-StoreSession` | `Connect-Jira` |
+| `Invoke-JiraMethod` | `-OutputType` | None; use the typed command |
+
+### Changed defaults
+
+| Command | v2.16 | v3 |
+| ------- | ----- | -- |
+| `Get-JiraUser 'john'` | Searches for matching users | Looks up one exact account ID or username |
+| `Get-JiraUser` search | Returns at most 50 users | Returns all matches that Jira exposes; limit them with `-First` |
+| `Get-JiraVersion 10001` | Reads the value as a project | Reads the value as a version ID |
+| `Get-JiraVersion -Name` with `-First` or `-Skip` | Pages first, then filters by name | Filters by name, then pages |
+| `Set-JiraFilter` | Returns the updated filter | Returns nothing without `-PassThru` |
+| `Add-JiraFilterPermission` | Returns the filter | Returns the permission records |
+| `Remove-JiraFilterPermission` with only a filter | Removes the permissions on the filter object | Requires `-Permission` or `-All` |
+| Saving an attachment | Overwrites an existing file and returns a Boolean | Requires `-Force` to overwrite and returns `FileInfo` |
+| `New-JiraUser` on Cloud | Requires `-UserName` | Requires `-Products` and rejects `-UserName` |
+| `Invoke-JiraMethod` | Adds `maxResults=25` to every request | Adds paging values only with `-Paging` |
 
 ## Detailed migration guide
 
@@ -82,6 +139,7 @@ Disconnect-Jira work
 ```
 
 Ordinary Jira commands accept `Connection`, as a connection object or its name, and otherwise use the selected Jira default.
+An unknown name or `$null` is an error and never falls back to the default.
 Authentication belongs to connection creation; the per-call `Credential` and `Session` parameters are removed.
 Use `Add-AtlassianServerConfiguration` for saved endpoints and pipe one to `Connect-Jira`, as in `Get-AtlassianServerConfiguration -Name work | Connect-Jira -Credential $credential`.
 No command imports the installed module's legacy `server_config` automatically.
@@ -110,9 +168,9 @@ Use `User` for group membership, `Watcher` for watchers, `IssueLink` for issue l
 
 ### Refreshing cached metadata
 
-Replace `-Force` with `-Refresh` in `Get-JiraField`, `Get-JiraIssueType`, `Get-JiraPriority` and `Get-JiraServerInformation`.
+Replace `-Force` with `-Refresh` in `Get-JiraServerInformation`.
 `-Refresh` fetches fresh data and replaces the selected connection's cached response for the requested resource.
-`Get-JiraIssueLinkType` and `Get-JiraStatus` now also cache responses and support `-Refresh`.
+`Get-JiraField`, `Get-JiraIssueType`, `Get-JiraIssueLinkType`, `Get-JiraPriority` and `Get-JiraStatus` now also cache responses and support `-Refresh`.
 Priority ID lookups honor `-Refresh` as well as catalogue lookups.
 
 Fields, issue types, issue link types, priorities and statuses expire after one hour; server information expires after five minutes.
@@ -122,10 +180,10 @@ Use `Clear-JiraCache -Type IssueLinkTypes`, or another metadata type, to invalid
 
 ```powershell
 # v2
-Get-JiraField -Force
+Get-JiraServerInformation -Force
 
 # v3
-Get-JiraField -Refresh
+Get-JiraServerInformation -Refresh
 ```
 
 ### Mutation intent and outputs

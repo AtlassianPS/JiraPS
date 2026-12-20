@@ -15,7 +15,7 @@ Fetch the permissions of a specific filter.
 ## SYNTAX
 
 ```powershell
-Get-JiraFilterPermission [-Filter] <AtlassianPS.JiraPS.Filter[]> [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraFilterPermission [-Filter] <AtlassianPS.JiraPS.Filter[]> [-Connection <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -41,7 +41,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

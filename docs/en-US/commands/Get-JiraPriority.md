@@ -17,13 +17,13 @@ Returns information about the available priorities in JIRA.
 ### _All (Default)
 
 ```powershell
-Get-JiraPriority [-Refresh] [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraPriority [-Refresh] [-Connection <Object>] [<CommonParameters>]
 ```
 
 ### _Search
 
 ```powershell
-Get-JiraPriority [-Id] <int[]> [-Refresh] [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraPriority [-Id] <int[]> [-Refresh] [-Connection <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -60,7 +60,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

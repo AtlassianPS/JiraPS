@@ -9,7 +9,9 @@
         $Name,
 
         [Parameter( Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'Connection' )]
-        [AtlassianPS.Connection]
+        [AllowNull()] # Without it, PowerShell drops a null default value and the command targets the default connection.
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
         $Connection,
 
         [Parameter( Mandatory, ParameterSetName = 'All' )]
@@ -22,7 +24,7 @@
         if ($PSCmdlet.ParameterSetName -eq 'All' -and -not $All) { throw 'All must be enabled explicitly.' }
 
         $targets = switch ($PSCmdlet.ParameterSetName) {
-            'Connection' { $Connection }
+            'Connection' { Resolve-JiraOperationContext -BoundParameters $PSBoundParameters }
             'All' { Invoke-JiraConnectionRegistry -Method List }
             default {
                 # Get-JiraConnection reports a missing name.

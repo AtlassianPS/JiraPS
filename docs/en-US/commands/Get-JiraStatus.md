@@ -17,13 +17,13 @@ Returns issue status information from Jira.
 ### _All (Default)
 
 ```powershell
-Get-JiraStatus [-Refresh] [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraStatus [-Refresh] [-Connection <Object>] [<CommonParameters>]
 ```
 
 ### _Search
 
 ```powershell
-Get-JiraStatus [-Status] <AtlassianPS.JiraPS.Status[]> [-Refresh] [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraStatus [-Status] <AtlassianPS.JiraPS.Status[]> [-Refresh] [-Connection <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -78,7 +78,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

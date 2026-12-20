@@ -62,9 +62,8 @@ BeforeDiscovery {
         'Set-JiraVersion'
     ) | ForEach-Object { @{ Name = $_ } }
 
-    # Select-JiraConnection and Disconnect-Jira take a name through their own Name parameter.
     $script:connectionCommands = Get-Command -Module JiraPS |
-        Where-Object { $_.Parameters.ContainsKey('Connection') -and $_.Name -notin @('Select-JiraConnection', 'Disconnect-Jira') } |
+        Where-Object { $_.Parameters.ContainsKey('Connection') } |
         ForEach-Object { @{ Name = $_.Name } }
 }
 
@@ -72,7 +71,7 @@ Describe 'Jira request connection parameters' -Tag Unit {
     It 'uses connection selection as the sole authentication input on <Name>' -ForEach $requestCommands {
         $command = Get-Command -Name $Name -Module JiraPS
 
-        $command.Parameters['Connection'].ParameterType | Should -Be ([AtlassianPS.Connection])
+        $command.Parameters['Connection'].ParameterType | Should -Be ([Object])
         $command.Parameters['Connection'].Aliases | Should -Not -Contain 'Session'
 
         foreach ($parameter in @('Credential', 'ConnectionName', 'Uri', 'ApiToken', 'PersonalAccessToken', 'Anonymous', 'AuthenticationEmailAddress')) {
@@ -84,10 +83,9 @@ Describe 'Jira request connection parameters' -Tag Unit {
         }
     }
 
-    It 'accepts and completes a connection name on <Name>' -ForEach $connectionCommands {
+    It 'offers connection name completion on <Name>' -ForEach $connectionCommands {
         $attributes = (Get-Command -Name $Name -Module JiraPS).Parameters['Connection'].Attributes
 
-        @($attributes | Where-Object { $_ -is [AtlassianPS.JiraPS.ConnectionTransformationAttribute] }) | Should -HaveCount 1
         @($attributes | Where-Object { $_ -is [ArgumentCompleter] -and $_.Type -eq [AtlassianPS.JiraPS.ConnectionNameCompleter] }) | Should -HaveCount 1
     }
 
@@ -133,21 +131,51 @@ Describe 'Jira connection names' -Tag Unit {
 
     It 'rejects <Case> before any request' -ForEach @(
         @{ Case = 'an unknown name'; Value = 'name-missing'; Message = "*No Jira connection is named 'name-missing'.*" }
-        @{ Case = 'an empty name'; Value = ' '; Message = '*Connection name cannot be empty.*' }
+        @{ Case = 'a blank name'; Value = ' '; Message = '*Name cannot be empty.*' }
+        @{ Case = 'a numeric value'; Value = 123; Message = '*Pass a Jira connection or its name*' }
     ) {
-        { Invoke-JiraMethod '/rest/api/2/myself' -Connection $Value } | Should -Throw -ErrorId 'ParameterArgumentTransformationError,Invoke-JiraMethod' -ExpectedMessage $Message
+        { Invoke-JiraMethod '/rest/api/2/myself' -Connection $Value } | Should -Throw -ExpectedMessage $Message
 
         Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 0
     }
 
-    It 'completes connection names, quoting those that need it' {
+    It 'stops before a mutation when a default parameter names a closed connection' {
+        $PSDefaultParameterValues = @{ 'Remove-JiraIssue:Connection' = 'name-closed' }
+
+        { Remove-JiraIssue PROJ-1 -Confirm:$false } | Should -Throw "*No Jira connection is named 'name-closed'.*"
+
+        Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 0
+    }
+
+    It 'completes connection names matching the prefix' {
         $line = 'Get-JiraIssue -Key PROJ-1 -Connection name-'
         $completions = (TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches.CompletionText
 
-        $completions | Should -Contain 'name-work'
+        $completions | Should -Contain "'name-work'"
         $completions | Should -Not -Contain "'name team''s site'"
 
         $line = "Get-JiraIssue -Key PROJ-1 -Connection 'name t"
         (TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches.CompletionText | Should -Be "'name team''s site'"
+    }
+
+    It 'completes <Value> as one literal connection name' -ForEach @(
+        @{ Value = '-All' }
+        @{ Value = '01' }
+        @{ Value = '12.30' }
+        @{ Value = "team’s site" }
+    ) {
+        $target = New-TestJiraConnection -Name $Value
+        try {
+            $line = 'Disconnect-Jira '
+            $match = (TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches |
+                Where-Object ListItemText -EQ $Value
+            $command = [ScriptBlock]::Create($line + $match.CompletionText)
+            $argument = $command.Ast.EndBlock.Statements[0].PipelineElements[0].CommandElements[1]
+            $argument | Should -BeOfType ([Management.Automation.Language.StringConstantExpressionAst])
+            $argument.Value | Should -BeExactly $Value
+        }
+        finally {
+            $target | Disconnect-Jira
+        }
     }
 }

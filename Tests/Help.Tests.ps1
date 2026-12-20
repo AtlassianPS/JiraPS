@@ -115,6 +115,31 @@ Describe "Help tests" -Tag "Documentation", "Build" {
                     }
                 }
 
+                It "names only existing commands and parameters in its examples" {
+                    $markdown = Get-Content -LiteralPath $markdownFile -Raw
+                    $examples = [regex]::Match($markdown, '(?ms)^## EXAMPLES\r?\n(.*?)(?=^## |\z)').Groups[1].Value
+                    $codeBlocks = [regex]::Matches($examples, '(?ms)^```powershell\r?\n(.*?)^```')
+                    $codeBlocks.Count | Should -BeGreaterThan 0
+
+                    $invalid = foreach ($codeBlock in $codeBlocks) {
+                        $ast = [ScriptBlock]::Create($codeBlock.Groups[1].Value).Ast
+                        foreach ($call in $ast.FindAll({ $args[0] -is [Management.Automation.Language.CommandAst] }, $true)) {
+                            $name = $call.GetCommandName()
+                            if ($name -notlike '*-Jira*') { continue }
+
+                            $target = Get-Command -Name $name -Module JiraPS -ErrorAction Ignore
+                            if (-not $target) { $name; continue }
+
+                            foreach ($element in $call.CommandElements) {
+                                if ($element -isnot [Management.Automation.Language.CommandParameterAst]) { continue }
+                                try { $null = $target.ResolveParameter($element.ParameterName) }
+                                catch { "$name -$($element.ParameterName)" }
+                            }
+                        }
+                    }
+                    $invalid | Should -BeNullOrEmpty
+                }
+
                 It "does not have Comment-Based Help" {
                     # We use .EXAMPLE, as we test this extensivly and it is never auto-generated
                     $command.Definition | Should -Not -BeNullOrEmpty

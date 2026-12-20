@@ -18,7 +18,7 @@ Find Jira filter(s).
 
 ```powershell
 Find-JiraFilter [-Name <string[]>] [-AccountId <string>] [-GroupName <string>] [-Project <AtlassianPS.JiraPS.Project>]
- [-Fields <string[]>] [-Sort <string>] [-Connection <AtlassianPS.Connection>] [-IncludeTotalCount]
+ [-Fields <string[]>] [-Sort <string>] [-Connection <Object>] [-IncludeTotalCount]
  [-Skip <ulong>] [-First <ulong>] [<CommonParameters>]
 ```
 
@@ -26,7 +26,7 @@ Find-JiraFilter [-Name <string[]>] [-AccountId <string>] [-GroupName <string>] [
 
 ```powershell
 Find-JiraFilter [-Name <string[]>] [-Owner <AtlassianPS.JiraPS.User>] [-GroupName <string>] [-Project <AtlassianPS.JiraPS.Project>]
- [-Fields <string[]>] [-Sort <string>] [-Connection <AtlassianPS.Connection>] [-IncludeTotalCount]
+ [-Fields <string[]>] [-Sort <string>] [-Connection <Object>] [-IncludeTotalCount]
  [-Skip <ulong>] [-First <ulong>] [<CommonParameters>]
 ```
 
@@ -129,7 +129,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

@@ -23,7 +23,7 @@ Select-JiraConnection [-Name] <string> [<CommonParameters>]
 ### Connection
 
 ```powershell
-Select-JiraConnection [-Connection] <AtlassianPS.Connection> [<CommonParameters>]
+Select-JiraConnection [-Connection] <Object> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ Select-JiraConnection [-Connection] <AtlassianPS.Connection> [<CommonParameters>
 Select an active connection as the Jira default and return it.
 Jira commands that omit Connection use the default.
 A name that matches no connection writes an error and keeps the current default.
-A disconnected connection is rejected.
+A disconnected or null connection is rejected.
 
 ## EXAMPLES
 
@@ -56,10 +56,11 @@ Select a connection object from the pipeline.
 
 ### -Connection
 
-Active Jira connection to select.
+Active Jira connection to select, or the name of one.
+When `$PSDefaultParameterValues` sets Connection, pass the connection as an argument instead of through the pipeline.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []
@@ -106,6 +107,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## INPUTS
 
 ### AtlassianPS.Connection
+
+### System.String
 
 ## OUTPUTS
 

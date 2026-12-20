@@ -15,7 +15,7 @@ Returns a group from Jira
 ## SYNTAX
 
 ```powershell
-Get-JiraGroup [-GroupName] <string[]> [[-Connection] <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraGroup [-GroupName] <string[]> [[-Connection] <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -66,7 +66,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

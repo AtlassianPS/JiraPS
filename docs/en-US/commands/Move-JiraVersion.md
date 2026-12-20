@@ -17,13 +17,13 @@ Moves an existing version in Jira.
 ### ByAfter (Default)
 
 ```powershell
-Move-JiraVersion -Version <AtlassianPS.JiraPS.Version> -After <AtlassianPS.JiraPS.Version> [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-JiraVersion -Version <AtlassianPS.JiraPS.Version> -After <AtlassianPS.JiraPS.Version> [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ByPosition
 
 ```powershell
-Move-JiraVersion -Version <AtlassianPS.JiraPS.Version> -Position <string> [-Connection <AtlassianPS.Connection>] [-WhatIf]
+Move-JiraVersion -Version <AtlassianPS.JiraPS.Version> -Position <string> [-Connection <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -110,7 +110,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

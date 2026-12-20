@@ -17,13 +17,13 @@ This function returns information about Jira fields.
 ### _All (Default)
 
 ```powershell
-Get-JiraField [-Refresh] [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraField [-Refresh] [-Connection <Object>] [<CommonParameters>]
 ```
 
 ### _Search
 
 ```powershell
-Get-JiraField [-Field] <AtlassianPS.JiraPS.Field[]> [-Refresh] [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraField [-Field] <AtlassianPS.JiraPS.Field[]> [-Refresh] [-Connection <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -75,7 +75,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

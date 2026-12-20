@@ -17,13 +17,13 @@ Removes an issue link from a Jira issue.
 ### ByIssueLink (Default)
 
 ```powershell
-Remove-JiraIssueLink -IssueLink <AtlassianPS.JiraPS.IssueLink[]> [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-JiraIssueLink -IssueLink <AtlassianPS.JiraPS.IssueLink[]> [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ByIssue
 
 ```powershell
-Remove-JiraIssueLink -Issue <AtlassianPS.JiraPS.Issue[]> [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-JiraIssueLink -Issue <AtlassianPS.JiraPS.Issue[]> [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -79,7 +79,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

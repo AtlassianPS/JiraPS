@@ -17,27 +17,27 @@ Returns a user from Jira.
 ### Self (Default)
 
 ```powershell
-Get-JiraUser [-Connection <AtlassianPS.Connection>] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>] [<CommonParameters>]
+Get-JiraUser [-Connection <Object>] [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>] [<CommonParameters>]
 ```
 
 ### User
 
 ```powershell
-Get-JiraUser [-User] <AtlassianPS.JiraPS.User[]> [-Connection <AtlassianPS.Connection>] [-IncludeTotalCount] [-Skip <ulong>]
+Get-JiraUser [-User] <AtlassianPS.JiraPS.User[]> [-Connection <Object>] [-IncludeTotalCount] [-Skip <ulong>]
  [-First <ulong>] [<CommonParameters>]
 ```
 
 ### Query
 
 ```powershell
-Get-JiraUser -Query <string> [-IncludeInactive] [-PageSize <int>] [-Connection <AtlassianPS.Connection>]
+Get-JiraUser -Query <string> [-IncludeInactive] [-PageSize <int>] [-Connection <Object>]
  [-IncludeTotalCount] [-Skip <ulong>] [-First <ulong>] [<CommonParameters>]
 ```
 
 ### All
 
 ```powershell
-Get-JiraUser -All [-PageSize <int>] [-Connection <AtlassianPS.Connection>] [-IncludeTotalCount] [-Skip <ulong>]
+Get-JiraUser -All [-PageSize <int>] [-Connection <Object>] [-IncludeTotalCount] [-Skip <ulong>]
  [-First <ulong>] [<CommonParameters>]
 ```
 
@@ -126,7 +126,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

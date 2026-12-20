@@ -23,7 +23,7 @@ Disconnect-Jira [[-Name] <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ### Connection
 
 ```powershell
-Disconnect-Jira [-Connection] <AtlassianPS.Connection> [-WhatIf] [-Confirm] [<CommonParameters>]
+Disconnect-Jira [-Connection] <Object> [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### All
@@ -39,6 +39,7 @@ Without arguments, Disconnect-Jira disconnects only the current Jira default; an
 Disconnecting the default leaves the other connections unselected, and the next successful Connect-Jira becomes the default.
 Disconnecting clears that connection's cached responses, while selecting an existing connection retains its cache.
 A name that matches no connection writes an error.
+A disconnected or null connection is rejected.
 
 ## EXAMPLES
 
@@ -122,10 +123,12 @@ HelpMessage: ''
 
 ### -Connection
 
-Active Jira connection to disconnect.
+Active Jira connection to disconnect, or the name of one.
+When `$PSDefaultParameterValues` sets Connection, Disconnect-Jira without arguments disconnects that connection instead of the Jira default.
+In that case, pass any other connection as an argument instead of through the pipeline.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []
@@ -144,7 +147,7 @@ HelpMessage: ''
 ### -Name
 
 Name of the connection to disconnect, without case sensitivity.
-When omitted, the current Jira default is disconnected.
+When Name, Connection and All are omitted, the current Jira default is disconnected.
 
 ```yaml
 Type: String
@@ -195,6 +198,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## INPUTS
 
 ### AtlassianPS.Connection
+
+### System.String
 
 ## OUTPUTS
 

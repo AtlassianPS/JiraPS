@@ -17,14 +17,14 @@ Removes an attachment from a Jira issue.
 ### byId (Default)
 
 ```powershell
-Remove-JiraIssueAttachment [-Attachment] <AtlassianPS.JiraPS.Attachment[]> [-Connection <AtlassianPS.Connection>] [-WhatIf]
+Remove-JiraIssueAttachment [-Attachment] <AtlassianPS.JiraPS.Attachment[]> [-Connection <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
 ### byIssue
 
 ```powershell
-Remove-JiraIssueAttachment [-Issue] <AtlassianPS.JiraPS.Issue> [-FileName <string[]>] [-Connection <AtlassianPS.Connection>]
+Remove-JiraIssueAttachment [-Issue] <AtlassianPS.JiraPS.Issue> [-FileName <string[]>] [-Connection <Object>]
  [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -113,7 +113,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

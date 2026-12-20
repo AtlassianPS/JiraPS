@@ -15,7 +15,7 @@ Removes an existing user from Jira.
 ## SYNTAX
 
 ```powershell
-Remove-JiraUser [-User] <AtlassianPS.JiraPS.User> [[-Connection] <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-JiraUser [-User] <AtlassianPS.JiraPS.User> [[-Connection] <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -66,7 +66,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

@@ -16,9 +16,8 @@
         [ValidateSet('jira-core', 'jira-servicedesk', 'jira-product-discovery', 'jira-software')]
         [String[]]$Products,
 
-        [AtlassianPS.JiraPS.ConnectionTransformation()]
         [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
-        [AtlassianPS.Connection]$Connection
+        [Object]$Connection
     )
 
     process {

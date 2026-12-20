@@ -131,7 +131,8 @@ param(
     [ValidateNotNullOrEmpty()]
     [String]$IssueKey,
 
-    [AtlassianPS.Connection]$Connection
+    [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+    [Object]$Connection
 )
 ```
 

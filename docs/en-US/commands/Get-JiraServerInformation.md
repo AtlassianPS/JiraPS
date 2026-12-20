@@ -15,7 +15,7 @@ This function returns the information about the JIRA Server
 ## SYNTAX
 
 ```powershell
-Get-JiraServerInformation [[-Connection] <AtlassianPS.Connection>] [-Refresh] [<CommonParameters>]
+Get-JiraServerInformation [[-Connection] <Object>] [-Refresh] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -67,7 +67,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

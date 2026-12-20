@@ -17,7 +17,7 @@ Saves Jira attachment content to disk.
 
 ```powershell
 Save-JiraIssueAttachment [-Attachment] <AtlassianPS.JiraPS.Attachment[]> [[-Path] <string>]
- [[-Connection] <AtlassianPS.Connection>] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [[-Connection] <Object>] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -106,7 +106,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: ''
 SupportsWildcards: false
 Aliases: []

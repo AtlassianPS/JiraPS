@@ -15,7 +15,7 @@ Removes an existing filter.
 ## SYNTAX
 
 ```powershell
-Remove-JiraFilter [-Filter] <AtlassianPS.JiraPS.Filter[]> [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-JiraFilter [-Filter] <AtlassianPS.JiraPS.Filter[]> [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,7 +28,7 @@ Deleting a filter permanently removes it from Jira.
 ### Example 1
 
 ```powershell
-Remove-JiraFilter -InputObject (Get-JiraFilter '12345')
+Remove-JiraFilter -Filter (Get-JiraFilter '12345')
 ```
 
 Removes the filter `12345` from Jira.
@@ -37,7 +37,7 @@ Removes the filter `12345` from Jira.
 
 ```powershell
 $filter = Get-JiraFilter '12345', '98765'
-Remove-JiraFilter -InputObject $filter
+Remove-JiraFilter -Filter $filter
 ```
 
 Removes two filters (`12345` and `98765`) from Jira.
@@ -100,7 +100,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

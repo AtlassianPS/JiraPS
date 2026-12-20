@@ -17,14 +17,14 @@ Creates a new FixVersion in Jira.
 ### byObject (Default)
 
 ```powershell
-New-JiraVersion [-InputObject] <AtlassianPS.JiraPS.Version> [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-JiraVersion [-InputObject] <AtlassianPS.JiraPS.Version> [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### byParameters
 
 ```powershell
 New-JiraVersion [-Name] <string> [-Project] <AtlassianPS.JiraPS.Project> [-Description <string>] [-Archived <bool>]
- [-Released <bool>] [-ReleaseDate <datetime>] [-StartDate <datetime>] [-Connection <AtlassianPS.Connection>]
+ [-Released <bool>] [-ReleaseDate <datetime>] [-StartDate <datetime>] [-Connection <Object>]
  [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -126,7 +126,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

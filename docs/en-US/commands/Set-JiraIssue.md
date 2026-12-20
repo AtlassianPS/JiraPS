@@ -19,7 +19,7 @@ Modifies an existing issue in Jira.
 ```powershell
 Set-JiraIssue -Issue <AtlassianPS.JiraPS.Issue> [-Summary <string>] [-Description <string>] [-FixVersion <AtlassianPS.JiraPS.Version[]>]
  [-Assignee <AtlassianPS.JiraPS.User>] [-Label <string[]>] [-Fields <psobject>] [-AddComment <string>] [-PassThru]
- [-SkipNotification] [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-SkipNotification] [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Unassign
@@ -27,7 +27,7 @@ Set-JiraIssue -Issue <AtlassianPS.JiraPS.Issue> [-Summary <string>] [-Descriptio
 ```powershell
 Set-JiraIssue -Issue <AtlassianPS.JiraPS.Issue> [-Summary <string>] [-Description <string>] [-FixVersion <AtlassianPS.JiraPS.Version[]>]
  [-Unassign] [-Label <string[]>] [-Fields <psobject>] [-AddComment <string>] [-PassThru]
- [-SkipNotification] [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-SkipNotification] [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### UseDefaultAssignee
@@ -35,7 +35,7 @@ Set-JiraIssue -Issue <AtlassianPS.JiraPS.Issue> [-Summary <string>] [-Descriptio
 ```powershell
 Set-JiraIssue -Issue <AtlassianPS.JiraPS.Issue> [-Summary <string>] [-Description <string>] [-FixVersion <AtlassianPS.JiraPS.Version[]>]
  [-UseDefaultAssignee] [-Label <string[]>] [-Fields <psobject>] [-AddComment <string>] [-PassThru]
- [-SkipNotification] [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-SkipNotification] [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -193,7 +193,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

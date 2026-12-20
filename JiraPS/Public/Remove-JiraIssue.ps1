@@ -11,9 +11,8 @@
         [Alias('deleteSubtasks')]
         [Switch]$IncludeSubTasks,
 
-        [AtlassianPS.JiraPS.ConnectionTransformation()]
         [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
-        [AtlassianPS.Connection]$Connection
+        [Object]$Connection
     )
 
     begin { $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters }

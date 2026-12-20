@@ -21,9 +21,8 @@
         $All,
 
         [Parameter()]
-        [AtlassianPS.JiraPS.ConnectionTransformation()]
         [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
-        [AtlassianPS.Connection]
+        [Object]
         $Connection
     )
 

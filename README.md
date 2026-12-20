@@ -36,9 +36,14 @@ Update-Module JiraPS
 ### Usage
 
 ```powershell
-# To use each session:
-Import-Module JiraPS
-$connection = Connect-Jira -Name work -Uri 'https://jira.example.com' -Credential $cred
+# Jira Cloud: enter your Atlassian account email and an API token
+Connect-Jira 'https://your-site.atlassian.net' -EmailAddress 'you@example.com' -ApiToken (Read-Host 'API token' -AsSecureString)
+
+# Jira Data Center: enter your username and password
+Connect-Jira 'https://jira.example.com' -Credential (Get-Credential)
+
+# The first connection becomes the default for every command
+Get-JiraIssue -Issue PROJ-1
 ```
 
 You can find the full documentation on our [homepage](https://atlassianps.org/docs/JiraPS) and in the console.

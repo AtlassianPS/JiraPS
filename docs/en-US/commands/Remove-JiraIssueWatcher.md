@@ -15,7 +15,7 @@ Removes a watcher from an existing Jira issue.
 ## SYNTAX
 
 ```powershell
-Remove-JiraIssueWatcher [-Watcher] <AtlassianPS.JiraPS.User[]> [-Issue] <AtlassianPS.JiraPS.Issue> [[-Connection] <AtlassianPS.Connection>] [-WhatIf]
+Remove-JiraIssueWatcher [-Watcher] <AtlassianPS.JiraPS.User[]> [-Issue] <AtlassianPS.JiraPS.Issue> [[-Connection] <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -82,7 +82,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

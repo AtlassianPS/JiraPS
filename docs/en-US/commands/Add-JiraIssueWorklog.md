@@ -16,7 +16,7 @@ Adds a worklog item to an existing Jira issue.
 
 ```powershell
 Add-JiraIssueWorklog [-Comment] <string> [-Issue] <AtlassianPS.JiraPS.Issue> [-TimeSpent] <timespan>
- [-DateStarted] <datetime> [[-Visibility] <AtlassianPS.JiraPS.Visibility>] [[-Connection] <AtlassianPS.Connection>] [-WhatIf]
+ [-DateStarted] <datetime> [[-Visibility] <AtlassianPS.JiraPS.Visibility>] [[-Connection] <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -133,7 +133,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

@@ -15,7 +15,7 @@ Removes an existing issue from Jira.
 ## SYNTAX
 
 ```powershell
-Remove-JiraIssue [-Issue] <AtlassianPS.JiraPS.Issue[]> [-IncludeSubTasks] [-Connection <AtlassianPS.Connection>] [-WhatIf]
+Remove-JiraIssue [-Issue] <AtlassianPS.JiraPS.Issue[]> [-IncludeSubTasks] [-Connection <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -33,7 +33,7 @@ If an issue includes sub-tasks, these are deleted as well.
 ### Example 1
 
 ```powershell
-Remove-JiraIssue -IssueId ABC-123
+Remove-JiraIssue -Issue ABC-123
 ```
 
 Removes issue \[ABC-123\] from Jira.
@@ -41,7 +41,7 @@ Removes issue \[ABC-123\] from Jira.
 ### Example 2
 
 ```powershell
-Remove-JiraIssue -IssueId ABC-124 -IncludeSubTasks
+Remove-JiraIssue -Issue ABC-124 -IncludeSubTasks
 ```
 
 Removes issue \[ABC-124\] from Jira, including any subtasks therein.
@@ -85,7 +85,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

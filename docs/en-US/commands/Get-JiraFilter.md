@@ -17,13 +17,13 @@ Returns information about a filter in Jira.
 ### ByFilter (Default)
 
 ```powershell
-Get-JiraFilter [-Filter] <AtlassianPS.JiraPS.Filter[]> [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraFilter [-Filter] <AtlassianPS.JiraPS.Filter[]> [-Connection <Object>] [<CommonParameters>]
 ```
 
 ### MyFavorite
 
 ```powershell
-Get-JiraFilter -Favorite [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraFilter -Favorite [-Connection <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -70,7 +70,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

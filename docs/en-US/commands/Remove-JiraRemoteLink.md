@@ -15,7 +15,7 @@ Removes a remote link from a Jira issue.
 ## SYNTAX
 
 ```powershell
-Remove-JiraRemoteLink [-Issue] <AtlassianPS.JiraPS.Issue> [-Link] <AtlassianPS.JiraPS.Link[]> [[-Connection] <AtlassianPS.Connection>] [-WhatIf]
+Remove-JiraRemoteLink [-Issue] <AtlassianPS.JiraPS.Issue> [-Link] <AtlassianPS.JiraPS.Link[]> [[-Connection] <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -72,7 +72,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

@@ -16,7 +16,7 @@ Make changes to an existing filter.
 
 ```powershell
 Set-JiraFilter [-Filter] <AtlassianPS.JiraPS.Filter> [[-Name] <string>] [[-Description] <string>] [[-JQL] <string>]
- [[-Favorite] <bool>] [[-Connection] <AtlassianPS.Connection>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [[-Favorite] <bool>] [[-Connection] <Object>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -73,7 +73,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

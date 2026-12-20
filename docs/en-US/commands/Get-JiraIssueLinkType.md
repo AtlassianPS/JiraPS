@@ -17,13 +17,13 @@ Gets available issue link types.
 ### _All (Default)
 
 ```powershell
-Get-JiraIssueLinkType [-Refresh] [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraIssueLinkType [-Refresh] [-Connection <Object>] [<CommonParameters>]
 ```
 
 ### _Search
 
 ```powershell
-Get-JiraIssueLinkType [-LinkType] <AtlassianPS.JiraPS.IssueLinkType> [-Refresh] [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraIssueLinkType [-LinkType] <AtlassianPS.JiraPS.IssueLinkType> [-Refresh] [-Connection <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -71,7 +71,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

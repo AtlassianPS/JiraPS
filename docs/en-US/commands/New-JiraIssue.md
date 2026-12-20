@@ -20,7 +20,7 @@ Creates a new issue in Jira.
 New-JiraIssue -Project <AtlassianPS.JiraPS.Project> -IssueType <AtlassianPS.JiraPS.IssueType> -Summary <string> [-Priority <AtlassianPS.JiraPS.Priority>]
  [-Description <string>] [-Reporter <AtlassianPS.JiraPS.User>] [-Assignee <AtlassianPS.JiraPS.User>] [-Label <string[]>]
  [-Parent <string>] [-FixVersion <AtlassianPS.JiraPS.Version[]>] [-Fields <psobject>] [-Components <AtlassianPS.JiraPS.Component[]>]
- [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Unassign
@@ -29,7 +29,7 @@ New-JiraIssue -Project <AtlassianPS.JiraPS.Project> -IssueType <AtlassianPS.Jira
 New-JiraIssue -Project <AtlassianPS.JiraPS.Project> -IssueType <AtlassianPS.JiraPS.IssueType> -Summary <string> [-Priority <AtlassianPS.JiraPS.Priority>]
  [-Description <string>] [-Reporter <AtlassianPS.JiraPS.User>] [-Unassign] [-Label <string[]>] [-Parent <string>]
  [-FixVersion <AtlassianPS.JiraPS.Version[]>] [-Fields <psobject>] [-Components <AtlassianPS.JiraPS.Component[]>]
- [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -56,7 +56,7 @@ See [`ConvertTo-AtlassianDocumentFormat`](../ConvertTo-AtlassianDocumentFormat/)
 ### Example 1
 
 ```powershell
-New-JiraIssue -Project 'TEST' -Type 'Bug' -Summary 'Test issue'
+New-JiraIssue -Project 'TEST' -IssueType 'Bug' -Summary 'Test issue'
 ```
 
 Creates a new issue in the TEST project.
@@ -196,7 +196,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

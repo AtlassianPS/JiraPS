@@ -10,18 +10,19 @@
         $Name,
 
         [Parameter( Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'Connection' )]
-        [AtlassianPS.Connection]
+        [AllowNull()] # Resolve-JiraOperationContext rejects null.
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
         $Connection
     )
 
     process {
-        if ($PSCmdlet.ParameterSetName -eq 'Name') {
-            # Get-JiraConnection reports a missing name.
-            $Connection = Get-JiraConnection -Name $Name
-            if (-not $Connection) { return }
-        }
+        # Get-JiraConnection reports a missing name.
+        $target = if ($PSCmdlet.ParameterSetName -eq 'Name') { Get-JiraConnection -Name $Name }
+        else { Resolve-JiraOperationContext -BoundParameters $PSBoundParameters }
+        if (-not $target) { return }
 
-        Invoke-JiraConnectionRegistry -Method Select -ArgumentList $Connection
-        $Connection
+        Invoke-JiraConnectionRegistry -Method Select -ArgumentList $target
+        $target
     }
 }

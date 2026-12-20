@@ -15,7 +15,7 @@ Adds a user to a Jira group.
 ## SYNTAX
 
 ```powershell
-Add-JiraGroupMember [-Group] <AtlassianPS.JiraPS.Group[]> [-User] <AtlassianPS.JiraPS.User[]> [[-Connection] <AtlassianPS.Connection>] [-PassThru]
+Add-JiraGroupMember [-Group] <AtlassianPS.JiraPS.Group[]> [-User] <AtlassianPS.JiraPS.User[]> [[-Connection] <Object>] [-PassThru]
  [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -38,7 +38,7 @@ This example adds the user "jsmith" to the group "testUsers"
 ### Example 2
 
 ```powershell
-Add-JiraGroupMember -Group 'Project Admins' -UserName jsmith
+Add-JiraGroupMember -Group 'Project Admins' -User jsmith
 ```
 
 This example adds "jsmith" to the `Project Admins` group without first resolving the group through `Get-JiraGroup`.
@@ -74,7 +74,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

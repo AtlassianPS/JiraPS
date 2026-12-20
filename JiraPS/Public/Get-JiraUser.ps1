@@ -22,9 +22,8 @@
         [ValidateRange(1, 1000)]
         [Int]$PageSize = $script:DefaultPageSize,
 
-        [AtlassianPS.JiraPS.ConnectionTransformation()]
         [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
-        [AtlassianPS.Connection]$Connection
+        [Object]$Connection
     )
 
     begin {

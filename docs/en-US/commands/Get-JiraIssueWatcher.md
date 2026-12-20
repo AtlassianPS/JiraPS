@@ -15,7 +15,7 @@ Returns watchers on an issue in Jira.
 ## SYNTAX
 
 ```powershell
-Get-JiraIssueWatcher [-Issue] <AtlassianPS.JiraPS.Issue> [[-Connection] <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraIssueWatcher [-Issue] <AtlassianPS.JiraPS.Issue> [[-Connection] <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -49,7 +49,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

@@ -18,13 +18,13 @@ Modifies user properties in Jira.
 
 ```powershell
 Set-JiraUser [-User] <AtlassianPS.JiraPS.User> [-DisplayName <string>] [-EmailAddress <string>] [-Active <bool>]
- [-PassThru] [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-PassThru] [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ByHashtable
 
 ```powershell
-Set-JiraUser [-User] <AtlassianPS.JiraPS.User> [-Property] <hashtable> [-PassThru] [-Connection <AtlassianPS.Connection>] [-WhatIf]
+Set-JiraUser [-User] <AtlassianPS.JiraPS.User> [-Property] <hashtable> [-PassThru] [-Connection <Object>] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -105,7 +105,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

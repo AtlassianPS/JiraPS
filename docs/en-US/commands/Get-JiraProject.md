@@ -17,13 +17,13 @@ Returns a project from Jira.
 ### _All (Default)
 
 ```powershell
-Get-JiraProject [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraProject [-Connection <Object>] [<CommonParameters>]
 ```
 
 ### _Search
 
 ```powershell
-Get-JiraProject [-Project] <AtlassianPS.JiraPS.Project[]> [-Connection <AtlassianPS.Connection>] [<CommonParameters>]
+Get-JiraProject [-Project] <AtlassianPS.JiraPS.Project[]> [-Connection <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -69,7 +69,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

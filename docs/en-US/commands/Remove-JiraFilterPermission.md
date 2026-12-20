@@ -18,13 +18,13 @@ Remove a permission of a filter.
 
 ```powershell
 Remove-JiraFilterPermission [-Filter] <AtlassianPS.JiraPS.Filter> [-Permission] <AtlassianPS.JiraPS.FilterPermission[]>
- [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### All
 
 ```powershell
-Remove-JiraFilterPermission [-Filter] <AtlassianPS.JiraPS.Filter> -All [-Connection <AtlassianPS.Connection>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-JiraFilterPermission [-Filter] <AtlassianPS.JiraPS.Filter> -All [-Connection <Object>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -104,7 +104,7 @@ When omitted, the command uses the selected Jira default.
 Create connections with Connect-Jira; resolve names with Get-JiraConnection -Name.
 
 ```yaml
-Type: AtlassianPS.Connection
+Type: Object
 DefaultValue: None
 SupportsWildcards: false
 Aliases: []

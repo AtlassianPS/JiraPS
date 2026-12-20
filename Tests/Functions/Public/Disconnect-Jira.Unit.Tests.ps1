@@ -30,6 +30,8 @@ InModuleScope JiraPS {
         }
 
         AfterEach {
+            # A wildcard default would bind Connection before the cleanup pipeline can supply it.
+            $PSDefaultParameterValues = @{}
             Get-JiraConnection | Where-Object Name -Like 'contract-*' | Disconnect-Jira
             if ($script:previousDefault -and $script:previousDefault.State -eq 'Active') {
                 $script:previousDefault | Select-JiraConnection | Out-Null
@@ -75,12 +77,59 @@ InModuleScope JiraPS {
             $previousDefault.State | Should -Be 'Active'
         }
 
-        It 'disconnects nothing for empty or null pipeline input' {
+        It 'disconnects a name passed with -Connection or through the pipeline' {
+            $first = Connect-Jira -Name contract-first -Uri https://jira.example.com -Anonymous
+            $second = Connect-Jira -Name contract-second -Uri https://jira.example.com -Anonymous
+
+            Disconnect-Jira -Connection contract-first
+            'contract-second' | Disconnect-Jira
+
+            $first.State | Should -Be 'Disconnected'
+            $second.State | Should -Be 'Disconnected'
+            $previousDefault.State | Should -Be 'Active'
+        }
+
+        It 'disconnects nothing for empty or null input' {
             @() | Disconnect-Jira
-            { $null | Disconnect-Jira -ErrorAction Stop } | Should -Throw -ErrorId 'ParameterArgumentValidationErrorNullNotAllowed,Disconnect-Jira'
+            { $null | Disconnect-Jira } | Should -Throw -ErrorId 'JiraConnection.Null,Disconnect-Jira'
+            { Disconnect-Jira -Connection $null } | Should -Throw -ErrorId 'JiraConnection.Null,Disconnect-Jira'
 
             $previousDefault.State | Should -Be 'Active'
             (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
+        }
+
+        It 'stops instead of disconnecting the default when the default parameter value is <Case>' -ForEach @(
+            @{ Case = 'a missing name'; Value = 'contract-missing'; Message = "*No Jira connection is named 'contract-missing'.*" }
+            @{ Case = 'null'; Value = $null; Message = 'Connection is null.*' }
+        ) {
+            $PSDefaultParameterValues = @{ '*-Jira*:Connection' = $Value }
+
+            { Disconnect-Jira } | Should -Throw -ExpectedMessage $Message
+
+            $previousDefault.State | Should -Be 'Active'
+        }
+
+        It 'disconnects the connection named by a default parameter value' {
+            $first = Connect-Jira -Name contract-first -Uri https://jira.example.com -Anonymous
+            $PSDefaultParameterValues = @{ '*-Jira*:Connection' = 'contract-first' }
+
+            Disconnect-Jira
+
+            $first.State | Should -Be 'Disconnected'
+            $previousDefault.State | Should -Be 'Active'
+        }
+
+        It 'prefers a positional name or object over a default parameter value' {
+            $first = Connect-Jira -Name contract-first -Uri https://jira.example.com -Anonymous
+            $second = Connect-Jira -Name contract-second -Uri https://jira.example.com -Anonymous
+            $PSDefaultParameterValues = @{ '*-Jira*:Connection' = 'contract-missing' }
+
+            Disconnect-Jira contract-first
+            Disconnect-Jira $second
+
+            $first.State | Should -Be 'Disconnected'
+            $second.State | Should -Be 'Disconnected'
+            $previousDefault.State | Should -Be 'Active'
         }
 
         It 'rejects an explicitly false All switch without disconnecting anything' {
