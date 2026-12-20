@@ -132,6 +132,52 @@ InModuleScope JiraPS {
                     $GetParameter['groupname'] -eq $testGroupName
                 } -Exactly -Times 2
             }
+
+            It "adds every user to every group" {
+                Mock Get-JiraGroupMember -ModuleName JiraPS { @() }
+
+                Add-JiraGroupMember -Group 'groupA', 'groupB' -User $testUsername1, $testUsername2
+
+                foreach ($groupName in 'groupA', 'groupB') {
+                    foreach ($userName in $testUsername1, $testUsername2) {
+                        Should -Invoke -CommandName Invoke-JiraRequest -ParameterFilter {
+                            $GetParameter['groupname'] -eq $groupName -and
+                            (ConvertFrom-Json $Body).name -eq $userName
+                        } -Exactly -Times 1
+                    }
+                }
+            }
+
+            It "resolves the user once for all piped groups" {
+                'groupA', 'groupB' | Add-JiraGroupMember -User $testUsername2
+
+                Should -Invoke -CommandName Resolve-JiraUser -Exactly -Times 1
+                Should -Invoke -CommandName Invoke-JiraRequest -Exactly -Times 2
+            }
+
+            It "rejects a group from another site before resolving users" {
+                $group = [AtlassianPS.JiraPS.Group]@{
+                    Name    = $testGroupName
+                    RestUrl = 'https://other.example.com/rest/api/2/group?groupname=testGroup'
+                }
+
+                { Add-JiraGroupMember -Group $group -User $testUsername2 } | Should -Throw '*selected connection endpoint*'
+
+                Should -Invoke -CommandName Resolve-JiraUser -Exactly -Times 0
+                Should -Invoke -CommandName Invoke-JiraRequest -Exactly -Times 0
+            }
+
+            It "does not return the previous group when nothing was added to the next one" {
+                Mock Get-JiraGroupMember -ModuleName JiraPS {
+                    if ("$Group" -eq 'groupB') { [PSCustomObject]@{ Name = $testUsername2 } }
+                }
+                Mock Invoke-JiraRequest -ModuleName JiraPS { [PSCustomObject]@{ name = $GetParameter['groupname'] } }
+                Mock ConvertTo-JiraGroup -ModuleName JiraPS { $InputObject | Where-Object { $_ } }
+
+                $result = @(Add-JiraGroupMember -Group 'groupA', 'groupB' -User $testUsername2 -PassThru -ErrorAction SilentlyContinue)
+
+                $result.name | Should -Be 'groupA'
+            }
         }
 
         Describe "Error checking" {

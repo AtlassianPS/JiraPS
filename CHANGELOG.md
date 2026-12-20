@@ -139,6 +139,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - Commands check the source site of Jira objects before reusing their identifiers.
   Groups, issue links and filter permissions retain their source even when Jira omits the resource URL. (#757)
 - A missing connection named in `$PSDefaultParameterValues` stops the command before it can run against the default site.
+- Group membership changes process every user for each group in the pipeline.
 - Debug output suppresses HTTP traces that can expose authentication headers.
   Raw responses, failed requests and later calls on the same connection no longer retain outgoing headers.
 - Malformed Jira endpoint errors omit the supplied URL to protect embedded credentials.

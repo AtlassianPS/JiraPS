@@ -32,6 +32,7 @@
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
 
         $resourceURi = "/rest/api/2/group/user"
+        $resolvedUsers = $null
     }
 
     process {
@@ -43,24 +44,25 @@
             Write-DebugMessage "Processing `$_group [$_group]"
             Confirm-JiraObjectOrigin -InputObject $_group -RequestContext $RequestContext
 
-            $users = $User | Resolve-JiraUser -RequestContext $RequestContext
+            $result = $null
+            if ($null -eq $resolvedUsers) { $resolvedUsers = @($User | Resolve-JiraUser -RequestContext $RequestContext -ErrorAction Stop) }
             $existingMembers = @(Get-JiraGroupMember -Group $_group -Connection $RequestContext -ErrorAction Stop)
 
-            foreach ($user in $users) {
-                if (($isCloud -and -not $user.AccountId) -or (-not $isCloud -and -not $user.Name)) {
+            foreach ($_user in $resolvedUsers) {
+                if (($isCloud -and -not $_user.AccountId) -or (-not $isCloud -and -not $_user.Name)) {
                     throw 'User requires an accountId on Cloud or a username on Data Center.'
                 }
 
-                $userDisplayIdentifier = if ($user.AccountId) { $user.AccountId }
-                else { $user.Name }
-                $memberExists = if ($isCloud -and $user.AccountId) { @($existingMembers.AccountId) -contains $user.AccountId }
-                elseif ($user.Name) { @($existingMembers.Name) -contains $user.Name }
+                $userDisplayIdentifier = if ($_user.AccountId) { $_user.AccountId }
+                else { $_user.Name }
+                $memberExists = if ($isCloud -and $_user.AccountId) { @($existingMembers.AccountId) -contains $_user.AccountId }
+                elseif ($_user.Name) { @($existingMembers.Name) -contains $_user.Name }
                 else { $false }
                 if (-not $memberExists) {
                     Write-DebugMessage "User [$userDisplayIdentifier] is not already in group [$_group]. Adding user."
 
-                    $memberBody = if ($isCloud -and $user.AccountId) { @{ 'accountId' = $user.AccountId } }
-                    else { @{ 'name' = $user.Name } }
+                    $memberBody = if ($isCloud -and $_user.AccountId) { @{ 'accountId' = $_user.AccountId } }
+                    else { @{ 'name' = $_user.Name } }
                     $getParameter = if ($isCloud -and $_group.Id) { @{ groupId = $_group.Id } }
                     else { @{ groupname = $_group.Name } }
                     $target = if ($_group.Name) { $_group.Name } else { $_group.Id }
@@ -71,15 +73,15 @@
                         Body         = ConvertTo-Json -InputObject $memberBody
                     }
                     Write-DebugMessage "Invoking JiraMethod with `$parameter"
-                    if ($PSCmdlet.ShouldProcess($target, "Adding user '$userDisplayIdentifier'.")) {
+                    if ($PSCmdlet.ShouldProcess("$target on connection '$($RequestContext.Name)'", "Adding user '$userDisplayIdentifier'.")) {
                         $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
                     }
                 }
                 else {
                     $errorMessage = @{
                         Category = "ResourceExists"
-                        ErrorId  = "Adding [$user] to [$_group]"
-                        Message  = "User [$user] is already a member of group [$_group]"
+                        ErrorId  = "Adding [$_user] to [$_group]"
+                        Message  = "User [$_user] is already a member of group [$_group]"
                     }
                     WriteError @errorMessage
                 }
