@@ -19,6 +19,7 @@
     $sessionVariableName = if ($SplatParameters.ContainsKey('SessionVariable')) { [string]$SplatParameters['SessionVariable'] }
     else { $null }
 
+    $previousProtocol = Set-TlsLevel -Tls12
     try {
         $webResponse = Invoke-WebRequest @SplatParameters
     }
@@ -27,6 +28,8 @@
         $webResponse = $exception.Exception.Response
     }
     finally {
+        Set-TlsLevel -Revert $previousProtocol
+
         if ($sessionVariableName) {
             $capturedSessionVariable = Get-Variable -Name $sessionVariableName -Scope Local -ErrorAction SilentlyContinue
             if ($capturedSessionVariable) { $sessionVariableValue = $capturedSessionVariable.Value }

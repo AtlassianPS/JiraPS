@@ -78,8 +78,6 @@
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
 
-        Set-TlsLevel -Tls12
-
         Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
 
@@ -91,10 +89,7 @@
 
         #region Cache Check
         $cached = Get-JiraCachedResponse -CacheKey $CacheKey -Method $Method -BypassCache:$BypassCache -CommandName $MyInvocation.MyCommand.Name
-        if ($cached) {
-            Set-TlsLevel -Revert
-            return $cached.Data
-        }
+        if ($cached) { return $cached.Data }
         #endregion Cache Check
 
         # load DefaultParameters for Invoke-WebRequest
@@ -144,8 +139,6 @@
     }
 
     end {
-        Set-TlsLevel -Revert
-
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function ended"
     }
 }

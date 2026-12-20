@@ -94,6 +94,7 @@ See [`about_JiraPS_MigrationV3`](https://atlassianps.org/docs/JiraPS/about/migra
 ### Fixed
 
 - PowerShell 7 HTTP errors without `ErrorDetails` report the HTTP status; Windows PowerShell 5.1 retains stream-based error parsing. (#604)
+- Requests restore the caller's `[Net.ServicePointManager]::SecurityProtocol`, including `SystemDefault`, after retries, paging, and errors. (#758)
 - `Invoke-JiraIssueTransition` reports unresolved transitions, including issues with no available transitions.
 - Query keys, query values, and status names are percent-encoded, with spaces encoded as `%20`.
   Unicode and long values are supported on Windows PowerShell 5.1; query parsing preserves values containing `=`.
