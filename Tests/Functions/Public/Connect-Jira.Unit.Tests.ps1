@@ -106,6 +106,51 @@ InModuleScope JiraPS {
             ($projected | Connect-Jira -PersonalAccessToken token).Name | Should -Be 'contract-projected'
         }
 
+        It 'applies the headers of a piped profile to its own connection only' {
+            Add-AtlassianServerConfiguration -Name contract-routed -Type Jira -Uri https://jira.example.com/jira -Headers @{ 'X-Route' = 'blue' }
+            $saved = Get-AtlassianServerConfiguration -Name contract-routed
+            $plain = [PSCustomObject]@{ Name = 'contract-plain'; Uri = 'https://jira.example.com'; Type = 'Jira' }
+
+            try {
+                $connections = @($saved, $plain | Connect-Jira -PersonalAccessToken token)
+                $unpiped = $saved | ForEach-Object { Connect-Jira -Name contract-unpiped -Uri https://jira.example.com -PersonalAccessToken token }
+
+                $connections[0].GetRequestHeaders('https://jira.example.com/jira/rest/api/2/myself')['x-route'] | Should -Be 'blue'
+                $connections[0].GetRequestHeaders('https://other.example.com/rest/api/2/myself').Count | Should -Be 0
+                $connections[1].GetRequestHeaders('https://jira.example.com/rest/api/2/myself').Count | Should -Be 0
+                $unpiped.GetRequestHeaders('https://jira.example.com/rest/api/2/myself').Count | Should -Be 0
+                Should -Invoke Invoke-JiraRequest -Times 6 -Exactly
+            }
+            finally {
+                Remove-AtlassianServerConfiguration -Name contract-routed -Confirm:$false
+            }
+        }
+
+        It 'allows a different URI for a saved profile without headers' {
+            Add-AtlassianServerConfiguration -Name contract-empty -Type Jira -Uri https://jira.example.com
+            try {
+                $connection = Get-AtlassianServerConfiguration -Name contract-empty | Connect-Jira -Uri https://other.example.com -PersonalAccessToken token
+                $connection.BaseUri.Host | Should -Be 'other.example.com'
+                $connection.GetRequestHeaders($connection.BaseUri).Count | Should -Be 0
+            }
+            finally {
+                Remove-AtlassianServerConfiguration -Name contract-empty -Confirm:$false
+            }
+        }
+
+        It 'rejects profile headers for another URI before any request' {
+            Add-AtlassianServerConfiguration -Name contract-routed -Type Jira -Uri https://jira.example.com -Headers @{ 'X-Route' = 'blue' }
+
+            try {
+                { Get-AtlassianServerConfiguration -Name contract-routed | Connect-Jira -Uri https://other.example.com -PersonalAccessToken token } |
+                    Should -Throw -ExpectedMessage "*'contract-routed' apply only to its own URI*" -ErrorId 'JiraConnection.ForeignHeaders,Connect-Jira'
+                Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
+            }
+            finally {
+                Remove-AtlassianServerConfiguration -Name contract-routed -Confirm:$false
+            }
+        }
+
         It 'names the connection after the URI host by default' {
             $connection = Connect-Jira https://contract-host.example.com -PersonalAccessToken token
 
@@ -273,6 +318,46 @@ InModuleScope JiraPS {
                 $Uri.AbsolutePath.StartsWith('/ex/jira/11111111-1111-1111-1111-111111111111/')
             }
             Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Host -ne 'api.atlassian.com' }
+        }
+
+        It 'sends profile headers to Cloud site discovery but not to the gateway' {
+            Mock Resolve-JiraEndpoint {
+                @{
+                    SiteUri = $Uri
+                    BaseUri = [Uri]'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'
+                    CloudId = '11111111-1111-1111-1111-111111111111'
+                }
+            }
+            Mock Invoke-WebRequest {
+                switch ($Uri.AbsolutePath) {
+                    '/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/serverInfo' {
+                        New-ReviewWebResponse '{"version":"11.0","deploymentType":"Cloud","baseUrl":"https://site.atlassian.net"}'
+                    }
+                    '/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/myself' {
+                        New-ReviewWebResponse '{"accountId":"review-account"}'
+                    }
+                    '/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/issue/TEST-1' {
+                        New-ReviewWebResponse '{"id":"1","key":"TEST-1","self":"https://site.atlassian.net/rest/api/2/issue/1","fields":{"summary":"Test"}}'
+                    }
+                    default { throw "Unexpected request: $($Uri.AbsolutePath)" }
+                }
+            }
+            Add-AtlassianServerConfiguration -Name review-routed -Type Jira -Uri https://site.atlassian.net -Headers @{ 'X-Route' = 'blue' }
+
+            try {
+                $connection = Get-AtlassianServerConfiguration -Name review-routed | Connect-Jira -EmailAddress identity@example.com -ApiToken test-token
+                $null = Get-JiraIssue -Key TEST-1 -Connection $connection
+
+                $connection.BaseUri.Host | Should -Be 'api.atlassian.com'
+                Should -Invoke Resolve-JiraEndpoint -Exactly 1 -ParameterFilter {
+                    $ApiToken -and $Uri.Host -eq 'site.atlassian.net' -and $Headers['X-Route'] -eq 'blue'
+                }
+                Should -Invoke Invoke-WebRequest -Exactly 3
+                Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Headers.ContainsKey('X-Route') }
+            }
+            finally {
+                Remove-AtlassianServerConfiguration -Name review-routed -Confirm:$false
+            }
         }
 
         It 'rejects invalid site information in authenticated myself.self: <Self>' -ForEach @(

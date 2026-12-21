@@ -46,6 +46,8 @@ Without one, PowerShell prompts for a credential.
 Authentication is supplied for the new connection; it is never borrowed from an existing connection or a saved profile.
 
 The connection is named after the Name parameter, a piped saved profile, or the host of Uri, in that order.
+A piped saved profile also supplies the non-secret headers saved with it, which the connection sends with every request to the profile's scheme, host and port.
+Piping a profile with headers together with a Uri of another site fails before any request is sent.
 Names are unique within Jira without case sensitivity.
 A name that is already in use fails before any request is sent; pass another Name or disconnect the existing connection first.
 
@@ -113,6 +115,17 @@ Get-JiraProject -Connection $public
 
 Create an anonymous connection and list publicly accessible projects.
 The Jira endpoint and requested operation must permit anonymous access.
+
+### EXAMPLE 6
+
+```powershell
+Add-AtlassianServerConfiguration -Name internal -Type Jira -Uri 'https://jira.example.com' -Headers @{ 'X-Route' = 'blue' }
+Get-AtlassianServerConfiguration -Name internal | Connect-Jira -PersonalAccessToken $token
+Invoke-JiraMethod '/rest/api/2/myself' -Connection internal -Headers @{ 'X-Route' = 'green' }
+```
+
+Save a routing header once and reuse it for every request to the configured site.
+The last command overrides the saved header for that one request.
 
 ## PARAMETERS
 
@@ -269,7 +282,7 @@ Supports standard PowerShell common parameters.
 
 ### AtlassianPS.ServerData
 
-A saved profile from Get-AtlassianServerConfiguration binds Uri and Name.
+A saved profile from Get-AtlassianServerConfiguration binds Uri and Name, and supplies its saved headers.
 
 ## OUTPUTS
 

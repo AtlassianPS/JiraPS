@@ -4,6 +4,7 @@
         Apply the Jira Cloud rules to an endpoint and discover the Cloud gateway for a site API token.
     .DESCRIPTION
         The connection registry has already checked that the URI is an absolute HTTP(S) URI without user information, query or fragment.
+        Discovery sends the supplied non-secret headers, such as the routing headers of a saved server, to the site.
     #>
     [CmdletBinding()]
     param(
@@ -12,7 +13,10 @@
         $Uri,
 
         [Switch]
-        $ApiToken
+        $ApiToken,
+
+        [Hashtable]
+        $Headers = @{}
     )
 
     if (($Uri.Host -eq 'api.atlassian.com' -or $Uri.Host -match '^[a-z0-9-]+\.atlassian\.net$') -and $Uri.Scheme -ne 'https') {
@@ -34,7 +38,7 @@
         if ($Uri.AbsolutePath -ne '/') { throw 'Supply the normal Jira Cloud site origin.' }
         $discoveryUri = [Uri]($Uri.GetLeftPart('Authority') + '/_edge/tenant_info')
         try {
-            $tenant = Invoke-JiraRequest -Uri $discoveryUri -Discovery
+            $tenant = Invoke-JiraRequest -Uri $discoveryUri -Headers $Headers -Discovery
             $id = [Guid]::Empty
             if (-not $tenant.cloudId -or -not [Guid]::TryParse([String]$tenant.cloudId, [ref]$id) -or $id -eq [Guid]::Empty) {
                 throw 'Invalid cloudId response.'

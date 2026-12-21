@@ -253,6 +253,7 @@ HelpMessage: ''
 ### -Headers
 
 Ordinary request headers.
+They override, for this request only, a header of the same name saved with the profile the connection was created from.
 Authorization, Proxy-Authorization and Cookie headers are rejected; authenticate with Connect-Jira.
 
 ```yaml

@@ -15,15 +15,15 @@ BeforeAll {
 InModuleScope JiraPS {
 
     Describe 'Resolve-JiraEndpoint' -Tag Unit {
-        It 'discovers the normal Cloud site without passing authentication' {
+        It 'discovers the normal Cloud site with the supplied headers and without passing authentication' {
             Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = '11111111-1111-1111-1111-111111111111' } }
-            $result = Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken
+            $result = Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken -Headers @{ 'X-Route' = 'blue' }
 
             $result.BaseUri.AbsoluteUri | Should -Be 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'
             $result.SiteUri.AbsoluteUri | Should -Be 'https://site.atlassian.net/'
             Should -Invoke Invoke-JiraRequest -Exactly 1 -ParameterFilter {
                 $Discovery -and "$Uri" -eq 'https://site.atlassian.net/_edge/tenant_info' -and
-                -not $PSBoundParameters.ContainsKey('Headers') -and -not $PSBoundParameters.ContainsKey('Credential') -and
+                $Headers.Count -eq 1 -and $Headers['X-Route'] -eq 'blue' -and -not $PSBoundParameters.ContainsKey('Credential') -and
                 -not $PSBoundParameters.ContainsKey('ApiToken') -and -not $PSBoundParameters.ContainsKey('RequestContext')
             }
         }

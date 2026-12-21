@@ -19,7 +19,7 @@
         $Candidate
     )
 
-    $endpoint = Resolve-JiraEndpoint -Uri $Candidate.BaseUri -ApiToken:($Candidate.AuthenticationMode -eq 'ApiToken')
+    $endpoint = Resolve-JiraEndpoint -Uri $Candidate.BaseUri -ApiToken:($Candidate.AuthenticationMode -eq 'ApiToken') -Headers $Candidate.GetRequestHeaders($Candidate.BaseUri)
     $Candidate.SetEndpoint($endpoint.BaseUri, $endpoint.SiteUri, $endpoint.CloudId)
 
     $info = $null

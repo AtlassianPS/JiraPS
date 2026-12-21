@@ -104,6 +104,7 @@ Parameter names that still work as aliases, such as `Get-JiraIssue -Key` and `Ge
 | `Invoke-JiraMethod` | `-RawBody` | None; strings and byte arrays are sent without JSON conversion |
 | `Invoke-JiraMethod` | `-InFile` | `Add-JiraIssueAttachment` for uploads |
 | `Invoke-JiraMethod` | `-StoreSession` | `Connect-Jira` |
+| `New-JiraSession` | `-Headers` | `Add-AtlassianServerConfiguration -Headers`, then pipe the saved server to `Connect-Jira` |
 | `Invoke-JiraMethod` | `-OutputType` | None; use the typed command |
 
 ### Changed defaults

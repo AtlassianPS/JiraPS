@@ -71,7 +71,32 @@
         $token = $ApiToken
         if ($PSCmdlet.ParameterSetName -eq 'PersonalAccessToken') { $token = $PersonalAccessToken }
 
-        $candidate = Invoke-JiraConnectionRegistry -Method NewCandidate -ArgumentList $connectionName, $Uri, $PSCmdlet.ParameterSetName, $EmailAddress, $Credential, $token
+        # Only a piped saved server supplies headers: without pipeline input, $_ may belong to a caller's ForEach-Object.
+        $headers = $null
+        if ($MyInvocation.ExpectingInput -and $null -ne $_ -and $_.PSObject.Properties['Type'] -and $_.PSObject.Properties['Headers']) {
+            $headers = $_.Headers
+            if ($null -ne $headers -and $headers -isnot [Hashtable]) {
+                ThrowError -ExceptionType 'System.ArgumentException' `
+                    -Message "The headers of the saved server '$($_.Name)' must be a hashtable." `
+                    -ErrorId 'JiraConnection.InvalidHeaders' `
+                    -Category InvalidArgument `
+                    -Cmdlet $PSCmdlet
+            }
+        }
+        if ($headers.PSBase.Count) {
+            [Uri]$savedUri = $null
+            if (-not [Uri]::TryCreate([String]$_.Uri, [UriKind]::Absolute, [ref]$savedUri) -or
+                $savedUri.GetLeftPart('Authority') -ne $Uri.GetLeftPart('Authority')
+            ) {
+                ThrowError -ExceptionType 'System.ArgumentException' `
+                    -Message "The headers of the saved server '$($_.Name)' apply only to its own URI." `
+                    -ErrorId 'JiraConnection.ForeignHeaders' `
+                    -Category InvalidArgument `
+                    -Cmdlet $PSCmdlet
+            }
+        }
+
+        $candidate = Invoke-JiraConnectionRegistry -Method NewCandidate -ArgumentList $connectionName, $Uri, $PSCmdlet.ParameterSetName, $EmailAddress, $Credential, $token, $headers
         try {
             Confirm-JiraCandidate -Candidate $candidate
             Invoke-JiraConnectionRegistry -Method Register -ArgumentList $candidate, $Default.IsPresent

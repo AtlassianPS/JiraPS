@@ -1,3 +1,3 @@
 ﻿@{
-    Version = '0.3.0-alpha0003'
+    Version = '0.3.0-alpha0004'
 }

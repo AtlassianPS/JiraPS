@@ -148,6 +148,23 @@ It stores endpoint settings; supply authentication each time you create a live c
 A piped profile names the connection unless Name is supplied.
 A profile of another product fails before any request is sent.
 
+### Routing headers
+
+```powershell
+Add-AtlassianServerConfiguration -Name internal -Type Jira -Uri 'https://jira.example.com' -Headers @{ 'X-Route' = 'blue' }
+Get-AtlassianServerConfiguration -Name internal | Connect-Jira -PersonalAccessToken $token
+```
+
+Headers saved with a profile are sent with every request of the connection created from it, such as the routing headers a proxy or load balancer expects.
+Save only non-secret values because profiles store headers in plain text.
+Configuration rejects common credential headers such as `Authorization`, `Proxy-Authorization` and `Cookie`.
+The headers go only to the scheme, host and port of the profile's URI.
+When using `-ApiToken`, only site discovery carries them.
+JiraPS omits them from requests to the Jira Cloud API gateway.
+`Invoke-JiraMethod -Headers` overrides a saved header for that one request.
+A connection created without a piped profile has no saved headers.
+Piping a profile with headers together with a Uri of another site fails before any request is sent.
+
 ## Cloud site and API endpoints
 
 Supply your normal HTTPS commercial Atlassian site URL.

@@ -43,7 +43,7 @@
         $parameters = @{
             Uri                = $Uri
             Method             = 'Get'
-            Headers            = @{ Accept = 'application/json' }
+            Headers            = (Join-Hashtable -Hashtable $Headers, @{ Accept = 'application/json' })
             MaximumRedirection = 0
             UseBasicParsing    = $true
             TimeoutSec         = 30
@@ -78,7 +78,9 @@
             throw "Remove conflicting low-level authentication default $key and use Jira authentication parameters."
         }
     }
-    foreach ($headerSet in @($Headers, $PSDefaultParameterValues['Invoke-WebRequest:Headers'])) {
+    # The connection returns its saved headers only for the authority it was created for, so the Cloud gateway and foreign hosts get none.
+    $connectionHeaders = $RequestContext.GetRequestHeaders($resource.PaginatedUri)
+    foreach ($headerSet in @($Headers, $PSDefaultParameterValues['Invoke-WebRequest:Headers'], $connectionHeaders)) {
         if ($headerSet -and @($headerSet.Keys | Where-Object { $_ -match '^(Authorization|Proxy-Authorization|Cookie|Cookie2)$' }).Count) {
             throw 'Authentication headers are unsupported. Use the Jira authentication parameters.'
         }
@@ -107,7 +109,7 @@
     $request = @{
         Uri                = $resource.PaginatedUri
         Method             = $Method
-        Headers            = (Join-Hashtable -Hashtable $script:DefaultHeaders, $PSDefaultParameterValues['Invoke-WebRequest:Headers'], $Headers)
+        Headers            = (Join-Hashtable -Hashtable $script:DefaultHeaders, $PSDefaultParameterValues['Invoke-WebRequest:Headers'], $connectionHeaders, $Headers)
         RequestContext     = $RequestContext
         TimeoutSec         = $TimeoutSec
         DefaultContentType = $script:DefaultContentType

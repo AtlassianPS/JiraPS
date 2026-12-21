@@ -4,6 +4,10 @@ if (-not $loadedConfiguration.Count -or @($loadedConfiguration | Where-Object { 
     throw 'JiraPS requires AtlassianPS.Configuration >=0.3.0 within major 0. Start a fresh process with a compatible dependency.'
 }
 $missingConfigurationTypes = @('AtlassianPS.ConnectionRegistry', 'AtlassianPS.EndpointTransformationAttribute' | Where-Object { -not ($_ -as [Type]) })
+$connectionType = 'AtlassianPS.Connection' -as [Type]
+if (-not $connectionType -or -not $connectionType.GetMethod('GetRequestHeaders', [Type[]]@([Uri]))) {
+    $missingConfigurationTypes += 'AtlassianPS.Connection.GetRequestHeaders'
+}
 if ($missingConfigurationTypes.Count) {
     throw "AtlassianPS.Configuration $($loadedConfiguration[0].Version) is loaded from '$($loadedConfiguration[0].ModuleBase)' but has no $($missingConfigurationTypes -join ' or '), which JiraPS requires. Earlier 0.3.0 prereleases lack it. Update AtlassianPS.Configuration, then import JiraPS in a fresh PowerShell process."
 }

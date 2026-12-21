@@ -52,6 +52,8 @@ function New-TestJiraConnection {
 
         [Object]$PersonalAccessToken,
 
+        [Hashtable]$Headers,
+
         [String]$DeploymentType = 'Server',
 
         [String]$Username,
@@ -68,7 +70,7 @@ function New-TestJiraConnection {
     $token = if ($ApiToken) { $ApiToken } else { $PersonalAccessToken }
 
     $registry = AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira
-    $connection = $registry.NewCandidate($Name, $BaseUri, $mode, $EmailAddress, $Credential, $token)
+    $connection = $registry.NewCandidate($Name, $BaseUri, $mode, $EmailAddress, $Credential, $token, $Headers)
     if ($SiteUri -or $CloudId) { $connection.SetEndpoint($BaseUri, $SiteUri, $CloudId) }
     if (-not $Candidate) {
         $connection.SetValidationResult($DeploymentType, $Username)

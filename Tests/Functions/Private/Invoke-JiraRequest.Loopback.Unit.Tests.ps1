@@ -32,9 +32,11 @@ InModuleScope JiraPS {
                         $null = $Requests.Add([PSCustomObject]@{ Path = $context.Request.Url.AbsolutePath; Headers = $headers })
 
                         $found = $context.Request.Url.AbsolutePath -notmatch 'missing|user/list'
+                        $path = $context.Request.Url.AbsolutePath
+                        $busy = $path -match 'busy' -and @($Requests | Where-Object Path -EQ $path).Count -eq 1
                         $json = if ($found) { '{"value":"sentinel-response"}' } else { '{"errorMessages":["Not here"]}' }
                         $bytes = [Text.Encoding]::UTF8.GetBytes($json)
-                        $context.Response.StatusCode = if ($found) { 200 } else { 404 }
+                        $context.Response.StatusCode = if ($busy) { 503 } elseif ($found) { 200 } else { 404 }
                         $context.Response.ContentType = 'application/json'
                         $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
                         $context.Response.Close()
@@ -120,6 +122,51 @@ InModuleScope JiraPS {
             $requests[0].Path | Should -Be '/_edge/tenant_info'
             $requests[0].Headers.ContainsKey('Authorization') | Should -BeFalse
             $output | Should -BeNullOrEmpty
+        }
+
+        Context 'with saved server headers' {
+            BeforeEach {
+                $script:routed = New-TestJiraConnection -Name loopback-routed -BaseUri $baseUri -PersonalAccessToken sentinel-token -Headers @{ 'X-Route' = 'sentinel-route' }
+            }
+
+            AfterEach { $routed.Dispose() }
+
+            It 'sends them with every request and lets one request override them' {
+                $null = Invoke-JiraRequest -Uri '/rest/api/2/first' -RequestContext $routed
+                $null = Invoke-JiraMethod -Uri '/rest/api/2/second' -Headers @{ 'x-route' = 'sentinel-override' } -Connection $routed
+                $null = Invoke-JiraMethod -Uri '/rest/api/2/third' -Connection $routed
+                { Get-JiraUser -All -Connection $routed } | Should -Throw '*Use -Query*'
+
+                $requests.Count | Should -Be 4
+                $requests[0].Headers['X-Route'] | Should -Be 'sentinel-route'
+                $requests[1].Headers['X-Route'] | Should -Be 'sentinel-override'
+                $requests[2].Headers['X-Route'] | Should -Be 'sentinel-route'
+                $requests[3].Path | Should -Be '/rest/api/2/user/list'
+                $requests[3].Headers['X-Route'] | Should -Be 'sentinel-route'
+                $requests.Headers.Authorization | Should -Be (@('Bearer sentinel-token') * 4)
+                $routed.GetWebSession().Headers.Count | Should -Be 0
+                $connection.GetRequestHeaders([Uri]"$baseUri/rest/api/2/first").Count | Should -Be 0
+            }
+
+            It 'sends them again when a request is retried' {
+                Mock Start-Sleep { }
+                Mock Write-Warning { }
+
+                $null = Invoke-JiraRequest -Uri '/rest/api/2/busy' -RequestContext $routed
+
+                $requests.Count | Should -Be 2
+                $requests.Headers.'X-Route' | Should -Be @('sentinel-route', 'sentinel-route')
+            }
+
+            It 'keeps them out of the debug stream' {
+                $output = & {
+                    $DebugPreference = 'Continue'
+                    Invoke-JiraRequest -Uri '/rest/api/2/first' -RequestContext $routed
+                } 5>&1 | Where-Object { $_ -is [Management.Automation.DebugRecord] } | Out-String
+
+                $requests[0].Headers['X-Route'] | Should -Be 'sentinel-route'
+                $output | Should -Not -Match 'sentinel'
+            }
         }
 
         It 'explains a missing Data Center user enumeration endpoint' {
