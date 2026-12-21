@@ -48,8 +48,11 @@
             UseBasicParsing    = $true
             TimeoutSec         = 30
             ErrorAction        = 'Stop'
+            Verbose            = $false
             Debug              = $false
         }
+        Write-DebugMessage -BoundParameters @{ Headers = $parameters.Headers }
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Verbose:($VerbosePreference -notin 'SilentlyContinue', 'Ignore')
         $previousProtocol = Set-TlsLevel -Tls12
         try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
         finally { Set-TlsLevel -Revert $previousProtocol }
@@ -67,7 +70,13 @@
     if ($InFile -and $PSBoundParameters.ContainsKey('Body')) { throw 'An attachment upload cannot also supply Body.' }
     if ($Paging -and $PSCmdlet.PagingParameters.First -eq 0 -and -not $PSCmdlet.PagingParameters.IncludeTotalCount) { return }
 
-    Write-DebugMessage -BoundParameters $PSBoundParameters
+    # The effective headers are traced before sending, so the caller's partial set is left out here.
+    if ($DebugPreference -notin 'SilentlyContinue', 'Ignore') {
+        $traceParameters = @{} + $PSBoundParameters
+        $traceParameters.Remove('Headers')
+        $traceParameters.Remove('ContentType')
+        Write-DebugMessage -BoundParameters $traceParameters
+    }
     $resource = Resolve-JiraRequestContext -Uri $Uri -RequestContext $RequestContext -GetParameter $GetParameter -DefaultPageSize $PageSize -Paging:$Paging -Cmdlet $PSCmdlet
     $PSBoundParameters['GetParameter'] = $resource.GetParameter
     if ($Paging) { $PSBoundParameters['Uri'] = $resource.Uri }
@@ -118,6 +127,17 @@
         if ($PSBoundParameters.ContainsKey($key)) { $request[$key] = $PSBoundParameters[$key] }
     }
     $splat = New-JiraWebRequestSplat @request
+    if ($DebugPreference -notin 'SilentlyContinue', 'Ignore' -or $VerbosePreference -notin 'SilentlyContinue', 'Ignore') {
+        $effectiveHeaders = $splat.Headers.Clone()
+        if ($splat.InFile) {
+            # Both upload wrappers add these headers and generate the multipart boundary at send time.
+            $effectiveHeaders['X-Atlassian-Token'] = '[REDACTED]'
+            $effectiveHeaders['Content-Type'] = 'multipart/form-data'
+        }
+        elseif ($splat.ContentType) { $effectiveHeaders['Content-Type'] = $splat.ContentType }
+        Write-DebugMessage -BoundParameters @{ Headers = $effectiveHeaders }
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $effectiveHeaders } -Cmdlet $PSCmdlet -Verbose:($VerbosePreference -notin 'SilentlyContinue', 'Ignore')
+    }
     Write-Verbose "[$($Cmdlet.MyInvocation.MyCommand.Name)] $Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
     $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
     $webResponse = $result.WebResponse

@@ -164,6 +164,7 @@ JiraPS omits them from requests to the Jira Cloud API gateway.
 `Invoke-JiraMethod -Headers` overrides a saved header for that one request.
 A connection created without a piped profile has no saved headers.
 Piping a profile with headers together with a Uri of another site fails before any request is sent.
+With `-Verbose` or `-Debug`, each request lists the names of the headers it sends; only `Accept` and `Content-Type` show their values.
 
 ## Cloud site and API endpoints
 

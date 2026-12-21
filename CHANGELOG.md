@@ -63,6 +63,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   `Get-JiraConnection`, `Select-JiraConnection` and `Disconnect-Jira` take a connection name positionally.
 - `Connect-Jira` sends the non-secret headers of a piped saved profile, registered with `Add-AtlassianServerConfiguration -Headers`, with every request to that profile's site, including Cloud site discovery.
   Requests to the Cloud API gateway and other hosts never carry them, and `Invoke-JiraMethod -Headers` overrides them for one request.
+- `-Verbose` and `-Debug` list the headers each request sends, including discovery and retries, after merging defaults, saved profile headers and `Invoke-JiraMethod -Headers`.
+  Only `Accept` and `Content-Type` show their values.
 - `Connect-Jira` supports Cloud API tokens through `-ApiToken` and `-EmailAddress`, and Data Center personal access tokens through `-PersonalAccessToken` (alias `-PAT`).
   Token parameters accept strings and `SecureString` values. (#576)
   Cloud API tokens, including scoped tokens, work with the normal site URL through automatic API endpoint discovery.

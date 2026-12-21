@@ -102,7 +102,20 @@ InModuleScope JiraPS {
             if (-not $Refused) { [Int]$result.WebResponse.StatusCode | Should -Be 404 }
         }
 
-        It 'keeps headers and bodies out of the debug stream of authenticated requests' {
+        It 'lists upload headers without logging the file contents or token value' {
+            $file = Join-Path $TestDrive 'upload.txt'
+            Set-Content -LiteralPath $file -Value 'sentinel-file'
+            $output = Invoke-JiraRequest -Uri '/rest/api/2/upload' -Method Post -InFile $file -RequestContext $connection -Verbose 4>&1 |
+                Where-Object { $_ -is [Management.Automation.VerboseRecord] } | Out-String
+
+            $requests[0].Headers['Content-Type'] | Should -Match '^multipart/form-data'
+            $requests[0].Headers['X-Atlassian-Token'] | Should -Be 'nocheck'
+            $output | Should -Match "Content-Type='multipart/form-data'"
+            $output | Should -Match 'X-Atlassian-Token=\[REDACTED\]'
+            $output | Should -Not -Match 'sentinel|nocheck|Bearer'
+        }
+
+        It 'keeps sensitive header values and bodies out of the debug stream of authenticated requests' {
             $output = & {
                 $DebugPreference = 'Continue'
                 Invoke-JiraRequest -Uri '/rest/api/2/first' -Method Post -Body @{ body = 'sentinel-comment' } -Headers @{ 'X-Custom' = 'sentinel-header' } -RequestContext $connection
@@ -113,15 +126,25 @@ InModuleScope JiraPS {
             $output | Should -Not -Match 'sentinel|Bearer'
         }
 
-        It 'writes no native debug output during discovery' {
-            $output = & {
+        It 'writes only the effective headers to the <Stream> stream during discovery' -ForEach @(
+            @{ Stream = 'debug'; RecordType = [Management.Automation.DebugRecord] }
+            @{ Stream = 'verbose'; RecordType = [Management.Automation.VerboseRecord] }
+        ) {
+            $records = & {
                 $DebugPreference = 'Continue'
-                Invoke-JiraRequest -Uri "$baseUri/_edge/tenant_info" -Discovery
-            } 5>&1 | Where-Object { $_ -is [Management.Automation.DebugRecord] }
+                $VerbosePreference = 'Continue'
+                Invoke-JiraRequest -Uri "$baseUri/_edge/tenant_info?sentinel-query" -Headers @{ 'X-Route' = 'sentinel-route' } -Discovery
+            } 4>&1 5>&1 | Where-Object { $_ -is $RecordType }
+            $output = $records | Out-String
 
             $requests[0].Path | Should -Be '/_edge/tenant_info'
             $requests[0].Headers.ContainsKey('Authorization') | Should -BeFalse
-            $output | Should -BeNullOrEmpty
+            $requests[0].Headers['X-Route'] | Should -Be 'sentinel-route'
+            @($records).Count | Should -Be 1
+            $output | Should -Match 'Invoke-JiraRequest'
+            $output | Should -Match "Accept='application/json'"
+            $output | Should -Match 'X-Route=\[REDACTED\]'
+            $output | Should -Not -Match 'sentinel|tenant_info|payload'
         }
 
         Context 'with saved server headers' {
@@ -148,24 +171,52 @@ InModuleScope JiraPS {
                 $connection.GetRequestHeaders([Uri]"$baseUri/rest/api/2/first").Count | Should -Be 0
             }
 
-            It 'sends them again when a request is retried' {
+            It 'sends them again when a request is retried and traces each attempt' {
                 Mock Start-Sleep { }
                 Mock Write-Warning { }
 
-                $null = Invoke-JiraRequest -Uri '/rest/api/2/busy' -RequestContext $routed
+                $output = & {
+                    $VerbosePreference = 'Continue'
+                    Invoke-JiraRequest -Uri '/rest/api/2/busy' -RequestContext $routed
+                } 4>&1 | Where-Object { $_ -is [Management.Automation.VerboseRecord] } | Out-String
 
                 $requests.Count | Should -Be 2
                 $requests.Headers.'X-Route' | Should -Be @('sentinel-route', 'sentinel-route')
+                ([Regex]::Matches($output, 'X-Route=\[REDACTED\]')).Count | Should -Be 2
+                $output | Should -Not -Match 'sentinel'
             }
 
-            It 'keeps them out of the debug stream' {
-                $output = & {
-                    $DebugPreference = 'Continue'
-                    Invoke-JiraRequest -Uri '/rest/api/2/first' -RequestContext $routed
-                } 5>&1 | Where-Object { $_ -is [Management.Automation.DebugRecord] } | Out-String
+            It 'writes the effective headers once to the <Stream> stream without their secret values' -ForEach @(
+                @{ Stream = 'debug'; RecordType = [Management.Automation.DebugRecord] }
+                @{ Stream = 'verbose'; RecordType = [Management.Automation.VerboseRecord] }
+            ) {
+                $previousDefault = $global:PSDefaultParameterValues['Invoke-WebRequest:Headers']
+                $global:PSDefaultParameterValues['Invoke-WebRequest:Headers'] = @{ 'X-Default' = 'sentinel-default' }
+                $override = @{ 'X-Custom' = 'sentinel-header' }
+                try {
+                    $output = & {
+                        $DebugPreference = 'Continue'
+                        $VerbosePreference = 'Continue'
+                        Invoke-JiraRequest -Uri '/rest/api/2/first' -Method Post -Body 'sentinel-body' -ContentType 'text/plain' -Headers $override -RequestContext $routed
+                    } 4>&1 5>&1 | Where-Object { $_ -is $RecordType } | Out-String
+                }
+                finally {
+                    if ($null -eq $previousDefault) { $global:PSDefaultParameterValues.Remove('Invoke-WebRequest:Headers') }
+                    else { $global:PSDefaultParameterValues['Invoke-WebRequest:Headers'] = $previousDefault }
+                }
 
+                $requests[0].Headers['X-Default'] | Should -Be 'sentinel-default'
                 $requests[0].Headers['X-Route'] | Should -Be 'sentinel-route'
-                $output | Should -Not -Match 'sentinel'
+                $requests[0].Headers['X-Custom'] | Should -Be 'sentinel-header'
+                $override.Keys | Should -Be 'X-Custom'
+                ([Regex]::Matches($output, 'Headers:')).Count | Should -Be 1
+                $output | Should -Match '\[Invoke-JiraRequest\][^\r\n]*PSBoundParameters'
+                $output | Should -Match "Accept='application/json'"
+                $output | Should -Match "Content-Type='text/plain'"
+                foreach ($name in 'Accept-Charset', 'Authorization', 'X-Default', 'X-Route', 'X-Custom') {
+                    $output | Should -Match "$name=\[REDACTED\]"
+                }
+                $output | Should -Not -Match 'sentinel|Bearer'
             }
         }
 
