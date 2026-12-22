@@ -26,7 +26,8 @@
 
     process {
         foreach ($item in $Hashtable) {
-            foreach ($key in $item.Keys) {
+            # A header named Keys shadows the dictionary property.
+            foreach ($key in $item.PSBase.Keys) {
                 $table[$key] = $item[$key]
             }
         }

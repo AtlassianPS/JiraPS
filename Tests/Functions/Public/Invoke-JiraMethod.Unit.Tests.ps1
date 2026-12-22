@@ -151,9 +151,10 @@ InModuleScope JiraPS {
         }
 
         It 'honors ordinary headers without mutating them and rejects conflicting ContentType' {
-            $headers = @{ 'X-Trace' = 'caller'; 'Content-Type' = 'text/plain' }
+            $headers = @{ 'X-Trace' = 'caller'; 'Content-Type' = 'text/plain'; "X-O'Brien" = 'blue' }
             $null = Invoke-JiraMethod '/rest/plugin/endpoint' -Method Post -Body 'text' -Headers $headers -Confirm:$false
             $requests[0].Headers['X-Trace'] | Should -Be 'caller'
+            $requests[0].Headers["X-O'Brien"] | Should -Be 'blue'
             $requests[0].ContentType | Should -Be 'text/plain'
             $headers['Content-Type'] | Should -Be 'text/plain'
             { Invoke-JiraMethod '/rest/plugin/endpoint' -Headers $headers -ContentType application/json } | Should -Throw '*not both*'
@@ -168,6 +169,12 @@ InModuleScope JiraPS {
             $requests[0].Headers['X-Trace'] | Should -Be 'caller'
             $requests[0].Headers['X-Global'] | Should -Be 'retained'
             $requests[0].Headers['Accept-Charset'] | Should -Be 'utf-8'
+        }
+
+        It 'checks authentication headers even alongside a header named Keys' {
+            $headers = @{ Keys = 'yellow'; Cookie = 'sentinel' }
+            { Invoke-JiraMethod '/rest/api/2/field' -Headers $headers } | Should -Throw '*Authentication headers*'
+            $requests.Count | Should -Be 0
         }
 
         It 'rejects global authentication defaults and headers before HTTP' {

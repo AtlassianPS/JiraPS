@@ -147,6 +147,17 @@ InModuleScope JiraPS {
             $output | Should -Not -Match 'sentinel|tenant_info|payload'
         }
 
+        It 'sends a saved header named Keys alongside the other routing headers' {
+            $headers = @{ Keys = 'yellow'; 'X-Route' = 'green' }
+            $site = New-TestJiraConnection -Name special -BaseUri $baseUri -PersonalAccessToken sentinel-token -Headers $headers
+            try {
+                $null = Invoke-JiraMethod -Uri '/rest/api/2/first' -Connection $site
+                $requests[0].Headers['Keys'] | Should -Be 'yellow'
+                $requests[0].Headers['X-Route'] | Should -Be 'green'
+            }
+            finally { $site.Dispose() }
+        }
+
         Context 'with saved server headers' {
             BeforeEach {
                 $script:routed = New-TestJiraConnection -Name loopback-routed -BaseUri $baseUri -PersonalAccessToken sentinel-token -Headers @{ 'X-Route' = 'sentinel-route' }

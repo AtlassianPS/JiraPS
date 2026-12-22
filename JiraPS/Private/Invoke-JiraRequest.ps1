@@ -90,7 +90,7 @@
     # The connection returns its saved headers only for the authority it was created for, so the Cloud gateway and foreign hosts get none.
     $connectionHeaders = $RequestContext.GetRequestHeaders($resource.PaginatedUri)
     foreach ($headerSet in @($Headers, $PSDefaultParameterValues['Invoke-WebRequest:Headers'], $connectionHeaders)) {
-        if ($headerSet -and @($headerSet.Keys | Where-Object { $_ -match '^(Authorization|Proxy-Authorization|Cookie|Cookie2)$' }).Count) {
+        if ($headerSet -and @($headerSet.PSBase.Keys | Where-Object { $_ -match '^(Authorization|Proxy-Authorization|Cookie|Cookie2)$' }).Count) {
             throw 'Authentication headers are unsupported. Use the Jira authentication parameters.'
         }
     }

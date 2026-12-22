@@ -133,6 +133,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 
 ### Fixed
 
+- A header named `Keys` no longer hides other headers during request validation or merging.
 - `Disconnect-Jira` removes that connection's cached responses while switching between active connections preserves their caches.
   Expired cache entries are removed when read.
 - Exact priority, status and issue link type lookups cache their responses and honor `-Refresh`.
