@@ -21,6 +21,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/filter/{0}"
@@ -54,5 +56,9 @@
                 Write-Output (ConvertTo-JiraFilter -InputObject $result)
             }
         }
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

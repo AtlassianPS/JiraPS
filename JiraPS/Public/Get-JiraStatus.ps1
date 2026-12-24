@@ -19,6 +19,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceUri = "/rest/api/latest/status"
@@ -56,5 +58,9 @@
                 }
             }
         }
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

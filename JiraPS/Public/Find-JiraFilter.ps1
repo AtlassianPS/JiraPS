@@ -51,6 +51,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
         if (-not (Test-JiraCloudServer -RequestContext $RequestContext)) {
             throw 'Jira Data Center does not expose the filter search API. Use Get-JiraFilter -Filter or -Favorite.'
@@ -107,5 +109,9 @@
         else {
             Write-Output (Invoke-JiraRequest -RequestContext $RequestContext @parameter | ConvertTo-JiraFilter)
         }
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

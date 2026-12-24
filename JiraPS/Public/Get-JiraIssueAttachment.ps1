@@ -19,6 +19,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
@@ -34,5 +36,9 @@
 
             ConvertTo-JiraAttachment -InputObject $attachments
         }
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

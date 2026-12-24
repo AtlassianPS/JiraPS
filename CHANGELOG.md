@@ -114,7 +114,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   Typed commands share one private transport; caching and typed conversion stay internal, and cached paging follows the same output path as fresh responses.
 - Debug and verbose messages follow Configuration's message settings, including breadcrumbs, and redact authentication values.
   Debug messages also redact comments, descriptions and rich text.
-  Messages without details, such as `Function started`, are gone, and the number of messages no longer grows with the number of returned objects.
+  The two streams no longer repeat each other, and the number of messages no longer grows with the number of returned objects.
 - Core objects, leaf objects, issue history, remote links, visibility, role actors, schemas, filter subscriptions, and standard issue fields return typed .NET objects. (#681)
   Related properties contain typed objects, while custom fields and entity-property values retain the data supplied by Jira.
 - Issue, user, group, project, version, and filter inputs accept typed objects and supported identifier/name shorthand.

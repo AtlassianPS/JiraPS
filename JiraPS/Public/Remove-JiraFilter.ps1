@@ -16,6 +16,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
@@ -39,5 +41,9 @@
             }
             if ($PSCmdlet.ShouldProcess("$($filter.Name) on connection '$($RequestContext.Name)'", "Deleting Filter")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

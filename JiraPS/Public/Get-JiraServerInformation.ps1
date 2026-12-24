@@ -12,6 +12,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/serverInfo"
@@ -31,6 +33,10 @@
 
         $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
         Write-Output (ConvertTo-JiraServerInfo -InputObject $result)
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }
 

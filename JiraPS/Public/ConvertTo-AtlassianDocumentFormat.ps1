@@ -25,6 +25,10 @@ function ConvertTo-AtlassianDocumentFormat {
         [string]$Markdown
     )
 
+    begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+    }
+
     process {
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Markdown) -Cmdlet $PSCmdlet
 
@@ -37,6 +41,10 @@ function ConvertTo-AtlassianDocumentFormat {
         $content = @(ConvertTo-AdfContent -Lines $lines)
 
         @{ version = 1; type = 'doc'; content = $content }
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }
 

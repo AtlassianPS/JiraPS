@@ -16,6 +16,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
@@ -36,5 +38,9 @@
             Method = "DELETE"
         }
         if ($PSCmdlet.ShouldProcess("$($userObj.DisplayName) ($userIdentifier) on connection '$($RequestContext.Name)'", 'Remove user')) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

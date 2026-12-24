@@ -44,6 +44,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
@@ -194,5 +196,9 @@
             $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
             if ($Passthru) { Get-JiraIssue -Connection $RequestContext $issueObj }
         }
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

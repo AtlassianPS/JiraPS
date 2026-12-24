@@ -19,6 +19,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
@@ -39,5 +41,9 @@
         $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
         Write-Output (ConvertTo-JiraLink -InputObject $result)
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

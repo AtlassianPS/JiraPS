@@ -53,6 +53,12 @@ InModuleScope JiraPS {
             $output | Should -Not -Match 'Write-DebugMessage|Write-VerboseMessage'
         }
 
+        It "shows that a command was called when the pipeline is empty" {
+            $output = @() | Get-JiraIssue -Verbose 4>&1
+
+            $output.Message | Should -Be @('[Get-JiraIssue] Function started', '[Get-JiraIssue] Complete')
+        }
+
         It "writes the same number of messages for one issue as for many" {
             $connection = New-TestJiraConnection -Name 'diagnostic-count' -DeploymentType Server
             Mock Invoke-WebRequest -ModuleName JiraPS {

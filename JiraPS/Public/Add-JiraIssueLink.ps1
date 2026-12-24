@@ -18,6 +18,8 @@
     )
 
     begin {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/issueLink"
@@ -103,5 +105,9 @@
             $whatIfTarget = "$inwardTarget -[$typeTarget]-> $outwardTarget on connection '$($RequestContext.Name)'"
             if ($PSCmdlet.ShouldProcess($whatIfTarget)) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
+    }
+
+    end {
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }
