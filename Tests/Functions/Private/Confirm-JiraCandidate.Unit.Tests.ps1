@@ -243,18 +243,30 @@ InModuleScope JiraPS {
             $messages.Message -join [Environment]::NewLine | Should -BeLike '*Jira deployment Server from missing deployment information.*'
         }
 
-        It 'names the atlassian.net site of a Cloud custom domain instead of validating credentials there: <Mode>' -ForEach @(
-            @{ Mode = 'Anonymous'; Authentication = @{ Anonymous = $true } }
-            @{ Mode = 'PersonalAccessToken'; Authentication = @{ PersonalAccessToken = 'sentinel-token' } }
-            @{ Mode = 'ApiToken'; Authentication = @{ EmailAddress = 'user@example.com'; ApiToken = 'sentinel-token' } }
+        It 'reaches a Cloud custom domain through <Endpoint>: <Mode>' -ForEach @(
+            @{ Mode = 'Anonymous'; Endpoint = 'https://acme.atlassian.net'; Authentication = @{ Anonymous = $true }; CredentialRequests = 0 }
+            @{ Mode = 'Credential'; Endpoint = 'https://acme.atlassian.net'; Authentication = @{ Credential = [PSCredential]::new('user@example.com', [Net.NetworkCredential]::new('', 'sentinel-token').SecurePassword) }; CredentialRequests = 1 }
+            @{ Mode = 'ApiToken'; Endpoint = 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'; Authentication = @{ EmailAddress = 'user@example.com'; ApiToken = 'sentinel-token' }; CredentialRequests = 0 }
         ) {
-            $script:metadata = '{"deploymentType":"Cloud","baseUrl":"https://acme.atlassian.net"}'
-            { Connect-Jira -Name validation-alias -Uri https://jira.acme.example @Authentication -Default } |
-                Should -Throw '*jira.acme.example is a custom domain of the Jira Cloud site acme.atlassian.net. Connect to https://acme.atlassian.net instead.*'
-            Get-JiraConnection -Name validation-alias -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
-            (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
-            Should -Invoke Invoke-WebRequest -Exactly 1
-            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Host -ne 'jira.acme.example' }
+            $script:metadata = '{"deploymentType":"Cloud","baseUrl":"https://acme.atlassian.net","displayUrl":"https://jira.acme.example"}'
+            $script:identity = @{ accountId = 'validated-account'; self = "$Endpoint/rest/api/2/user?accountId=validated-account" } | ConvertTo-Json -Compress
+            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -ParameterFilter { "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' } {
+                Get-ValidationWebResponse '{"cloudId":"11111111-1111-1111-1111-111111111111"}'
+            }
+
+            $connection = Connect-Jira -Uri https://jira.acme.example @Authentication
+            try {
+                $connection.Name | Should -Be 'jira.acme.example'
+                $connection.BaseUri.AbsoluteUri.TrimEnd('/') | Should -Be $Endpoint
+                $connection.SiteUri.AbsoluteUri | Should -Be 'https://jira.acme.example/'
+                # A credential reaches the custom domain only with the metadata request, an API token never.
+                Should -Invoke Invoke-WebRequest -Exactly $CredentialRequests -ParameterFilter { $Uri.Host -eq 'jira.acme.example' -and $Headers.Authorization }
+                foreach ($link in 'https://jira.acme.example', $Endpoint) {
+                    (Resolve-JiraResourceUri -Uri "$link/rest/api/2/issue/1" -RequestContext $connection).AbsoluteUri |
+                        Should -Be "$Endpoint/rest/api/2/issue/1"
+                }
+            }
+            finally { $connection | Disconnect-Jira }
         }
 
         It 'lets Jira validate a Cloud endpoint whose metadata names no other site: <BaseUrl>' -ForEach @(

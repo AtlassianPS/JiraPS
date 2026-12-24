@@ -49,14 +49,15 @@
 
     $gatewayDeployment = if ($Candidate.CloudId) { 'Cloud' }
 
-    # Atlassian serves the REST API of a Cloud custom domain only on the site's atlassian.net address and refuses global API tokens on the custom domain.
-    # Name that address instead of switching to it, so the credentials go only to the host the caller chose.
+    # A Cloud custom domain names its site here but refuses API tokens, so the requests go to the site's atlassian.net address.
+    # The caller's host chose that address, and it has already received the credentials with this request.
     [Uri]$reportedSite = $null
     if ($metadataDeployment -eq 'Cloud' -and -not $Candidate.CloudId -and $Candidate.BaseUri.Host -notmatch '\.atlassian\.net$' -and
         [Uri]::TryCreate([String]$info.baseUrl, [UriKind]::Absolute, [ref]$reportedSite) -and
         $reportedSite.Host -match '^[a-z0-9-]+\.atlassian\.net$'
     ) {
-        throw "$($Candidate.BaseUri.Host) is a custom domain of the Jira Cloud site $($reportedSite.Host). Connect to https://$($reportedSite.Host) instead."
+        $Candidate.SetEndpoint("https://$($reportedSite.Host)", $Candidate.BaseUri, $null)
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "$($Candidate.SiteUri.Host) is a custom domain. Requests go to its Jira Cloud site $($reportedSite.Host)." -Cmdlet $PSCmdlet -Verbose:$verbose
     }
 
     $username = $null

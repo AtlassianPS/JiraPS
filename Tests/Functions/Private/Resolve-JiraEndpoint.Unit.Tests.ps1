@@ -60,13 +60,19 @@ InModuleScope JiraPS {
             }
         }
 
-        It 'does not discover a custom domain' {
-            Mock Invoke-JiraRequest { throw 'Discovery must not run.' }
+        It 'discovers a custom domain like any other Cloud site' {
+            Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = '11111111-1111-1111-1111-111111111111' } }
             $result = Resolve-JiraEndpoint -Uri https://jira.acme.example -ApiToken
 
-            $result.BaseUri.AbsoluteUri | Should -Be 'https://jira.acme.example/'
-            $result.CloudId | Should -BeNullOrEmpty
-            Should -Invoke Invoke-JiraRequest -Times 0
+            $result.BaseUri.AbsoluteUri | Should -Be 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'
+            $result.SiteUri.AbsoluteUri | Should -Be 'https://jira.acme.example/'
+            Should -Invoke Invoke-JiraRequest -Exactly 1 -ParameterFilter { $Discovery -and "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' }
+        }
+
+        It 'names the Data Center sign-in when a site has no cloudId' {
+            Mock Invoke-JiraRequest { throw 'Expected a successful JSON discovery response.' }
+
+            { Resolve-JiraEndpoint -Uri https://jira.example.com -ApiToken } | Should -Throw -ExpectedMessage '*For Jira Data Center, use -PersonalAccessToken.'
         }
 
         It 'accepts an explicit gateway without discovery' {
@@ -78,7 +84,8 @@ InModuleScope JiraPS {
         }
 
         It 'requires HTTPS for Cloud and permits explicit local Data Center HTTP' {
-            { Resolve-JiraEndpoint -Uri http://site.atlassian.net -ApiToken } | Should -Throw
+            { Resolve-JiraEndpoint -Uri http://site.atlassian.net } | Should -Throw '*requires HTTPS*'
+            { Resolve-JiraEndpoint -Uri http://jira.acme.example -ApiToken } | Should -Throw '*requires HTTPS*'
             (Resolve-JiraEndpoint -Uri http://localhost:2990/jira).BaseUri.AbsoluteUri | Should -Be 'http://localhost:2990/jira'
         }
     }
