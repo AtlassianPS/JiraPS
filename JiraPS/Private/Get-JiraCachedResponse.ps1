@@ -15,10 +15,7 @@
         $Method = "GET",
 
         [Switch]
-        $BypassCache,
-
-        [String]
-        $CommandName = "Invoke-JiraRequest"
+        $BypassCache
     )
 
     if (-not $CacheKey -or $Method -ne 'GET' -or $BypassCache) { return $null }
@@ -27,7 +24,7 @@
 
     $cached = $script:JiraCache[$CacheKey]
     if ($cached -and (Get-Date) -lt $cached.Expiry) {
-        Write-Verbose "[$CommandName] Cache hit for $CacheKey"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Cache hit for $CacheKey"
         return $cached
     }
     if ($cached) { $script:JiraCache.Remove($CacheKey) }

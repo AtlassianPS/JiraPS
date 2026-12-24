@@ -48,6 +48,8 @@
     )
 
     process {
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+
         if (-not $Paging -and @('PageSize', 'First', 'Skip', 'IncludeTotalCount' | Where-Object { $PSBoundParameters.ContainsKey($_) }).Count) {
             throw 'PageSize, First, Skip and IncludeTotalCount require -Paging.'
         }

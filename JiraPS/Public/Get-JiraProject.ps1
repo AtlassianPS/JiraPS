@@ -14,8 +14,8 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -23,8 +23,8 @@
     }
 
     process {
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         switch ($PSCmdlet.ParameterSetName) {
             '_All' {
@@ -32,15 +32,15 @@
                     URI    = $resourceURi -f ""
                     Method = "GET"
                 }
-                Write-DebugMessage "Invoking JiraMethod with `$parameter"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 Write-Output (ConvertTo-JiraProject -InputObject $result)
             }
             '_Search' {
                 foreach ($_project in $Project) {
-                    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_project]"
-                    Write-DebugMessage "Processing `$_project [$_project]"
+                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_project]"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_project [$_project]"
                     Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
 
                     $projectIdentifier = if ($_project.Key) { $_project.Key }
@@ -50,7 +50,7 @@
                         URI    = $resourceURi -f "/$projectIdentifier"
                         Method = "GET"
                     }
-                    Write-DebugMessage "Invoking JiraMethod with `$parameter"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                     Write-Output (ConvertTo-JiraProject -InputObject $result)
@@ -60,6 +60,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

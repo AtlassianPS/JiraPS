@@ -17,7 +17,7 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.Issue"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.Issue"
 
             $http = "{0}browse/$($i.key)" -f ($i.self -split 'rest')[0]
             $hash = @{

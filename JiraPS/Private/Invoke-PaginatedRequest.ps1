@@ -36,71 +36,88 @@
         [System.Management.Automation.PSCmdlet]$Cmdlet = $PSCmdlet
     )
 
-    $parameters = @{} + $PSBoundParameters
-    foreach ($key in @('Paging', 'Skip', 'IncludeTotalCount', 'First', 'Response', '_RetryCount')) { $null = $parameters.Remove($key) }
-    $parameters['GetParameter'] = $GetParameter.Clone()
-    $isArrayPaged = $Uri.AbsolutePath -match '/rest/api/[23]/users?/search$'
-    $isCursorPaged = $Uri.AbsolutePath -match '/rest/api/2/user/list$'
-    $isTokenPaged = $Response.PSObject.Properties.Name -contains 'nextPageToken' -or $Uri.AbsolutePath -match '/rest/api/[23]/search/jql$' -or $isCursorPaged
-    $tokenKey = if ($isCursorPaged) { 'cursor' } else { 'nextPageToken' }
+    $first = $PSCmdlet.PagingParameters.First
+
+    # The user search endpoints return a bare array without paging metadata; every other endpoint wraps its items.
+    $isBareArray = $Uri.AbsolutePath -match '/rest/api/[23]/users?/search$'
+    # Token paging continues from a value in the previous response, so it cannot start at an offset.
+    $tokenParameter, $tokenProperty = if ($Uri.AbsolutePath -match '/rest/api/2/user/list$') { 'cursor', 'nextCursor' }
+    elseif ($Uri.AbsolutePath -match '/rest/api/[23]/search/jql$' -or $Response.PSObject.Properties.Name -contains 'nextPageToken') {
+        'nextPageToken', 'nextPageToken'
+    }
+    $isTokenPaged = [bool]$tokenParameter
     if ($isTokenPaged -and $Method -ne 'Get') { throw 'Automatic token pagination supports GET query parameters. Manage body-based continuation explicitly.' }
-    if ($isTokenPaged) { $null = $parameters.GetParameter.Remove('startAt') }
-    $skipRemaining = if ($isTokenPaged) { $PSCmdlet.PagingParameters.Skip } else { 0 }
-    $offset = if ($GetParameter.ContainsKey('startAt')) { [long]$GetParameter['startAt'] } else { [long]$PSCmdlet.PagingParameters.Skip }
-    $emitted = 0
-    $seenTokens = [Collections.Generic.HashSet[String]]::new([StringComparer]::Ordinal)
-    if ($GetParameter[$tokenKey]) { $null = $seenTokens.Add([String]$GetParameter[$tokenKey]) }
+
+    # Later pages repeat this request with only the paging query changed.
+    $nextPageRequest = @{} + $PSBoundParameters
+    foreach ($key in @('Paging', 'Skip', 'IncludeTotalCount', 'First', 'Response', '_RetryCount')) { $null = $nextPageRequest.Remove($key) }
+    $nextPageRequest['GetParameter'] = $GetParameter.Clone()
+
+    # Offset paging skips on the server through startAt; token paging must skip items locally.
+    if ($isTokenPaged) {
+        $null = $nextPageRequest.GetParameter.Remove('startAt')
+        $skipRemaining = $PSCmdlet.PagingParameters.Skip
+        $seenTokens = [Collections.Generic.HashSet[String]]::new([StringComparer]::Ordinal)
+        if ($GetParameter[$tokenParameter]) { $null = $seenTokens.Add([String]$GetParameter[$tokenParameter]) }
+    }
+    else {
+        $skipRemaining = 0
+        $offset = if ($GetParameter.ContainsKey('startAt')) { [long]$GetParameter['startAt'] } else { [long]$PSCmdlet.PagingParameters.Skip }
+    }
 
     if ($PSCmdlet.PagingParameters.IncludeTotalCount) {
-        if (-not $isArrayPaged -and $null -ne $Response.total) { $PSCmdlet.PagingParameters.NewTotalCount($Response.total, 1.0) }
+        if (-not $isBareArray -and $null -ne $Response.total) { $PSCmdlet.PagingParameters.NewTotalCount($Response.total, 1.0) }
         else { $PSCmdlet.PagingParameters.NewTotalCount(0, 0.0) }
     }
 
+    $emitted = 0
     while ($null -ne $Response) {
-        if ($isArrayPaged) { $items = @($Response) }
+        if ($isBareArray) { $items = @($Response) }
         else {
-            $containers = @($script:PagingContainers | Where-Object { $Response.PSObject.Properties[$_] })
-            if ($containers.Count -ne 1 -or ($null -ne $Response.($containers[0]) -and $Response.($containers[0]) -isnot [Array])) {
+            $containerNames = @($script:PagingContainers | Where-Object { $Response.PSObject.Properties[$_] })
+            $container = if ($containerNames.Count -eq 1) { $containerNames[0] }
+            if (-not $container -or ($null -ne $Response.$container -and $Response.$container -isnot [Array])) {
                 throw 'Unsupported or ambiguous Jira paging response. Use an endpoint with a supported item array, or manage continuation explicitly.'
             }
             if (-not $isTokenPaged -and -not @('startAt', 'maxResults', 'total', 'isLast' | Where-Object { $Response.PSObject.Properties[$_] }).Count) {
                 throw 'Jira did not return recognized paging metadata. Manage continuation explicitly.'
             }
-            $items = @(if ($null -ne $Response.($containers[0])) { $Response.($containers[0]) })
+            $items = @(if ($null -ne $Response.$container) { $Response.$container })
         }
-        $count = $items.Count
-        if ($PSCmdlet.PagingParameters.First -eq 0 -or (-not $count -and -not $isTokenPaged)) { break }
-        $pageLimit = if (-not $isArrayPaged -and $null -ne $Response.maxResults -and [int]$Response.maxResults -gt 0) { [int]$Response.maxResults }
-        elseif ($GetParameter.ContainsKey('maxResults')) { [int]$GetParameter['maxResults'] }
-        else { $PageSize }
-        $pageStart = if (-not $isArrayPaged -and $null -ne $Response.startAt) { [long]$Response.startAt } else { $offset }
+        $pageCount = $items.Count
+        # A token page can be empty while a later page still has items.
+        if ($first -eq 0 -or (-not $pageCount -and -not $isTokenPaged)) { break }
 
         if ($skipRemaining) {
-            $skipOnPage = [Math]::Min($skipRemaining, $count)
+            $skipOnPage = [Math]::Min($skipRemaining, $pageCount)
             $items = @($items | Select-Object -Skip $skipOnPage)
             $skipRemaining -= $skipOnPage
         }
-        $remaining = $PSCmdlet.PagingParameters.First - $emitted
-        if ($items.Count -gt $remaining) { $items = @($items | Select-Object -First $remaining) }
+        if ($items.Count -gt $first - $emitted) { $items = @($items | Select-Object -First ($first - $emitted)) }
         if ($items.Count) { Convert-Result -InputObject $items -OutputType $OutputType }
         $emitted += $items.Count
-        if ((-not $isArrayPaged -and $Response.isLast -eq $true) -or $emitted -ge $PSCmdlet.PagingParameters.First) { break }
+        if ((-not $isBareArray -and $Response.isLast -eq $true) -or $emitted -ge $first) { break }
 
         if ($isTokenPaged) {
-            $token = if ($isCursorPaged) { $Response.nextCursor } else { $Response.nextPageToken }
+            $token = $Response.$tokenProperty
             if (-not $token) { break }
             if (-not $seenTokens.Add([String]$token)) { throw 'Jira repeated a pagination token. Stopped to avoid requesting the same page indefinitely.' }
-            $parameters.GetParameter[$tokenKey] = $token
+            $nextPageRequest.GetParameter[$tokenParameter] = $token
         }
         else {
-            $offset = $pageStart + $count
-            if (-not $isArrayPaged -and $null -ne $Response.total -and $offset -ge $Response.total) { break }
-            if ($count -lt $pageLimit) { break }
-            $parameters.GetParameter['startAt'] = $offset
-            $remaining = $PSCmdlet.PagingParameters.First - $emitted
-            if ($remaining -lt $pageLimit) { $parameters.GetParameter['maxResults'] = $remaining }
+            # Jira may cap maxResults below the requested size, so a short page is judged against the size it reports.
+            $pageSizeLimit = if (-not $isBareArray -and [int]$Response.maxResults -gt 0) { [int]$Response.maxResults }
+            elseif ($GetParameter.ContainsKey('maxResults')) { [int]$GetParameter['maxResults'] }
+            else { $PageSize }
+            $pageStart = if (-not $isBareArray -and $null -ne $Response.startAt) { [long]$Response.startAt } else { $offset }
+            $offset = $pageStart + $pageCount
+            if (-not $isBareArray -and $null -ne $Response.total -and $offset -ge $Response.total) { break }
+            if ($pageCount -lt $pageSizeLimit) { break }
+
+            $nextPageRequest.GetParameter['startAt'] = $offset
+            if ($first - $emitted -lt $pageSizeLimit) { $nextPageRequest.GetParameter['maxResults'] = $first - $emitted }
         }
-        $Response = Invoke-JiraRequest @parameters
+        $Response = Invoke-JiraRequest @nextPageRequest
         if ($null -eq $Response) {
             Write-Warning "[$($MyInvocation.MyCommand.Name)] Received null response during pagination; stopping pagination with $emitted results collected"
         }

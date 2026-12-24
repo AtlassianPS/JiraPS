@@ -5,6 +5,8 @@
     .DESCRIPTION
         The connection registry has already checked that the URI is an absolute HTTP(S) URI without user information, query or fragment.
         Discovery sends the supplied non-secret headers, such as the routing headers of a saved server, to the site.
+        It sends no credentials and follows no redirects, so a redirecting site fails instead of choosing another host.
+        A custom domain is not an atlassian.net host, so it is not discovered; Confirm-JiraCandidate names its site instead.
     #>
     [CmdletBinding()]
     param(
@@ -45,8 +47,9 @@
             }
         }
         catch {
-            throw "Jira Cloud discovery failed at /_edge/tenant_info on $($Uri.Host). Check site access and the discovery response."
+            throw "Jira Cloud discovery failed at /_edge/tenant_info on $($Uri.Host). Discovery does not follow redirects. Check site access and the discovery response."
         }
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "Jira Cloud site $($Uri.Host) uses the gateway for cloudId $id." -Cmdlet $PSCmdlet -Verbose:($VerbosePreference -notin 'SilentlyContinue', 'Ignore')
         return @{
             BaseUri = [Uri]("https://api.atlassian.com/ex/jira/$id")
             SiteUri = [Uri]$Uri.GetLeftPart('Authority')

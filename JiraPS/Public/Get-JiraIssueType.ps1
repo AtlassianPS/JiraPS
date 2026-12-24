@@ -18,8 +18,8 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -28,8 +28,8 @@
     }
 
     process {
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         foreach ($_issueType in $IssueType) { Confirm-JiraObjectOrigin -InputObject $_issueType -RequestContext $RequestContext }
 
@@ -41,7 +41,7 @@
                 CacheExpiry = [TimeSpan]::FromHours(1)
                 BypassCache = $Refresh
             }
-            Write-DebugMessage "Invoking JiraMethod with `$parameter"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
             $allIssueTypes = @(ConvertTo-JiraIssueType -InputObject $result)
         }
@@ -49,8 +49,8 @@
         if ($PSCmdlet.ParameterSetName -eq '_All') { Write-Output $allIssueTypes }
         else {
             foreach ($_issueType in $IssueType) {
-                Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_issueType]"
-                Write-DebugMessage "Processing `$_issueType [$_issueType]"
+                AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_issueType]"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_issueType [$_issueType]"
 
                 $allIssueTypes | Where-Object -FilterScript {
                     if ($null -ne $_issueType.Id) { $_.Id -eq $_issueType.Id }
@@ -61,6 +61,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

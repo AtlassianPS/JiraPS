@@ -18,8 +18,8 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -28,8 +28,8 @@
     }
 
     process {
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         foreach ($_field in $Field) { Confirm-JiraObjectOrigin -InputObject $_field -RequestContext $RequestContext }
 
@@ -41,7 +41,7 @@
                 CacheExpiry = [TimeSpan]::FromHours(1)
                 BypassCache = $Refresh
             }
-            Write-DebugMessage "Invoking JiraMethod with `$parameter"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
             $allFields = @(ConvertTo-JiraField -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext))
         }
@@ -49,8 +49,8 @@
         if ($PSCmdlet.ParameterSetName -eq '_All') { Write-Output $allFields }
         else {
             foreach ($_field in $Field) {
-                Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_field]"
-                Write-DebugMessage "Processing `$_field [$_field]"
+                AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_field]"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_field [$_field]"
 
                 $matchesById = @($allFields | Where-Object -FilterScript { $_field.Id -and $_.Id -eq $_field.Id })
                 if ($matchesById.Count -gt 0 -or ($_field.Id -and $_field.Name)) { Write-Output $matchesById }
@@ -63,6 +63,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

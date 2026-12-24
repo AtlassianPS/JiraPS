@@ -56,8 +56,8 @@ When metadata is absent or returns HTTP 403, 404 or 405, authenticated connectio
 Cloud identities use accountId; Server and Data Center identities use name.
 Every authenticated connection validates the current user through myself, including when serverInfo supplies deployment metadata.
 Conflicting or ambiguous deployment and identity information fails before registration.
-Anonymous connections require recognized deployment metadata from /rest/api/2/serverInfo.
-If that endpoint is restricted or does not identify the deployment, allow anonymous access to it or use an authenticated connection.
+Anonymous connections skip myself.
+Without deployment metadata they use Cloud for an explicit Cloud gateway and otherwise assume Server.
 
 Pass the returned object to Jira commands through Connection.
 The first successful connection becomes the Jira default, so subsequent commands can omit Connection.
@@ -132,7 +132,8 @@ The last command overrides the saved header for that one request.
 ### -Uri
 
 Jira endpoint for the new connection: an absolute HTTP or HTTPS URI without user information, query or fragment.
-Supply the normal HTTPS Jira Cloud site URL when using ApiToken; site discovery resolves the API gateway automatically.
+For ApiToken, supply the original https://<site>.atlassian.net address even if you open Jira through a custom domain.
+Site discovery resolves the API gateway automatically.
 A gateway URL such as `https://api.atlassian.com/ex/jira/<cloudId>` is accepted; without Name the connection is then named `api.atlassian.com`.
 For Data Center, include any Jira context path, such as /jira.
 Binds from the Uri property of a piped saved profile.
@@ -241,7 +242,7 @@ Accept wildcard characters: False
 ### -Anonymous
 
 Connect without authentication when the Jira endpoint permits it.
-Requires recognized deployment metadata from /rest/api/2/serverInfo.
+When serverInfo omits the deployment type or returns HTTP 403, 404 or 405, a successful connection does not confirm anonymous access.
 Never borrows the default connection identity.
 
 ```yaml

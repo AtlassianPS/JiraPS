@@ -26,7 +26,7 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -34,8 +34,8 @@
     }
 
     process {
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         # A piped issue binds only its Key, so check the piped object's own URL.
         if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
@@ -46,20 +46,20 @@
                     $_id = 0L
                     if (-not [long]::TryParse($item.Id, [ref]$_id) -or $_id -le 0) { throw 'Attachment requires a positive numeric attachment ID.' }
                     Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
-                    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_id]"
-                    Write-DebugMessage "Processing `$_id [$_id]"
+                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_id]"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_id [$_id]"
 
                     $parameter = @{
                         URI    = $resourceURi -f $_id
                         Method = "DELETE"
                     }
-                    Write-DebugMessage "Invoking JiraMethod with `$parameter"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     if ($PSCmdlet.ShouldProcess("$_id on connection '$($RequestContext.Name)'", "Removing an attachment")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
                 }
             }
             "byIssue" {
-                Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$Issue]"
-                Write-DebugMessage "Processing `$Issue [$Issue]"
+                AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$Issue]"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$Issue [$Issue]"
 
                 # Find the proper object for the Issue
                 $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
@@ -74,14 +74,14 @@
                 }
 
                 foreach ($attachment in $attachments) {
-                    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$attachment]"
-                    Write-DebugMessage "Processing `$attachment [$attachment]"
+                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$attachment]"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$attachment [$attachment]"
 
                     $parameter = @{
                         URI    = $resourceURi -f $attachment.Id
                         Method = "DELETE"
                     }
-                    Write-DebugMessage "Invoking JiraMethod with `$parameter"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Removing attachment '$($attachment.FileName)'")) {
                         Invoke-JiraRequest -RequestContext $RequestContext @parameter
                     }
@@ -91,6 +91,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

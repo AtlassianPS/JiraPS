@@ -45,6 +45,30 @@ InModuleScope JiraPS {
             { Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken } | Should -Throw -ExpectedMessage '*discovery failed*'
         }
 
+        It 'fails on a redirecting site without following it' {
+            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' {
+                [PSCustomObject]@{
+                    StatusCode = 302
+                    Headers    = @{ Location = 'https://jira.acme.example/_edge/tenant_info'; 'Content-Type' = 'text/html' }
+                    Content    = ''
+                }
+            }
+
+            { Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken } | Should -Throw -ExpectedMessage '*does not follow redirects*'
+            Should -Invoke 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -Exactly 1 -ParameterFilter {
+                $Uri.Host -eq 'site.atlassian.net' -and $MaximumRedirection -eq 0 -and -not $Headers.Authorization -and -not $Credential
+            }
+        }
+
+        It 'does not discover a custom domain' {
+            Mock Invoke-JiraRequest { throw 'Discovery must not run.' }
+            $result = Resolve-JiraEndpoint -Uri https://jira.acme.example -ApiToken
+
+            $result.BaseUri.AbsoluteUri | Should -Be 'https://jira.acme.example/'
+            $result.CloudId | Should -BeNullOrEmpty
+            Should -Invoke Invoke-JiraRequest -Times 0
+        }
+
         It 'accepts an explicit gateway without discovery' {
             Mock Invoke-JiraRequest { throw 'Discovery must not run.' }
             $result = Resolve-JiraEndpoint -Uri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -ApiToken

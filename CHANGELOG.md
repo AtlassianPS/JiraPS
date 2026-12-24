@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+This release focuses on Cloud and Data Center compatibility, named connections, strongly typed objects, and automation.
+
+### Highlights for users
+
+- `Connect-Jira` opens named connections to several Jira sites and identities in one session, with Cloud API tokens, Data Center personal access tokens, credentials or anonymous access.
+  AtlassianPS.Configuration holds the live connections and saved endpoint profiles, and replaces the v2 session and `server_config` commands.
+- JiraPS detects the deployment and uses the matching authentication, user identity, rich text, and REST endpoints on Jira Cloud and Jira Data Center.
+- Domain objects use real .NET types under `AtlassianPS.JiraPS.*`, with typed inputs, nested properties, and IntelliSense support.
+- Frequently requested metadata is cached per connection, and HTTP requests support timeouts and retries for throttling and transient outages.
+
 ### Breaking changes
 
 - Minimum supported PowerShell version is now 5.1.
@@ -55,7 +65,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 
 - `Connect-Jira` detects deployment automatically without requiring a Jira version.
   Authenticated connections always validate `myself` and reconcile metadata, gateway and identity evidence, including when deployment metadata is unavailable.
-  Anonymous connections require recognized deployment metadata from `serverInfo`.
+  Without deployment metadata, anonymous connections use Cloud for an explicit Cloud gateway and otherwise assume Server.
 - `Connect-Jira`, `Get-JiraConnection`, `Select-JiraConnection`, and `Disconnect-Jira` manage named connections for multiple Jira sites and identities.
   Pass `-Connection` with a connection or its name to target one command; omitting it uses the selected Jira default, and passing `$null` or an unknown name is an error.
   Connection names tab-complete.

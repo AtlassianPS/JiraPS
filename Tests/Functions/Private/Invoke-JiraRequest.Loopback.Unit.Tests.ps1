@@ -123,6 +123,10 @@ InModuleScope JiraPS {
 
             $requests.Count | Should -Be 1
             $output | Should -Match 'Invoke-JiraRequest'
+            ([Regex]::Matches($output, 'PSBoundParameters:')).Count | Should -Be 1
+            $output | Should -Match 'Uri: /rest/api/2/first'
+            $output | Should -Match 'Body: \[REDACTED\]'
+            $output | Should -Match 'X-Custom=\[REDACTED\]'
             $output | Should -Not -Match 'sentinel|Bearer'
         }
 
@@ -140,6 +144,8 @@ InModuleScope JiraPS {
             $requests[0].Path | Should -Be '/_edge/tenant_info'
             $requests[0].Headers.ContainsKey('Authorization') | Should -BeFalse
             $requests[0].Headers['X-Route'] | Should -Be 'sentinel-route'
+            $requests[0].Headers['Accept'] | Should -Be 'application/json'
+            $requests[0].Headers['Accept-Charset'] | Should -Be 'utf-8'
             @($records).Count | Should -Be 1
             $output | Should -Match 'Invoke-JiraRequest'
             $output | Should -Match "Accept='application/json'"

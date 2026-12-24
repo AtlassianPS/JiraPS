@@ -194,10 +194,11 @@ InModuleScope JiraPS {
             Should -Invoke Invoke-WebRequest -Exactly 1
         }
 
-        It 'requires deployment metadata for anonymous connections even with a Cloud gateway' {
+        It 'treats an anonymous gateway connection without deployment metadata as Cloud' {
             $script:metadataStatus = [System.Net.HttpStatusCode]::NotFound
-            { Connect-Jira -Name validation-anonymous -Uri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -Anonymous } | Should -Throw '*require deployment metadata*'
-            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.AbsolutePath -eq '/rest/api/2/project' }
+            $connection = Connect-Jira -Name validation-anonymous -Uri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -Anonymous
+            $connection.DeploymentType | Should -Be 'Cloud'
+            Should -Invoke Invoke-WebRequest -Exactly 1
         }
 
         It 'validates anonymous connections through recognized <Deployment> metadata' -ForEach @(
@@ -214,7 +215,7 @@ InModuleScope JiraPS {
             Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Headers.Authorization -or $Headers.Cookie -or $Credential }
         }
 
-        It 'rejects anonymous connections with missing deployment metadata after HTTP <Status>: <Metadata>' -ForEach @(
+        It 'treats anonymous connections without deployment metadata as Server after HTTP <Status>: <Metadata>' -ForEach @(
             @{ Status = 200; Metadata = '{}' }
             @{ Status = 200; Metadata = '{"deploymentType":" "}' }
             @{ Status = 403; Metadata = '{}' }
@@ -223,11 +224,53 @@ InModuleScope JiraPS {
         ) {
             $script:metadataStatus = [System.Net.HttpStatusCode]$Status
             $script:metadata = $Metadata
-            { Connect-Jira -Name validation-anonymous -Uri https://jira.example.com -Anonymous -Default } | Should -Throw '*Allow anonymous access to that endpoint or use authenticated Connect-Jira*'
-            Get-JiraConnection -Name validation-anonymous -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+            $connection = Connect-Jira -Name validation-anonymous -Uri https://jira.example.com -Anonymous
+            $connection.DeploymentType | Should -Be 'Server'
+            $connection.Username | Should -BeNullOrEmpty
+            Should -Invoke Invoke-WebRequest -Exactly 1
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Headers.Authorization -or $Headers.Cookie -or $Credential }
+        }
+
+        It 'reports where the deployment came from in verbose output' {
+            $script:metadata = '{}'
+            $messages = Connect-Jira -Name validation-verbose -Uri https://jira.example.com -Anonymous -Verbose 4>&1 |
+                Where-Object { $_ -is [System.Management.Automation.VerboseRecord] }
+            $messages.Message -join [Environment]::NewLine | Should -BeLike '*Jira deployment Server from missing deployment information.*'
+        }
+
+        It 'names the atlassian.net site of a Cloud custom domain instead of validating credentials there: <Mode>' -ForEach @(
+            @{ Mode = 'Anonymous'; Authentication = @{ Anonymous = $true } }
+            @{ Mode = 'PersonalAccessToken'; Authentication = @{ PersonalAccessToken = 'sentinel-token' } }
+            @{ Mode = 'ApiToken'; Authentication = @{ EmailAddress = 'user@example.com'; ApiToken = 'sentinel-token' } }
+        ) {
+            $script:metadata = '{"deploymentType":"Cloud","baseUrl":"https://acme.atlassian.net"}'
+            { Connect-Jira -Name validation-alias -Uri https://jira.acme.example @Authentication -Default } |
+                Should -Throw '*jira.acme.example is a custom domain of the Jira Cloud site acme.atlassian.net. Connect to https://acme.atlassian.net instead.*'
+            Get-JiraConnection -Name validation-alias -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             (Get-JiraConnection -Default).InstanceId | Should -Be $previousDefault.InstanceId
             Should -Invoke Invoke-WebRequest -Exactly 1
-            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.AbsolutePath -eq '/rest/api/2/project' -or $Uri.AbsolutePath -eq '/rest/api/2/myself' }
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Host -ne 'jira.acme.example' }
+        }
+
+        It 'lets Jira validate a Cloud endpoint whose metadata names no other site: <BaseUrl>' -ForEach @(
+            @{ BaseUrl = $null }
+            @{ BaseUrl = 'https://jira.acme.example' }
+        ) {
+            $script:metadata = @{ deploymentType = 'Cloud'; baseUrl = $BaseUrl } | ConvertTo-Json -Compress
+            $script:identity = '{"accountId":"validated-account"}'
+            $connection = Connect-Jira -Name validation-alias -Uri https://jira.acme.example -PersonalAccessToken sentinel-token
+            $connection.DeploymentType | Should -Be 'Cloud'
+            $connection.SiteUri.Host | Should -Be 'jira.acme.example'
+        }
+
+        It 'keeps a direct atlassian.net connection whose metadata names another site' {
+            $script:metadata = '{"deploymentType":"Cloud","baseUrl":"https://renamed.atlassian.net"}'
+            $script:identity = '{"accountId":"validated-account"}'
+            $password = [SecureString]::new()
+            foreach ($character in 'sentinel-token'.ToCharArray()) { $password.AppendChar($character) }
+            $connection = Connect-Jira -Name validation-site -Uri https://site.atlassian.net -Credential ([PSCredential]::new('user@example.com', $password))
+            $connection.DeploymentType | Should -Be 'Cloud'
+            $connection.BaseUri.Host | Should -Be 'site.atlassian.net'
         }
 
         It 'does not broaden the creation probe allowlist: <Mode> <Method> <Resource>' -ForEach @(

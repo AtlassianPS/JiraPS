@@ -73,7 +73,7 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -83,8 +83,8 @@
     process {
         $resourceURi = ConvertTo-JiraRestApiV3Url -Url "/rest/api/2/issue" -IsCloud $isCloud
 
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description) -Cmdlet $PSCmdlet
 
         foreach ($item in @($Project, $IssueType, $Priority, $Reporter, $Assignee) + $FixVersion + $Components) {
             if ($item) { Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext }
@@ -134,7 +134,7 @@
 
         if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Reporter")) {
             if ($reporterUser = Resolve-JiraUser -InputObject $Reporter -RequestContext $RequestContext) {
-                Write-DebugMessage "Reporter resolved (name=[$($reporterUser.Name)])"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Reporter resolved (name=[$($reporterUser.Name)])"
             }
             else {
                 $exception = ([System.ArgumentException]"Invalid value for Parameter")
@@ -158,7 +158,7 @@
         }
         elseif ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Assignee")) {
             if ($assigneeUser = Resolve-JiraUser -InputObject $Assignee -RequestContext $RequestContext) {
-                Write-DebugMessage "Assignee resolved (name=[$($assigneeUser.Name)])"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Assignee resolved (name=[$($assigneeUser.Name)])"
             }
             else {
                 $exception = ([System.ArgumentException]"Invalid value for Parameter")
@@ -198,7 +198,7 @@
 
         if ($Fields) {
 
-            Write-DebugMessage "Resolving `$Fields against create metadata"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields against create metadata"
 
             # Fetch create metadata lazily so `-Fields` can resolve names against
             # the current project/issue-type create screen without restoring the
@@ -219,7 +219,6 @@
                     -ScopedMeta $createmeta `
                     -IsCloud $isCloud `
                     -ScopedContext 'create metadata' `
-                    -CallerName $MyInvocation.MyCommand.Name `
                     -FallbackFieldFetcher { Get-JiraField -Connection $RequestContext -ErrorAction Stop -Debug:$false }) {
                 $requestBody[$assignment.Id] = $assignment.Value
             }
@@ -234,7 +233,7 @@
             Method = "POST"
             Body   = (ConvertTo-Json -InputObject ([PSCustomObject]$hashtable) -Depth 20)
         }
-        Write-DebugMessage "Invoking JiraMethod with `$parameter"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
         if ($PSCmdlet.ShouldProcess("$Summary on connection '$($RequestContext.Name)'", "Creating new Issue on JIRA")) {
             if ($result = Invoke-JiraRequest -RequestContext $RequestContext @parameter) {
                 # REST result will look something like this:
@@ -243,7 +242,7 @@
                 Write-Output (Get-JiraIssue -Key $result.Key -Connection $RequestContext)
             }
         }
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 
 }

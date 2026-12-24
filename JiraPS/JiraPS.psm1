@@ -1,7 +1,16 @@
 ﻿#region Dependencies
 $loadedConfiguration = @(Get-Module AtlassianPS.Configuration -All)
+$loadedConfigurationText = @(
+    $loadedConfiguration | ForEach-Object {
+        $prerelease = $_.PrivateData.PSData.Prerelease
+        "$($_.Version)$(if ($prerelease) { "-$prerelease" }) from '$($_.ModuleBase)'"
+    }
+) -join ', '
+if (-not $loadedConfigurationText) { $loadedConfigurationText = 'none' }
+# The manifest imports a compatible version next to an older one that is already loaded.
+# Both would then share one set of compiled AtlassianPS types, which Remove-Module cannot unload.
 if (-not $loadedConfiguration.Count -or @($loadedConfiguration | Where-Object { $_.Version -lt [Version]'0.3.0' -or $_.Version.Major -ne 0 }).Count) {
-    throw 'JiraPS requires AtlassianPS.Configuration >=0.3.0 within major 0. Start a fresh process with a compatible dependency.'
+    throw "JiraPS requires AtlassianPS.Configuration >=0.3.0 within major 0, and no other version in the same process. Loaded: $loadedConfigurationText. Import JiraPS in a fresh PowerShell process."
 }
 $missingConfigurationTypes = @('AtlassianPS.ConnectionRegistry', 'AtlassianPS.EndpointTransformationAttribute' | Where-Object { -not ($_ -as [Type]) })
 $connectionType = 'AtlassianPS.Connection' -as [Type]
@@ -9,10 +18,7 @@ if (-not $connectionType -or -not $connectionType.GetMethod('GetRequestHeaders',
     $missingConfigurationTypes += 'AtlassianPS.Connection.GetRequestHeaders'
 }
 if ($missingConfigurationTypes.Count) {
-    throw "AtlassianPS.Configuration $($loadedConfiguration[0].Version) is loaded from '$($loadedConfiguration[0].ModuleBase)' but has no $($missingConfigurationTypes -join ' or '), which JiraPS requires. Earlier 0.3.0 prereleases lack it. Update AtlassianPS.Configuration, then import JiraPS in a fresh PowerShell process."
-}
-if ('AtlassianPS.JiraPS.Session' -as [Type]) {
-    throw 'JiraPS v2 session types are already loaded. Use a fresh PowerShell process for this v3 connection candidate.'
+    throw "The loaded AtlassianPS.Configuration types have no $($missingConfigurationTypes -join ' or '), which JiraPS requires. Loaded: $loadedConfigurationText. Prereleases before 0.3.0-alpha0004 lack it, and a process that loaded one keeps its types. Update AtlassianPS.Configuration, then import JiraPS in a fresh PowerShell process."
 }
 
 if (!("System.Web.HttpUtility" -as [Type])) { Add-Type -AssemblyName "System.Web" }

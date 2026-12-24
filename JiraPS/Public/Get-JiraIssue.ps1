@@ -41,8 +41,8 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -56,16 +56,16 @@
     }
 
     process {
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         switch ($PSCmdlet.ParameterSetName) {
             'Issue' {
                 foreach ($item in $Issue) {
                     Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                     $_key = if ($item.Key) { $item.Key } else { $item.Id }
-                    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_key]"
-                    Write-DebugMessage "Processing `$_key [$_key]"
+                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_key]"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_key [$_key]"
 
                     $expandValue = if ($IncludeHistory) { "transitions,changelog" }
                     else { "transitions" }
@@ -78,7 +78,7 @@
                         GetParameter = $getParameter
                     }
 
-                    Write-DebugMessage "Invoking JiraMethod with `$parameter"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                     Write-Output (ConvertTo-JiraIssue -InputObject $result)
@@ -105,7 +105,7 @@
                     $parameter[$_] = $PSCmdlet.PagingParameters.$_
                 }
 
-                Write-DebugMessage "Invoking JiraMethod with `$parameter"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                 Invoke-JiraRequest -RequestContext $RequestContext @parameter
             }
             'ByFilter' {
@@ -130,13 +130,13 @@
                     $parameter[$_] = $PSCmdlet.PagingParameters.$_
                 }
 
-                Write-DebugMessage "Invoking JiraMethod with `$parameter"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                 Invoke-JiraRequest -RequestContext $RequestContext @parameter
             }
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

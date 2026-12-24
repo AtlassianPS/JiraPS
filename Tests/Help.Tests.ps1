@@ -45,6 +45,14 @@ Describe "Help tests" -Tag "Documentation", "Build" {
         $script:module = Get-Module JiraPS
     }
 
+    It "explains Cloud authentication in Get-Help without web-only diagrams" {
+        $topic = Get-Content -LiteralPath (Join-Path $module.ModuleBase 'en-US/about_JiraPS_Authentication.help.txt') -Raw
+        $topic | Should -Match 'Connect-Jira'
+        $topic | Should -Match '-ApiToken'
+        $topic | Should -Match 'api\.atlassian\.com'
+        $topic | Should -Not -Match 'diagrams/|!\['
+    }
+
     Describe "Public Functions" {
         Context "Command <_.CommandName>" -ForEach $commands {
             BeforeDiscovery {

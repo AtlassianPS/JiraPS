@@ -1,0 +1,67 @@
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
+
+BeforeDiscovery {
+    . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+
+    $script:moduleToTest = Initialize-TestEnvironment
+}
+
+BeforeAll {
+    . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+
+    $script:moduleToTest = Initialize-TestEnvironment
+}
+
+InModuleScope JiraPS {
+
+    Describe 'Confirm-JiraObjectOrigin' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+
+            $script:server = New-TestJiraConnection -Name origin-server -Candidate -BaseUri https://jira.example.com/jira
+            $script:gateway = New-TestJiraConnection -Name origin-gateway -Candidate -BaseUri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -SiteUri https://site.atlassian.net -CloudId 11111111-1111-1111-1111-111111111111
+        }
+        AfterAll {
+            $server.Dispose()
+            $gateway.Dispose()
+        }
+
+        It 'accepts <Name>' -ForEach @(
+            @{ Name = 'a bare identifier'; InputObject = [AtlassianPS.JiraPS.Version]@{ Id = '10001' }; Connection = 'server' }
+            @{ Name = 'an object from the connection'; InputObject = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = 'https://jira.example.com/jira/rest/api/2/version/10001' }; Connection = 'server' }
+            @{ Name = 'a field recorded with the site'; InputObject = [AtlassianPS.JiraPS.Field]@{ Id = 'customfield_10010'; SourceUri = 'https://jira.example.com/jira' }; Connection = 'server' }
+            @{ Name = 'a Cloud object through the gateway'; InputObject = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = 'https://site.atlassian.net/rest/api/2/version/10001' }; Connection = 'gateway' }
+        ) {
+            { Confirm-JiraObjectOrigin -InputObject $InputObject -RequestContext (Get-Variable $Connection -ValueOnly) } | Should -Not -Throw
+        }
+
+        It 'rejects <Name>' -ForEach @(
+            @{ Name = 'an object from another host'; Uri = 'https://other.example.com/rest/api/2/version/10001'; Origin = 'https://other.example.com/rest/api/2/version/10001' }
+            @{ Name = 'an object from another installation on the host'; Uri = 'https://jira.example.com/rest/api/2/version/10001'; Origin = 'https://jira.example.com/rest/api/2/version/10001' }
+        ) {
+            $version = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = $Uri }
+
+            $thrown = { Confirm-JiraObjectOrigin -InputObject $version -RequestContext $server } |
+                Should -Throw -ErrorId 'JiraObjectOrigin.OtherConnection' -ExceptionType ([ArgumentException]) -PassThru
+            $thrown.CategoryInfo.Category | Should -Be 'InvalidArgument'
+            [Object]::ReferenceEquals($thrown.TargetObject, $version) | Should -BeTrue
+            $thrown.Exception.Message | Should -BeLike "The AtlassianPS.JiraPS.Version was read from '$Origin', which does not belong to the selected connection endpoint 'origin-server' (https://jira.example.com/jira*). Read it again with -Connection 'origin-server', or pass its key or ID instead."
+        }
+
+        It 'leaves user information and query out of the message' {
+            $version = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = 'https://user:secret@other.example.com/rest/api/2/version/10001?token=secret' }
+
+            $thrown = { Confirm-JiraObjectOrigin -InputObject $version -RequestContext $server } | Should -Throw -PassThru
+            $thrown.Exception.Message | Should -Not -BeLike '*secret*'
+        }
+
+        It 'throws a script-terminating error' {
+            $version = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = 'https://other.example.com/rest/api/2/version/10001' }
+
+            $thrown = { Confirm-JiraObjectOrigin -InputObject $version -RequestContext $server } | Should -Throw -PassThru
+            # ThrowTerminatingError appends ',Confirm-JiraObjectOrigin' and stops only the caller's statement, so the caller would still send its request.
+            # A test cannot observe that directly: Pester runs it inside try, where both forms stop the caller.
+            $thrown.FullyQualifiedErrorId | Should -BeExactly 'JiraObjectOrigin.OtherConnection'
+        }
+    }
+}
