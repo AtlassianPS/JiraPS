@@ -98,6 +98,8 @@ HelpMessage: ''
 
 Remove all labels of the issue.
 
+`-Clear:$false` is rejected, and the issue is left unchanged.
+
 ```yaml
 Type: SwitchParameter
 DefaultValue: False

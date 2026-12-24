@@ -181,6 +181,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - Pagination returns partial results with a warning when Jira returns a null response.
 - Concurrent module imports handle configuration-file creation safely, and configuration parsing accepts CRLF and LF line endings.
 - `Get-JiraIssueEditMetadata` reports the supplied issue when lookup fails.
+- `Set-JiraIssueLabel -Clear:$false` fails at parameter binding instead of removing all labels.
 - Generated help accurately reports parameter aliases, pipeline binding, defaults, input/output types, and example code.
   Pipeline documentation matches the accepted inputs, including `New-JiraIssue -Reporter` and attachment upload paths.
 
