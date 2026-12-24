@@ -42,22 +42,24 @@
         return [Uri]($base.AbsoluteUri.TrimEnd('/') + $Uri.OriginalString)
     }
 
-    $site = $RequestContext.SiteUri
-    if ($RequestContext.CloudId -and $site -and
-        $Uri.GetLeftPart('Authority') -eq $site.GetLeftPart('Authority') -and
-        $Uri.AbsolutePath.StartsWith('/rest/', [StringComparison]::Ordinal)
-    ) {
-        return [Uri]($base.AbsoluteUri.TrimEnd('/') + $Uri.PathAndQuery)
-    }
-
     $prefix = $base.AbsolutePath.TrimEnd('/')
-    if ($Uri.GetLeftPart('Authority') -ne $base.GetLeftPart('Authority') -or
-        ($prefix -and $Uri.AbsolutePath -ne $prefix -and
-        -not $Uri.AbsolutePath.StartsWith($prefix + '/', [StringComparison]::Ordinal)
-        )
+    if ($Uri.GetLeftPart('Authority') -eq $base.GetLeftPart('Authority') -and
+        (-not $prefix -or $Uri.AbsolutePath -eq $prefix -or $Uri.AbsolutePath.StartsWith($prefix + '/', [StringComparison]::Ordinal))
     ) {
-        throw 'Jira resource URI does not belong to the selected connection endpoint.'
+        return $Uri
     }
 
-    $Uri
+    # Links in Jira's responses name the site, which can have another address than the endpoint.
+    # The request goes to the endpoint, so the site address never receives the credentials.
+    $site = $RequestContext.SiteUri
+    if ($site -and $Uri.GetLeftPart('Authority') -eq $site.GetLeftPart('Authority')) {
+        $sitePath = $site.AbsolutePath.TrimEnd('/')
+        # The Cloud gateway serves only the site's REST API.
+        $servedPath = if ($RequestContext.CloudId) { "$sitePath/rest/" } else { "$sitePath/" }
+        if ($Uri.AbsolutePath.StartsWith($servedPath, [StringComparison]::Ordinal)) {
+            return [Uri]($base.AbsoluteUri.TrimEnd('/') + $Uri.PathAndQuery.Substring($sitePath.Length))
+        }
+    }
+
+    throw 'Jira resource URI does not belong to the selected connection endpoint.'
 }

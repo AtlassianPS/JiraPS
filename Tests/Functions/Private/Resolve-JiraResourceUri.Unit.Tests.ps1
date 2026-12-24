@@ -20,10 +20,12 @@ InModuleScope JiraPS {
 
             $script:gateway = New-TestJiraConnection -Name uri-gateway -Candidate -BaseUri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -SiteUri https://site.atlassian.net -CloudId 11111111-1111-1111-1111-111111111111
             $script:server = New-TestJiraConnection -Name uri-server -Candidate -BaseUri https://jira.example.com/jira
+            $script:forwarded = New-TestJiraConnection -Name uri-forwarded -Candidate -BaseUri http://localhost:8080/jira -SiteUri https://jira.example.com/tracker
         }
         AfterAll {
             $gateway.Dispose()
             $server.Dispose()
+            $forwarded.Dispose()
         }
 
         It 'preserves relative queries and the Cloud gateway prefix' {
@@ -39,6 +41,27 @@ InModuleScope JiraPS {
 
         It 'preserves a Data Center application context path' {
             (Resolve-JiraResourceUri -Uri '/rest/api/2/issue/TEST-1' -RequestContext $server).AbsoluteUri | Should -Be 'https://jira.example.com/jira/rest/api/2/issue/TEST-1'
+        }
+
+        It 'sends a Data Center link that names the site to the endpoint: <Link>' -ForEach @(
+            @{ Link = 'https://jira.example.com/tracker/rest/api/2/issue/1?fields=summary'; Request = 'http://localhost:8080/jira/rest/api/2/issue/1?fields=summary' }
+            @{ Link = 'https://jira.example.com/tracker/secure/attachment/1/100%25%20coverage.txt'; Request = 'http://localhost:8080/jira/secure/attachment/1/100%25%20coverage.txt' }
+            @{ Link = 'http://localhost:8080/jira/rest/api/2/issue/1'; Request = 'http://localhost:8080/jira/rest/api/2/issue/1' }
+        ) {
+            (Resolve-JiraResourceUri -Uri $Link -RequestContext $forwarded).AbsoluteUri | Should -Be $Request
+        }
+
+        It 'rejects a link outside the site and the endpoint: <Link>' -ForEach @(
+            @{ Link = 'https://jira.example.com/rest/api/2/issue/1' }
+            @{ Link = 'https://jira.example.com/tracker-old/rest/api/2/issue/1' }
+            @{ Link = 'http://jira.example.com/tracker/rest/api/2/issue/1' }
+            @{ Link = 'https://other.example.com/tracker/rest/api/2/issue/1' }
+        ) {
+            { Resolve-JiraResourceUri -Uri $Link -RequestContext $forwarded } | Should -Throw '*does not belong*'
+        }
+
+        It 'keeps the Cloud gateway to the REST API of the site' {
+            { Resolve-JiraResourceUri -Uri 'https://site.atlassian.net/secure/attachment/1/a.txt' -RequestContext $gateway } | Should -Throw '*does not belong*'
         }
 
         It 'rejects foreign origins, other gateways and path escapes' -ForEach @(

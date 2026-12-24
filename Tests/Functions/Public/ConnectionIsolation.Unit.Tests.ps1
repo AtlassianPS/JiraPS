@@ -450,4 +450,81 @@ InModuleScope JiraPS {
             }
         }
     }
+
+    Describe 'Data Center site that reports another address' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+        }
+
+        BeforeEach {
+            # Reads the reported addresses from script variables: null leaves the property out of the response.
+            $script:selfAddress = 'https://jira.example.com/tracker'
+            $script:baseUrl = 'https://jira.example.com/tracker'
+            $script:requests = [Collections.Generic.List[Object]]::new()
+            Mock Invoke-WebRequest {
+                $requests.Add([PSCustomObject]@{ Method = $Method; Uri = $Uri })
+                $payload = switch -Regex ($Uri.AbsolutePath) {
+                    '/serverInfo$' { @{ deploymentType = 'Server'; baseUrl = $script:baseUrl }; break }
+                    '/myself$' { @{ name = 'jdoe'; self = if ($script:selfAddress) { "$script:selfAddress/rest/api/2/user?username=jdoe" } }; break }
+                    '/field$' { @{ id = 'summary'; name = 'Summary' }; break }
+                    default { @{ id = '9'; key = 'TEST-1'; self = "$script:selfAddress/rest/api/2/issue/9"; fields = @{ summary = 'Test' } } }
+                }
+                $content = ConvertTo-Json -InputObject $payload -Depth 6
+                [PSCustomObject]@{
+                    StatusCode       = 200
+                    Content          = $content
+                    RawContentStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($content))
+                    Headers          = @{ 'Content-Type' = 'application/json' }
+                }
+            }
+        }
+
+        AfterEach {
+            Get-JiraConnection | Where-Object Name -Like 'reported-*' | Disconnect-Jira
+        }
+
+        It 'accepts its own objects and sends every request to the endpoint' {
+            $connection = Connect-Jira -Name reported-forward -Uri http://localhost:8080 -PersonalAccessToken sentinel-token
+
+            Get-JiraIssue -Key TEST-1 -Connection $connection | Set-JiraIssue -Summary 'Updated' -Connection $connection
+            Set-JiraIssue -Issue TEST-1 -Summary 'Updated' -Connection $connection
+
+            @($requests | Where-Object Method -EQ 'Put').Count | Should -Be 2
+            $requests.Uri.Authority | Select-Object -Unique | Should -Be 'localhost:8080'
+        }
+
+        It 'learns the address from <Source>' -ForEach @(
+            @{ Source = 'the self link when it differs from baseUrl'; SelfAddress = 'http://jira.internal:8080'; BaseUrl = 'https://jira.example.com'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'http://jira.internal:8080/' }
+            @{ Source = 'baseUrl without a self link'; SelfAddress = $null; BaseUrl = 'https://jira.example.com/tracker'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'https://jira.example.com/tracker' }
+            @{ Source = 'baseUrl for an anonymous connection'; SelfAddress = $null; BaseUrl = 'https://jira.example.com'; Authentication = @{ Anonymous = $true }; SiteUri = 'https://jira.example.com/' }
+            @{ Source = 'the endpoint when Jira reports nothing usable'; SelfAddress = $null; BaseUrl = 'not a URL'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'http://localhost:8080/' }
+            @{ Source = 'the endpoint when the reported address holds user information'; SelfAddress = $null; BaseUrl = 'https://user:secret@jira.example.com'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'http://localhost:8080/' }
+        ) {
+            $script:selfAddress = $SelfAddress
+            $script:baseUrl = $BaseUrl
+
+            $connection = Connect-Jira -Name reported-source -Uri http://localhost:8080 @Authentication
+
+            $connection.SiteUri.AbsoluteUri | Should -Be $SiteUri
+            $connection.BaseUri.AbsoluteUri | Should -Be 'http://localhost:8080/'
+        }
+
+        It 'still rejects objects from any other site' {
+            $connection = Connect-Jira -Name reported-foreign -Uri http://localhost:8080 -PersonalAccessToken sentinel-token
+            $foreign = [AtlassianPS.JiraPS.Version]@{ Id = '1'; RestUrl = 'https://other.example.com/rest/api/2/version/1' }
+            $requests.Clear()
+
+            { Remove-JiraVersion -Version $foreign -Connection $connection -Confirm:$false } | Should -Throw -ErrorId 'JiraObjectOrigin.OtherConnection'
+            $requests.Count | Should -Be 0
+        }
+
+        It 'does not pass a field of a copied Jira off as one of the site it was copied from' {
+            $copy = Connect-Jira -Name reported-copy -Uri https://staging.example.com -PersonalAccessToken sentinel-token
+            $production = Connect-Jira -Name reported-production -Uri https://jira.example.com/tracker -PersonalAccessToken sentinel-token
+            $field = Get-JiraField -Field summary -Connection $copy
+
+            { $field | Get-JiraField -Connection $production } | Should -Throw '*does not belong to the selected connection endpoint*'
+            ($field | Get-JiraField -Connection $copy).Id | Should -Be 'summary'
+        }
+    }
 }

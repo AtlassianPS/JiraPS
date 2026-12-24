@@ -127,6 +127,20 @@
             $Candidate.SetEndpoint($Candidate.BaseUri, $siteUri, $Candidate.CloudId)
         }
     }
+    # Behind a proxy, a port forward or a second DNS name, Data Center links name another address than the endpoint.
+    # The self link shows the address Jira uses in its links; baseUrl is the configured one, which can differ from it.
+    elseif ($resolvedDeployment -ne 'Cloud') {
+        $siteAddress = if ($identityUri.AbsoluteUri -match '^(.+?)/rest/api/') { $Matches[1] } else { $info.baseUrl }
+        [Uri]$siteUri = $null
+        if ([Uri]::TryCreate([String]$siteAddress, [UriKind]::Absolute, [ref]$siteUri) -and $siteUri.Scheme -in @('http', 'https') -and
+            -not ($siteUri.UserInfo -or $siteUri.Query -or $siteUri.Fragment)
+        ) {
+            $Candidate.SetEndpoint($Candidate.BaseUri, $siteUri, $null)
+            if ($Candidate.SiteUri -ne $Candidate.BaseUri) {
+                AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "Jira names this site $($Candidate.SiteUri) in its links. Requests go to $($Candidate.BaseUri)." -Cmdlet $PSCmdlet -Verbose:$verbose
+            }
+        }
+    }
 
     $Candidate.SetValidationResult($resolvedDeployment, $username)
 }
