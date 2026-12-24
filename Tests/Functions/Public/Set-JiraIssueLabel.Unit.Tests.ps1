@@ -144,6 +144,15 @@ InModuleScope JiraPS {
                 }
             }
 
+            Context "Negative cases" {
+                It "Rejects -Clear:`$false before looking up or updating the issue" {
+                    { Set-JiraIssueLabel -Issue TEST-001 -Clear:$false } |
+                        Should -Throw -ErrorId 'ParameterArgumentValidationError,Set-JiraIssueLabel' -ExpectedMessage '*-Clear cannot be $false*'
+
+                    Should -Invoke Resolve-JiraIssueObject -ModuleName JiraPS -Exactly -Times 0
+                    Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly -Times 0
+                }
+            }
         }
     }
 }
