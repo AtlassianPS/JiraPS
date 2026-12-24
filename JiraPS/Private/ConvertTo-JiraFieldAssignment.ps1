@@ -32,12 +32,9 @@
     $fallbackFieldsById = $null
     $fallbackFieldsByName = $null
 
-    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields"
-
     foreach ($_key in $Fields.Keys) {
         $name = $_key
         $value = $Fields.$_key
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Attempting to identify field (name=[$name])"
 
         if (
             -not $scopedFieldsById.ContainsKey($name) -and

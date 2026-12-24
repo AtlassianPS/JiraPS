@@ -30,7 +30,6 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
     }
 
@@ -84,9 +83,5 @@
             InwardIssue  = $inwardRef
             OutwardIssue = $outwardRef
         }
-    }
-
-    end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

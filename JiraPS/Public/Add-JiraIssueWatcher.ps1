@@ -22,8 +22,6 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
@@ -32,7 +30,6 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         # Find the proper object for the Issue
@@ -40,7 +37,6 @@
 
         foreach ($_watcher in $Watcher) {
             AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_watcher]"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_watcher [$_watcher]"
 
             $user = Resolve-JiraUser -InputObject $_watcher -RequestContext $RequestContext -ErrorAction Stop
             $identifier = if ($isCloud) { $user.AccountId } else { $user.Name }
@@ -51,12 +47,7 @@
                 Method = "POST"
                 Body   = $watcherBody
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Adding user '$_watcher' as watcher.")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
-    }
-
-    end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

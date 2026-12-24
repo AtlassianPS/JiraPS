@@ -19,8 +19,6 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceUri = "/rest/api/latest/status"
@@ -34,12 +32,10 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         switch ($PSCmdlet.ParameterSetName) {
             '_All' {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 Write-Output (ConvertTo-JiraStatus -InputObject $result)
@@ -47,7 +43,6 @@
             '_Search' {
                 foreach ($_status in $Status) {
                     AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_status]"
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_status [$_status]"
                     Confirm-JiraObjectOrigin -InputObject $_status -RequestContext $RequestContext
 
                     $statusIdentifier = if ($null -ne $_status.Id) { [String] $_status.Id }
@@ -55,16 +50,11 @@
                     $encodedIdentifier = ConvertTo-URLEncoded -InputString $statusIdentifier
 
                     $parameter.URI = "$resourceUri/$encodedIdentifier"
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                     Write-Output (ConvertTo-JiraStatus -InputObject $result)
                 }
             }
         }
-    }
-
-    end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

@@ -15,8 +15,6 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
@@ -26,7 +24,6 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         # A piped group binds only its name, so check the piped object itself.
@@ -34,7 +31,6 @@
 
         foreach ($group in $GroupName) {
             AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$group]"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$group [$group]"
 
             if ($isCloud) {
                 $parameter = @{
@@ -44,7 +40,6 @@
                     Paging       = $true
                 }
 
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 $result = @($result | Where-Object { $_.name -eq $group })
@@ -67,7 +62,6 @@
                     }
                 }
 
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 if (-not $result) {
@@ -81,9 +75,5 @@
 
             Write-Output (ConvertTo-JiraGroup -InputObject $groupResult -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext))
         }
-    }
-
-    end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

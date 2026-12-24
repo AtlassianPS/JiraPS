@@ -58,8 +58,6 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
@@ -110,11 +108,9 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description, AddComment) -Cmdlet $PSCmdlet
 
         AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$Issue]"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$Issue [$Issue]"
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
@@ -158,9 +154,6 @@
         }
 
         if ($Fields) {
-
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields against edit metadata"
-
             # Fetch edit metadata to resolve field names/IDs in the context of this
             # specific issue. Falls back to Get-JiraField when a field is not present
             # in the scoped edit metadata (e.g. the field exists in Jira but is not
@@ -204,8 +197,6 @@
         $issueRestUrl = ConvertTo-JiraRestApiV3Url -Url $issueObj.RestUrl -IsCloud $isCloud
 
         if ( @($issueProps.update.Keys).Count -gt 0 ) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Updating issue fields"
-
             $parameter = @{
                 URI          = $issueRestUrl
                 Method       = "PUT"
@@ -213,7 +204,6 @@
 
                 GetParameter = $SkipNotificationParams
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Updating Issue")) {
                 $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
                 $updated = $true
@@ -221,7 +211,6 @@
         }
 
         if ($assigneeProps) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Updating issue assignee"
             # Jira handles assignee differently; you can't change it from the default "edit issues" screen unless
             # you customize the "Edit Issue" screen.
 
@@ -232,7 +221,6 @@
 
                 GetParameter = $SkipNotificationParams
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Updating Issue [Assignee] from JIRA")) {
                 $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
                 $updated = $true
@@ -240,9 +228,5 @@
         }
 
         if ($PassThru -and $updated) { Get-JiraIssue -Key $issueObj.Key -Connection $RequestContext }
-    }
-
-    end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

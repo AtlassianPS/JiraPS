@@ -26,15 +26,12 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/attachment/{0}"
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         # A piped issue binds only its Key, so check the piped object's own URL.
@@ -47,19 +44,16 @@
                     if (-not [long]::TryParse($item.Id, [ref]$_id) -or $_id -le 0) { throw 'Attachment requires a positive numeric attachment ID.' }
                     Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                     AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_id]"
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_id [$_id]"
 
                     $parameter = @{
                         URI    = $resourceURi -f $_id
                         Method = "DELETE"
                     }
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     if ($PSCmdlet.ShouldProcess("$_id on connection '$($RequestContext.Name)'", "Removing an attachment")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
                 }
             }
             "byIssue" {
                 AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$Issue]"
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$Issue [$Issue]"
 
                 # Find the proper object for the Issue
                 $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
@@ -75,22 +69,16 @@
 
                 foreach ($attachment in $attachments) {
                     AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$attachment]"
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$attachment [$attachment]"
 
                     $parameter = @{
                         URI    = $resourceURi -f $attachment.Id
                         Method = "DELETE"
                     }
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Removing attachment '$($attachment.FileName)'")) {
                         Invoke-JiraRequest -RequestContext $RequestContext @parameter
                     }
                 }
             }
         }
-    }
-
-    end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

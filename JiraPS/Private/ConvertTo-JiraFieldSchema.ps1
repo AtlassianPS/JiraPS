@@ -14,7 +14,6 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.FieldSchema"
 
             $configuration = $null
             if ($null -ne $i.configuration) {

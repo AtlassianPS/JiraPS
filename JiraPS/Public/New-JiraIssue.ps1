@@ -73,8 +73,6 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
@@ -83,7 +81,6 @@
     process {
         $resourceURi = ConvertTo-JiraRestApiV3Url -Url "/rest/api/2/issue" -IsCloud $isCloud
 
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description) -Cmdlet $PSCmdlet
 
         foreach ($item in @($Project, $IssueType, $Priority, $Reporter, $Assignee) + $FixVersion + $Components) {
@@ -197,9 +194,6 @@
         }
 
         if ($Fields) {
-
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields against create metadata"
-
             # Fetch create metadata lazily so `-Fields` can resolve names against
             # the current project/issue-type create screen without restoring the
             # removed client-side required-field validation behavior.
@@ -233,7 +227,6 @@
             Method = "POST"
             Body   = (ConvertTo-Json -InputObject ([PSCustomObject]$hashtable) -Depth 20)
         }
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
         if ($PSCmdlet.ShouldProcess("$Summary on connection '$($RequestContext.Name)'", "Creating new Issue on JIRA")) {
             if ($result = Invoke-JiraRequest -RequestContext $RequestContext @parameter) {
                 # REST result will look something like this:
@@ -242,7 +235,6 @@
                 Write-Output (Get-JiraIssue -Key $result.Key -Connection $RequestContext)
             }
         }
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 
 }

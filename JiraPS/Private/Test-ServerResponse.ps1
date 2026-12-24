@@ -25,12 +25,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Checking HTTP Response"
-
         if ($InputObject.Headers -and $InputObject.Headers[$loginReasonKey]) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Checking response headers for authentication errors"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Investigating `$InputObject.Headers['$loginReasonKey']"
-
             $loginReason = $InputObject.Headers[$loginReasonKey] -split ","
 
             switch ($true) {
@@ -78,8 +73,6 @@
                 503 { "Service Unavailable" }
                 default { "Recoverable Error" }
             }
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Got `"$statusCode - $statusName`". Checking retry"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "#Retry: $RetryCount / $MaxRetries"
 
             if ($RetryCount -lt $MaxRetries) {
                 $_retryAfter = if ($InputObject.Headers -and $InputObject.Headers['Retry-After']) {

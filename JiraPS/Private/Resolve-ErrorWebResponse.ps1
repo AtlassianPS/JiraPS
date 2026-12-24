@@ -15,9 +15,6 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $responseBody = $null
@@ -45,9 +42,6 @@
                 AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Content is HTML - replacing it with a generic json"
                 $responseBody = '{"errorMessages": "Invalid server response. HTML returned."}'
             }
-
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Retrieved body of HTTP response for more information about the error (`$responseBody)"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Got the following error as `$responseBody"
 
             try {
                 $responseObject = ConvertFrom-Json -InputObject $responseBody -ErrorAction Stop
@@ -131,7 +125,5 @@
             }
             WriteError @writeErrorSplat
         }
-
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function ended"
     }
 }

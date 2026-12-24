@@ -7,10 +7,6 @@
         [string]$Type = 'All'
     )
 
-    begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-    }
-
     process {
         AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
@@ -31,9 +27,5 @@
             }
             AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Cleared $($keysToRemove.Count) cached items for type '$Type'"
         }
-    }
-
-    end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function complete"
     }
 }

@@ -19,7 +19,6 @@
         if ($InputObject.RestURL) {
             # The caller uses this issue without another request, so it must come from the selected site.
             Confirm-JiraObjectOrigin -InputObject $InputObject -RequestContext $RequestContext
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage "Using `$InputObject as object" -Cmdlet $PSCmdlet
             return $InputObject
         }
 
