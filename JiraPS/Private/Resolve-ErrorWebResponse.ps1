@@ -15,8 +15,6 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
-
         $responseBody = $null
         if ($PSVersionTable.PSEdition -eq 'Core') { $responseBody = $Exception.ErrorDetails.Message }
         elseif ($Exception.Exception.Response) {

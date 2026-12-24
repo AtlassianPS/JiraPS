@@ -8,8 +8,6 @@
     )
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name InputObject) -Cmdlet $PSCmdlet
-
         if ($null -eq $InputObject) {
             return $null
         }

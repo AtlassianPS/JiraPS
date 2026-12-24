@@ -105,8 +105,8 @@ InModuleScope JiraPS {
         It 'lists upload headers without logging the file contents or token value' {
             $file = Join-Path $TestDrive 'upload.txt'
             Set-Content -LiteralPath $file -Value 'sentinel-file'
-            $output = Invoke-JiraRequest -Uri '/rest/api/2/upload' -Method Post -InFile $file -RequestContext $connection -Verbose 4>&1 |
-                Where-Object { $_ -is [Management.Automation.VerboseRecord] } | Out-String
+            $output = Invoke-JiraRequest -Uri '/rest/api/2/upload' -Method Post -InFile $file -RequestContext $connection -Debug 5>&1 |
+                Where-Object { $_ -is [Management.Automation.DebugRecord] } | Out-String
 
             $requests[0].Headers['Content-Type'] | Should -Match '^multipart/form-data'
             $requests[0].Headers['X-Atlassian-Token'] | Should -Be 'nocheck'
@@ -130,27 +130,58 @@ InModuleScope JiraPS {
             $output | Should -Not -Match 'sentinel|Bearer'
         }
 
-        It 'writes only the effective headers to the <Stream> stream during discovery' -ForEach @(
-            @{ Stream = 'debug'; RecordType = [Management.Automation.DebugRecord] }
-            @{ Stream = 'verbose'; RecordType = [Management.Automation.VerboseRecord] }
+        It 'reports <Resource> as <Outcome> with its duration in one verbose message' -ForEach @(
+            @{ Resource = '/rest/api/2/first'; Outcome = 'HTTP 200' }
+            @{ Resource = '/rest/api/2/missing'; Outcome = 'HTTP 404' }
         ) {
+            $output = Invoke-JiraRequest -Uri $Resource -GetParameter @{ jql = 'sentinel-query' } -RequestContext $connection -Verbose -ErrorAction SilentlyContinue 4>&1 |
+                Where-Object { $_ -is [Management.Automation.VerboseRecord] }
+
+            @($output).Count | Should -Be 1
+            $output.Message | Should -Match "Get $([Regex]::Escape("$baseUri$Resource")): $Outcome in \d+ ms$"
+        }
+
+        It 'reports a request that gets no response' {
+            Mock Invoke-WebRequest { throw 'refused' }
+
+            $output = Invoke-JiraRequest -Uri '/rest/api/2/first' -RequestContext $connection -Verbose -ErrorAction SilentlyContinue 4>&1 |
+                Where-Object { $_ -is [Management.Automation.VerboseRecord] }
+
+            $output.Message | Should -Match '/rest/api/2/first: no response in \d+ ms$'
+        }
+
+        It 'shows the readable query in the debug stream without secret values' {
+            $query = @{ jql = 'project = TEST'; os_password = 'sentinel password'; nextPageToken = 'sentinel-page' }
+            $output = Invoke-JiraRequest -Uri '/rest/api/2/first' -GetParameter $query -RequestContext $connection -Debug 5>&1 |
+                Where-Object { $_ -is [Management.Automation.DebugRecord] } | Out-String
+
+            $output | Should -Match 'Query: \?.*jql=project = TEST'
+            $output | Should -Match 'os_password=\[REDACTED\]'
+            $output | Should -Not -Match 'sentinel'
+        }
+
+        It 'traces discovery without the query or header values' {
             $records = & {
                 $DebugPreference = 'Continue'
                 $VerbosePreference = 'Continue'
                 Invoke-JiraRequest -Uri "$baseUri/_edge/tenant_info?sentinel-query" -Headers @{ 'X-Route' = 'sentinel-route' } -Discovery
-            } 4>&1 5>&1 | Where-Object { $_ -is $RecordType }
-            $output = $records | Out-String
+            } 4>&1 5>&1
+            $debug = @($records | Where-Object { $_ -is [Management.Automation.DebugRecord] })
+            $verbose = @($records | Where-Object { $_ -is [Management.Automation.VerboseRecord] })
+            $output = $debug + $verbose | Out-String
 
             $requests[0].Path | Should -Be '/_edge/tenant_info'
             $requests[0].Headers.ContainsKey('Authorization') | Should -BeFalse
             $requests[0].Headers['X-Route'] | Should -Be 'sentinel-route'
             $requests[0].Headers['Accept'] | Should -Be 'application/json'
             $requests[0].Headers['Accept-Charset'] | Should -Be 'utf-8'
-            @($records).Count | Should -Be 1
+            $debug.Count | Should -Be 1
+            $verbose.Count | Should -Be 1
+            $verbose[0].Message | Should -Match '/_edge/tenant_info: HTTP 200 in \d+ ms$'
             $output | Should -Match 'Invoke-JiraRequest'
             $output | Should -Match "Accept='application/json'"
             $output | Should -Match 'X-Route=\[REDACTED\]'
-            $output | Should -Not -Match 'sentinel|tenant_info|payload'
+            $output | Should -Not -Match 'sentinel|payload'
         }
 
         It 'sends a saved header named Keys alongside the other routing headers' {
@@ -193,20 +224,19 @@ InModuleScope JiraPS {
                 Mock Write-Warning { }
 
                 $output = & {
+                    $DebugPreference = 'Continue'
                     $VerbosePreference = 'Continue'
                     Invoke-JiraRequest -Uri '/rest/api/2/busy' -RequestContext $routed
-                } 4>&1 | Where-Object { $_ -is [Management.Automation.VerboseRecord] } | Out-String
+                } 4>&1 5>&1 | Where-Object { $_ -is [Management.Automation.InformationalRecord] } | Out-String
 
                 $requests.Count | Should -Be 2
                 $requests.Headers.'X-Route' | Should -Be @('sentinel-route', 'sentinel-route')
                 ([Regex]::Matches($output, 'X-Route=\[REDACTED\]')).Count | Should -Be 2
+                ([Regex]::Matches($output, 'busy: HTTP (503|200)')).Value | Should -Be @('busy: HTTP 503', 'busy: HTTP 200')
                 $output | Should -Not -Match 'sentinel'
             }
 
-            It 'writes the effective headers once to the <Stream> stream without their secret values' -ForEach @(
-                @{ Stream = 'debug'; RecordType = [Management.Automation.DebugRecord] }
-                @{ Stream = 'verbose'; RecordType = [Management.Automation.VerboseRecord] }
-            ) {
+            It 'writes the effective headers once without their secret values' {
                 $previousDefault = $global:PSDefaultParameterValues['Invoke-WebRequest:Headers']
                 $global:PSDefaultParameterValues['Invoke-WebRequest:Headers'] = @{ 'X-Default' = 'sentinel-default' }
                 $override = @{ 'X-Custom' = 'sentinel-header' }
@@ -215,7 +245,7 @@ InModuleScope JiraPS {
                         $DebugPreference = 'Continue'
                         $VerbosePreference = 'Continue'
                         Invoke-JiraRequest -Uri '/rest/api/2/first' -Method Post -Body 'sentinel-body' -ContentType 'text/plain' -Headers $override -RequestContext $routed
-                    } 4>&1 5>&1 | Where-Object { $_ -is $RecordType } | Out-String
+                    } 4>&1 5>&1 | Where-Object { $_ -is [Management.Automation.InformationalRecord] } | Out-String
                 }
                 finally {
                     if ($null -eq $previousDefault) { $global:PSDefaultParameterValues.Remove('Invoke-WebRequest:Headers') }

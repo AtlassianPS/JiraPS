@@ -136,7 +136,7 @@
                     Method       = "GET"
                     GetParameter = @{ expand = "transitions.fields"; transitionId = "$transitionId" }
                 }
-                $transitionMeta = (Invoke-JiraRequest -RequestContext $RequestContext @transitionMetaParam -Debug:$false).transitions |
+                $transitionMeta = (Invoke-JiraRequest -RequestContext $RequestContext @transitionMetaParam).transitions |
                     Where-Object { "$($_.id)" -eq "$transitionId" } |
                     Select-Object -First 1
             }
@@ -158,7 +158,7 @@
                     -ScopedMeta $scopedMeta `
                     -IsCloud $isCloud `
                     -ScopedContext 'transition metadata' `
-                    -FallbackFieldFetcher { Get-JiraField -Connection $RequestContext -ErrorAction Stop -Debug:$false }) {
+                    -FallbackFieldFetcher { Get-JiraField -Connection $RequestContext -ErrorAction Stop }) {
                 $requestBody.update.$($assignment.Id) = @(
                     @{
                         'set' = $assignment.Value

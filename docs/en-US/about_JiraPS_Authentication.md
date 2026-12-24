@@ -302,9 +302,15 @@ In that case, connecting does not confirm anonymous access to the site.
 
 ## Troubleshooting
 
-Run `Connect-Jira` or the failing command with `-Verbose` or `-Debug`.
-Each request lists the names of the headers it sends, including discovery and retries; only `Accept` and `Content-Type` show their values.
-Debug output hides authentication values.
+Run `Connect-Jira` or the failing command with one or both of these switches:
+
+- `-Verbose` shows what the command does: the method, address, status and duration of each request, including discovery and retries, and choices such as the deployment type.
+- `-Debug` shows the details: the parameters of each command, and the query and header names of each request.
+  Only the headers `Accept` and `Content-Type` show their values.
+
+`-Debug` does not include the `-Verbose` messages.
+Both hide authentication values.
+Check debug output before you share it, because queries can contain names, account IDs and search text.
 
 ## Migration from JiraPS v2
 

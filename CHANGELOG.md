@@ -73,7 +73,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   `Get-JiraConnection`, `Select-JiraConnection` and `Disconnect-Jira` take a connection name positionally.
 - `Connect-Jira` sends the non-secret headers of a piped saved profile, registered with `Add-AtlassianServerConfiguration -Headers`, with every request to that profile's site, including Cloud site discovery.
   Requests to the Cloud API gateway and other hosts never carry them, and `Invoke-JiraMethod -Headers` overrides them for one request.
-- `-Verbose` and `-Debug` list the headers each request sends, including discovery and retries, after merging defaults, saved profile headers and `Invoke-JiraMethod -Headers`.
+- `-Verbose` reports the method, address, status and duration of each request, including discovery and retries.
+- `-Debug` lists the query and the headers each request sends, after merging defaults, saved profile headers and `Invoke-JiraMethod -Headers`.
   Only `Accept` and `Content-Type` show their values.
 - `Connect-Jira` supports Cloud API tokens through `-ApiToken` and `-EmailAddress`, and Data Center personal access tokens through `-PersonalAccessToken` (alias `-PAT`).
   Token parameters accept strings and `SecureString` values. (#576)
@@ -113,6 +114,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   Typed commands share one private transport; caching and typed conversion stay internal, and cached paging follows the same output path as fresh responses.
 - Debug and verbose messages follow Configuration's message settings, including breadcrumbs, and redact authentication values.
   Debug messages also redact comments, descriptions and rich text.
+  Messages without details, such as `Function started`, are gone, and the number of messages no longer grows with the number of returned objects.
 - Core objects, leaf objects, issue history, remote links, visibility, role actors, schemas, filter subscriptions, and standard issue fields return typed .NET objects. (#681)
   Related properties contain typed objects, while custom fields and entity-property values retain the data supplied by Jira.
 - Issue, user, group, project, version, and filter inputs accept typed objects and supported identifier/name shorthand.

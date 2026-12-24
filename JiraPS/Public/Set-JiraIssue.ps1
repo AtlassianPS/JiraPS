@@ -167,7 +167,7 @@
             # "only when name lookup fails" strategy would still need it for
             # Cloud deployments. The extra call is therefore accepted.
             $scopedMeta = try {
-                Get-JiraIssueEditMetadata -Issue $issueObj.Key -Connection $RequestContext -ErrorAction Stop -Debug:$false
+                Get-JiraIssueEditMetadata -Issue $issueObj.Key -Connection $RequestContext -ErrorAction Stop
             }
             catch {
                 AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Edit metadata unavailable for $($issueObj.Key): $_"
@@ -179,7 +179,7 @@
                     -ScopedMeta $scopedMeta `
                     -IsCloud $isCloud `
                     -ScopedContext 'edit metadata' `
-                    -FallbackFieldFetcher { Get-JiraField -Connection $RequestContext -ErrorAction Stop -Debug:$false }) {
+                    -FallbackFieldFetcher { Get-JiraField -Connection $RequestContext -ErrorAction Stop }) {
                 $issueProps.update[$assignment.Id] = @(@{ 'set' = $assignment.Value })
             }
         }

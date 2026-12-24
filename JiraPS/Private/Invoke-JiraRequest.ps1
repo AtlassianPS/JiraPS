@@ -38,7 +38,6 @@
     )
 
     $traceDebug = $DebugPreference -notin 'SilentlyContinue', 'Ignore'
-    $traceVerbose = $VerbosePreference -notin 'SilentlyContinue', 'Ignore'
 
     if ($PSCmdlet.ParameterSetName -eq 'Discovery') {
         # No connection exists yet, so the caller's Invoke-WebRequest defaults must not add credentials or sessions.
@@ -55,10 +54,11 @@
             Debug              = $false
         }
         if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Debug }
-        if ($traceVerbose) { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Verbose }
         $previousProtocol = Set-TlsLevel -Tls12
+        $timer = [Diagnostics.Stopwatch]::StartNew()
         try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
         finally { Set-TlsLevel -Revert $previousProtocol }
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Get $($Uri.GetLeftPart([UriPartial]::Path)): HTTP $([int]$response.StatusCode) in $($timer.ElapsedMilliseconds) ms"
         if ([int]$response.StatusCode -ne 200 -or $response.Headers['Content-Type'] -notmatch 'application/json') {
             throw 'Expected a successful JSON discovery response.'
         }
@@ -127,7 +127,7 @@
     }
     $splat = New-JiraWebRequestSplat @request
 
-    if ($traceDebug -or $traceVerbose) {
+    if ($traceDebug) {
         # Trace the headers that are sent, including defaults, routing, authorization and content type, instead of the caller's Headers and ContentType.
         $sentHeaders = $splat.Headers.Clone()
         if ($splat.InFile) {
@@ -141,13 +141,18 @@
         $traceParameters = @{} + $PSBoundParameters
         $traceParameters.Remove('ContentType')
         $traceParameters['Headers'] = $sentHeaders
-        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $traceParameters -Cmdlet $PSCmdlet -Debug }
-        if ($traceVerbose) { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $sentHeaders } -Cmdlet $PSCmdlet -Verbose }
+        # Configuration writes a hashtable as its type name. Jira accepts os_password in the query, so values with such names are redacted here.
+        $traceParameters.Remove('GetParameter')
+        $query = $splat.Uri.Query -replace '(?<=[?&])([^=&]*(?:password|token|secret)[^=&]*)=[^&]*', '$1=[REDACTED]'
+        $traceParameters['Query'] = [System.Web.HttpUtility]::UrlDecode($query)
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $traceParameters -Cmdlet $PSCmdlet -Debug
     }
 
-    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
+    $timer = [Diagnostics.Stopwatch]::StartNew()
     $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
     $webResponse = $result.WebResponse
+    $outcome = if ($webResponse) { "HTTP $([int]$webResponse.StatusCode)" } else { 'no response' }
+    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path)): $outcome in $($timer.ElapsedMilliseconds) ms"
     if ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400) {
         throw 'Jira redirected the request. Use the final product endpoint to create a new connection.'
     }

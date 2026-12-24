@@ -87,7 +87,7 @@
             if ($item) { Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext }
         }
 
-        $ProjectObj = Get-JiraProject -Project $Project -Connection $RequestContext -ErrorAction Stop -Debug:$false
+        $ProjectObj = Get-JiraProject -Project $Project -Connection $RequestContext -ErrorAction Stop
         $issueTypeObj = $projectObj.IssueTypes | Where-Object -FilterScript {
             if ($null -ne $IssueType.Id) { $_.Id -eq $IssueType.Id } else { $_.Name -eq $IssueType.Name }
         }
@@ -201,8 +201,7 @@
                 -Project $Project `
                 -IssueType $IssueType `
                 -Connection $RequestContext `
-                -ErrorAction Stop `
-                -Debug:$false
+                -ErrorAction Stop
 
             # This gives context-aware, unambiguous resolution for fields on this
             # project/issue-type create screen and avoids a global Get-JiraField
@@ -213,7 +212,7 @@
                     -ScopedMeta $createmeta `
                     -IsCloud $isCloud `
                     -ScopedContext 'create metadata' `
-                    -FallbackFieldFetcher { Get-JiraField -Connection $RequestContext -ErrorAction Stop -Debug:$false }) {
+                    -FallbackFieldFetcher { Get-JiraField -Connection $RequestContext -ErrorAction Stop }) {
                 $requestBody[$assignment.Id] = $assignment.Value
             }
         }

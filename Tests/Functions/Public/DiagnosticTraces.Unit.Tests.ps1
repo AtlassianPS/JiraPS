@@ -30,7 +30,6 @@ InModuleScope JiraPS {
                     Add-JiraIssueWorklog -Issue $issue -Comment 'sentinel-comment' -TimeSpent 1:00 -DateStarted (Get-Date) -Connection $connection -WhatIf -Debug
                     Set-JiraIssue -Issue $issue -AddComment 'sentinel-comment' -Description 'sentinel-description' -Connection $connection -WhatIf -Debug
                     $null = ConvertTo-AtlassianDocumentFormat -Markdown 'sentinel-markdown' -Debug
-                    $null = ConvertFrom-AtlassianDocumentFormat -InputObject 'sentinel-text' -Debug
                 } 5>&1 | Out-String
             }
             finally { $connection.Dispose() }
@@ -39,17 +38,57 @@ InModuleScope JiraPS {
             $output | Should -Match '\[Add-JiraIssueWorklog\] PSBoundParameters:'
             $output | Should -Match '\[Set-JiraIssue\] PSBoundParameters:'
             $output | Should -Match '\[ConvertTo-AtlassianDocumentFormat\] PSBoundParameters:'
-            $output | Should -Match '\[ConvertFrom-AtlassianDocumentFormat\] PSBoundParameters:'
             $output | Should -Match 'REDACTED'
-            $output | Should -Not -Match 'sentinel-(comment|description|markdown|text)'
+            $output | Should -Not -Match 'sentinel-(comment|description|markdown)'
         }
 
         It "names the Jira command instead of the shared writer" {
-            $output = ConvertTo-AtlassianDocumentFormat -Markdown 'text' -Debug -Verbose *>&1 | Out-String
+            $output = & {
+                ConvertTo-AtlassianDocumentFormat -Markdown 'text' -Debug
+                Clear-JiraCache -Verbose
+            } *>&1 | Out-String
 
-            $output | Should -Match '\[ConvertTo-AtlassianDocumentFormat\] Function started'
             $output | Should -Match '\[ConvertTo-AtlassianDocumentFormat\] Parsing'
+            $output | Should -Match '\[Clear-JiraCache\] '
             $output | Should -Not -Match 'Write-DebugMessage|Write-VerboseMessage'
+        }
+
+        It "writes the same number of messages for one issue as for many" {
+            $connection = New-TestJiraConnection -Name 'diagnostic-count' -DeploymentType Server
+            Mock Invoke-WebRequest -ModuleName JiraPS {
+                $issues = foreach ($number in 1..$script:issueCount) {
+                    @{
+                        id     = "$number"
+                        key    = "TEST-$number"
+                        self   = "https://jira.example.com/rest/api/2/issue/$number"
+                        fields = @{
+                            summary     = 'summary'
+                            description = 'description'
+                            status      = @{ id = '1'; name = 'Open' }
+                            assignee    = @{ name = 'user'; displayName = 'User' }
+                        }
+                    }
+                }
+                $json = ConvertTo-Json -InputObject @{ startAt = 0; maxResults = 25; total = $script:issueCount; issues = @($issues) } -Depth 5
+                [PSCustomObject]@{
+                    StatusCode       = 200
+                    Headers          = @{}
+                    Content          = $json
+                    RawContentStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($json))
+                }
+            }
+            try {
+                $counts = foreach ($count in 1, 10) {
+                    $script:issueCount = $count
+                    $output = Get-JiraIssue -Query 'project = TEST' -Connection $connection -Debug -Verbose 4>&1 5>&1
+                    @($output | Where-Object { $_ -is [AtlassianPS.JiraPS.Issue] }).Count | Should -Be $count
+                    @($output | Where-Object { $_ -is [System.Management.Automation.InformationalRecord] }).Count
+                }
+            }
+            finally { $connection.Dispose() }
+
+            $counts[0] | Should -BeGreaterThan 0
+            $counts[1] | Should -Be $counts[0]
         }
 
         It "traces each piped value in the process block" {

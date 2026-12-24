@@ -87,16 +87,38 @@ switch ($deploymentType) {
 
 if ($cloud) {
     $apiVersion = '3'
-    Write-Verbose 'Using the Cloud API.'
+    $userKey = 'accountId'
 }
 elseif ($server) {
     $apiVersion = '2'
-    Write-Verbose 'Using the Server API.'
+    $userKey = 'username'
 }
 else {
     $apiVersion = '1'
-    Write-Verbose 'Using the fallback API.'
+    $userKey = 'name'
 }
+```
+
+### Debug and Verbose Messages
+
+Users opt in to messages by stream, so each stream answers one question:
+
+| Stream | Question | Content |
+| --- | --- | --- |
+| Warning | Do I need to know or act? | Retries, risky input |
+| Verbose | What is the command doing? | Each input it processes, each request with status and duration, cache use, choices such as the deployment type |
+| Debug | Why did it do that? | Bound parameters, query and header names, field resolution, fallbacks |
+
+- A message contains a runtime value or a decision; do not trace that a function started, ended or converted an object.
+- Write a message to one stream, not both.
+- Write per command, input or request, never per object that Jira returns.
+- Public commands trace `$PSBoundParameters` once, in `process` when they have that block.
+- Do not pass `-Debug:$false` or `-Verbose:$false` to nested JiraPS commands, because that hides their requests.
+- Call `AtlassianPS.Configuration\Write-AtlassianDebugMessage` and `Write-AtlassianVerboseMessage`; they add the function name and time.
+
+```powershell
+AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_key]"
 ```
 
 ### REST API Calls
