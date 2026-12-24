@@ -23,6 +23,10 @@
         $Remove,
 
         [Parameter( Mandatory, ParameterSetName = 'ClearLabels' )]
+        [ValidateScript({
+                if (-not $_) { throw '-Clear cannot be $false. Omit it or use -Set, -Add or -Remove.' }
+                return $true
+            })]
         [Switch]
         $Clear,
 
