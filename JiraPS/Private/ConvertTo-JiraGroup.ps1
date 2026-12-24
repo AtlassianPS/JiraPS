@@ -17,7 +17,7 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.Group"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.Group"
 
             $hash = @{
                 Name      = $i.name

@@ -14,7 +14,7 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.IssueTimeTracking"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.IssueTimeTracking"
 
             [AtlassianPS.JiraPS.IssueTimeTracking]@{
                 OriginalEstimate         = $i.originalEstimate

@@ -101,9 +101,12 @@ else {
 
 ### REST API Calls
 
-Jira REST calls go through private `Invoke-JiraRequest` with the resolved connection context:
+Jira REST calls go through private `Invoke-JiraRequest` with the resolved connection context.
+Resolve it once in `begin` from the command's optional `-Connection`, and reuse it for every request, nested lookup and page:
 
 ```powershell
+$requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
+
 $parameter = @{
     URI    = "/rest/api/2/issue/$IssueKey"
     Method = "GET"

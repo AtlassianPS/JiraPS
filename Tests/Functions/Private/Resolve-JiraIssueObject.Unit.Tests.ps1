@@ -44,5 +44,13 @@ InModuleScope JiraPS {
             [Object]::ReferenceEquals((Resolve-JiraIssueObject -InputObject $issue -RequestContext $context), $issue) | Should -BeTrue
             Should -Invoke Get-JiraIssue -Times 0
         }
+
+        It 'rejects a resolved issue from another site without another request' {
+            Mock Get-JiraIssue { throw 'Unexpected issue lookup.' }
+            $issue = [AtlassianPS.JiraPS.Issue]@{ Key = 'TEST-1'; RestURL = 'https://other.example.com/rest/api/2/issue/TEST-1' }
+
+            { Resolve-JiraIssueObject -InputObject $issue -RequestContext $context } | Should -Throw -ErrorId 'JiraObjectOrigin.OtherConnection'
+            Should -Invoke Get-JiraIssue -Times 0
+        }
     }
 }

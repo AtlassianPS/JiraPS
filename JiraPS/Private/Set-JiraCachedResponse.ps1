@@ -20,10 +20,7 @@
         $Response,
 
         [TimeSpan]
-        $CacheExpiry = [TimeSpan]::FromHours(1),
-
-        [String]
-        $CommandName = "Invoke-JiraRequest"
+        $CacheExpiry = [TimeSpan]::FromHours(1)
     )
 
     if (-not $CacheKey -or $Method -ne 'GET') { return }
@@ -34,5 +31,5 @@
         Data   = $Response
         Expiry = (Get-Date).Add($CacheExpiry)
     }
-    Write-Verbose "[$CommandName] Cached response for $CacheKey (expires in $CacheExpiry)"
+    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Cached response for $CacheKey (expires in $CacheExpiry)"
 }

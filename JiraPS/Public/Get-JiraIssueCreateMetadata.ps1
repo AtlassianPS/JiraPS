@@ -20,8 +20,8 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -30,8 +30,8 @@
     }
 
     process {
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         Confirm-JiraObjectOrigin -InputObject $IssueType -RequestContext $RequestContext
         $projectObj = Get-JiraProject -Project $Project -Connection $RequestContext -ErrorAction Stop
@@ -60,11 +60,11 @@
             $parameter[$_] = $PSCmdlet.PagingParameters.$_
         }
 
-        Write-DebugMessage "Invoking JiraMethod with `$parameter"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
         Invoke-JiraRequest -RequestContext $RequestContext @parameter | ConvertTo-JiraCreateMetaField
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

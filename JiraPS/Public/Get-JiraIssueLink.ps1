@@ -16,7 +16,7 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -24,21 +24,21 @@
     }
 
     process {
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         foreach ($link in $IssueLink) {
             if ($null -eq $link.Id -or $link.Id -le 0) { throw 'IssueLink requires a positive issue-link ID.' }
             Confirm-JiraObjectOrigin -InputObject $link -RequestContext $RequestContext
             $_id = $link.Id
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_id]"
-            Write-DebugMessage "Processing `$_id [$_id]"
+            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_id]"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_id [$_id]"
 
             $parameter = @{
                 URI    = $resourceURi -f $_id
                 Method = "GET"
             }
-            Write-DebugMessage "Invoking JiraMethod with `$parameter"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
             Write-Output (ConvertTo-JiraIssueLink -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext))
@@ -46,6 +46,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

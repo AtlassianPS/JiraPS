@@ -21,6 +21,8 @@
     )
 
     process {
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
         $isCloud = Test-JiraCloudServer -RequestContext $requestContext
         $body = @{ emailAddress = $EmailAddress }

@@ -17,11 +17,11 @@
             if ($OutputType) { $converter = "ConvertTo-$OutputType" }
 
             if ($converter -and (Test-Path function:\$converter)) {
-                Write-DebugMessage "Outputting `$result as $OutputType"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Outputting `$result as $OutputType"
                 $item | & $converter
             }
             else {
-                Write-DebugMessage "Outputting `$result"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Outputting `$result"
                 $item
             }
         }

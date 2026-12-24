@@ -26,7 +26,7 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -34,8 +34,8 @@
     }
 
     process {
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $filters = foreach ($item in $Filter) {
             Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
@@ -62,7 +62,7 @@
                 Method = "POST"
                 Body   = ConvertTo-Json $body
             }
-            Write-DebugMessage "Invoking JiraMethod with `$parameter"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($_filter.Name) on connection '$($RequestContext.Name)'", "Add Permission [$Type - $Value]")) {
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
@@ -72,6 +72,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

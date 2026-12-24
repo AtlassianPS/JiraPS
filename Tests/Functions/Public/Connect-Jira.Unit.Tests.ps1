@@ -360,11 +360,56 @@ InModuleScope JiraPS {
             }
         }
 
+        It 'records a custom domain from the gateway as the site and sends its links to the gateway: <Source>' -ForEach @(
+            @{ Source = 'baseUrl'; Metadata = '{"deploymentType":"Cloud","baseUrl":"https://jira.acme.example"}'; Identity = '{"accountId":"review-account"}' }
+            @{ Source = 'myself.self'; Metadata = '{"deploymentType":"Cloud"}'; Identity = '{"accountId":"review-account","self":"https://jira.acme.example/rest/api/2/user?accountId=review-account"}' }
+        ) {
+            $script:reviewMetadata = $Metadata
+            $script:reviewIdentity = $Identity
+            Mock Invoke-WebRequest {
+                switch ($Uri.AbsolutePath) {
+                    '/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/serverInfo' { New-ReviewWebResponse $script:reviewMetadata }
+                    '/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/myself' { New-ReviewWebResponse $script:reviewIdentity }
+                    '/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/issue/1' { New-ReviewWebResponse '{"id":"1","key":"TEST-1"}' }
+                    default { throw "Unexpected request: $($Uri.AbsoluteUri)" }
+                }
+            }
+
+            $connection = Connect-Jira -Name review-custom-domain -Uri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -EmailAddress identity@example.com -ApiToken test-token
+            $issue = Invoke-JiraMethod -Uri https://jira.acme.example/rest/api/2/issue/1 -Connection $connection
+
+            $connection.SiteUri.AbsoluteUri | Should -Be 'https://jira.acme.example/'
+            $issue.key | Should -Be 'TEST-1'
+            Should -Invoke Invoke-WebRequest -Exactly 3 -ParameterFilter { $Uri.Host -eq 'api.atlassian.com' }
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Host -ne 'api.atlassian.com' }
+        }
+
+        It 'ignores a myself.self that names no site: <Self>' -ForEach @(
+            @{ Self = 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/user?accountId=review-account' }
+            @{ Self = 'https://jira.acme.example/secure/ViewProfile.jspa' }
+            @{ Self = 'not a URL' }
+        ) {
+            $script:identitySelf = $Self
+            Mock Invoke-WebRequest {
+                if ($Uri.AbsolutePath.EndsWith('/serverInfo')) {
+                    New-ReviewWebResponse '{}' ([System.Net.HttpStatusCode]::NotFound)
+                }
+                else {
+                    New-ReviewWebResponse (@{ accountId = 'review-account'; self = $script:identitySelf } | ConvertTo-Json -Compress)
+                }
+            }
+
+            $connection = Connect-Jira -Name review-no-site -Uri https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111 -EmailAddress identity@example.com -ApiToken test-token
+
+            $connection.SiteUri | Should -BeNullOrEmpty
+            $connection.DeploymentType | Should -Be 'Cloud'
+        }
+
         It 'rejects invalid site information in authenticated myself.self: <Self>' -ForEach @(
             @{ Self = 'http://site.atlassian.net/rest/api/2/user' }
-            @{ Self = 'https://foreign.example.com/rest/api/2/user' }
             @{ Self = 'https://user:secret@site.atlassian.net/rest/api/2/user' }
             @{ Self = 'https://api.atlassian.com/ex/jira/22222222-2222-2222-2222-222222222222/rest/api/2/user' }
+            @{ Self = 'https://api.atlassian.com/rest/api/2/user' }
         ) {
             $script:identitySelf = $Self
             Mock Invoke-WebRequest {
@@ -384,7 +429,7 @@ InModuleScope JiraPS {
 
         It 'rejects an invalid site origin in explicit gateway metadata: <BaseUrl>' -ForEach @(
             @{ BaseUrl = 'http://site.atlassian.net' }
-            @{ BaseUrl = 'https://foreign.example.com' }
+            @{ BaseUrl = 'https://api.atlassian.com' }
             @{ BaseUrl = 'https://site.atlassian.net/path' }
             @{ BaseUrl = 'https://site.atlassian.net?token=value' }
         ) {

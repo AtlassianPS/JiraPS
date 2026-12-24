@@ -22,9 +22,12 @@
         throw 'Jira resource URI contains an unsupported path escape, fragment or user information.'
     }
 
+    # A dot segment, a backslash or an encoded dot or slash can move the request out of the connection's base path,
+    # such as the Cloud gateway's /ex/jira/<cloudId>, once a proxy or the server normalizes it, while it still carries the connection's credentials.
+    # The path is decoded until it stops changing, so double-encoded forms such as %252e are rejected too.
     $pathToCheck = $raw
     do {
-        if ($pathToCheck.Contains([string][char]92) -or $pathToCheck -match '(?i)%2e|%2f|%5c|(?:^|/)\.\.(?:/|$)') {
+        if ($pathToCheck.Contains('\') -or $pathToCheck -match '(?i)%2e|%2f|%5c|(?:^|/)\.\.(?:/|$)') {
             throw 'Jira resource URI contains an unsupported path escape, fragment or user information.'
         }
 

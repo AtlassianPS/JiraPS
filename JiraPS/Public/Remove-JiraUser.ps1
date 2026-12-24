@@ -16,7 +16,7 @@
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -27,8 +27,8 @@
     }
 
     process {
-        Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage -BoundParameters $PSBoundParameters
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $userObj = Resolve-JiraUser -InputObject $User -RequestContext $RequestContext -ErrorAction Stop
 
@@ -38,11 +38,11 @@
             URI    = $resourceURi -f [Uri]::EscapeDataString($userIdentifier)
             Method = "DELETE"
         }
-        Write-DebugMessage "Invoking JiraMethod with `$parameter"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
         if ($PSCmdlet.ShouldProcess("$($userObj.DisplayName) ($userIdentifier) on connection '$($RequestContext.Name)'", 'Remove user')) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

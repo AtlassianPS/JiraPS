@@ -33,11 +33,9 @@
 
     $Uri = Resolve-JiraResourceUri -Uri $Uri -RequestContext $RequestContext
 
+    # ParseQueryString files names without a value, such as ?expand, under a null key, so each one gets an empty value first.
+    $query = [Web.HttpUtility]::ParseQueryString(($Uri.Query.TrimStart('?') -replace '(^|&)([^&=]+)(?=&|$)', '$1$2='))
     $uriQuery = @{}
-    $queryParts = ($Uri.Query -replace '^\?', '').Split('&') | ForEach-Object {
-        if ($_ -and -not $_.Contains('=')) { "$_=" } else { $_ }
-    }
-    $query = [Web.HttpUtility]::ParseQueryString($queryParts -join '&')
     foreach ($key in $query.AllKeys) {
         if ([String]::IsNullOrEmpty($key)) { continue }
         $values = $query.GetValues($key)
@@ -53,8 +51,10 @@
         if ($tokenPaging -and $internalGetParameter.ContainsKey('startAt')) { throw 'Enhanced-search token paging does not support startAt. Use -Skip to skip items locally.' }
         foreach ($key in @('maxResults', 'startAt')) {
             if (-not $internalGetParameter.ContainsKey($key)) { continue }
-            $value = 0L
-            if (-not [long]::TryParse([String]$internalGetParameter[$key], [ref]$value) -or $value -lt 0 -or ($key -eq 'maxResults' -and $value -eq 0)) {
+            # TryParse rejects what a [long] cast would accept, such as '1.5', '0x10' and a repeated key's array, which stringifies as '1 2'.
+            # It writes the number through [ref] into an existing long variable.
+            $number = 0L
+            if (-not [long]::TryParse([String]$internalGetParameter[$key], [ref]$number) -or $number -lt 0 -or ($key -eq 'maxResults' -and $number -eq 0)) {
                 throw "Paging query parameter $key must be a single valid integer."
             }
         }

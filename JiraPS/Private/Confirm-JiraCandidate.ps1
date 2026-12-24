@@ -22,34 +22,48 @@
     $endpoint = Resolve-JiraEndpoint -Uri $Candidate.BaseUri -ApiToken:($Candidate.AuthenticationMode -eq 'ApiToken') -Headers $Candidate.GetRequestHeaders($Candidate.BaseUri)
     $Candidate.SetEndpoint($endpoint.BaseUri, $endpoint.SiteUri, $endpoint.CloudId)
 
-    $info = $null
+    $verbose = $VerbosePreference -notin 'SilentlyContinue', 'Ignore'
+
+    # Jira serves serverInfo without permissions, so it names the deployment but does not prove the credentials.
+    # A blocked resource counts as metadata without any properties.
+    $info = [PSCustomObject]@{}
     try {
         $info = Invoke-JiraRequest -Uri '/rest/api/2/serverInfo' -RequestContext $Candidate -ErrorAction Stop
     }
     catch {
+        # A proxy or app can block the resource; 401 rejects the credentials and other failures mean a broken endpoint.
         if ($_.FullyQualifiedErrorId -notmatch '^InvalidResponse\.Status(403|404|405)(,|$)') { throw }
-        Write-Verbose 'Jira server information is unavailable.'
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message 'Jira server information is unavailable.' -Cmdlet $PSCmdlet -Verbose:$verbose
     }
 
-    if (($null -ne $info.deploymentType -and
-            ($info.deploymentType -isnot [String] -or
-            (-not [String]::IsNullOrWhiteSpace($info.deploymentType) -and $info.deploymentType -notin @('Cloud', 'Server', 'Data Center')))) -or
+    $metadataDeployment = if (-not [String]::IsNullOrWhiteSpace($info.deploymentType)) { $info.deploymentType }
+    # Jira always answers with one object, so any other JSON came from something else and must not pass as missing metadata.
+    if ($info -isnot [System.Management.Automation.PSCustomObject] -or
+        ($null -ne $info.baseUrl -and $info.baseUrl -isnot [String]) -or
+        ($null -ne $info.deploymentType -and $info.deploymentType -isnot [String]) -or
+        ($metadataDeployment -and $metadataDeployment -notin @('Cloud', 'Server', 'Data Center')) -or
         ($info.product -and $info.product -ne 'Jira')
     ) {
         throw 'The endpoint did not return recognizable Jira server information.'
     }
 
-    $metadataDeployment = if (-not [String]::IsNullOrWhiteSpace($info.deploymentType)) { $info.deploymentType }
     $gatewayDeployment = if ($Candidate.CloudId) { 'Cloud' }
 
-    if ($Candidate.AuthenticationMode -eq 'Anonymous' -and -not $metadataDeployment) {
-        throw 'Anonymous Jira connections require deployment metadata from /rest/api/2/serverInfo. Allow anonymous access to that endpoint or use authenticated Connect-Jira.'
+    # Atlassian serves the REST API of a Cloud custom domain only on the site's atlassian.net address and refuses global API tokens on the custom domain.
+    # Name that address instead of switching to it, so the credentials go only to the host the caller chose.
+    [Uri]$reportedSite = $null
+    if ($metadataDeployment -eq 'Cloud' -and -not $Candidate.CloudId -and $Candidate.BaseUri.Host -notmatch '\.atlassian\.net$' -and
+        [Uri]::TryCreate([String]$info.baseUrl, [UriKind]::Absolute, [ref]$reportedSite) -and
+        $reportedSite.Host -match '^[a-z0-9-]+\.atlassian\.net$'
+    ) {
+        throw "$($Candidate.BaseUri.Host) is a custom domain of the Jira Cloud site $($reportedSite.Host). Connect to https://$($reportedSite.Host) instead."
     }
 
     $username = $null
     $identityDeployment = $null
     $identity = $null
     if ($Candidate.AuthenticationMode -ne 'Anonymous') {
+        # Only myself rejects invalid credentials, and it returns the account; anonymous callers get HTTP 401, so they skip it.
         $identity = Invoke-JiraRequest -Uri '/rest/api/2/myself' -RequestContext $Candidate -ErrorAction Stop
         $hasAccountId = $identity.accountId -is [String] -and -not [String]::IsNullOrWhiteSpace($identity.accountId)
         $hasName = $identity.name -is [String] -and -not [String]::IsNullOrWhiteSpace($identity.name)
@@ -60,48 +74,56 @@
         $username = if ($hasAccountId) { $identity.accountId } else { $identity.name }
     }
 
-    $resolvedDeployment = $null
-    foreach ($deployment in @($metadataDeployment, $gatewayDeployment, $identityDeployment)) {
-        if (-not $deployment) { continue }
-        if (-not $resolvedDeployment) { $resolvedDeployment = $deployment }
+    [Uri]$identityUri = $null
+    $null = [Uri]::TryCreate([String]$identity.self, [UriKind]::Absolute, [ref]$identityUri)
+    # Every Cloud site shares the gateway host, so a self link there must name the site this connection was opened for.
+    if ($Candidate.CloudId -and $identityUri.Host -eq $Candidate.BaseUri.Host -and
+        -not $identityUri.AbsoluteUri.StartsWith($Candidate.BaseUri.AbsoluteUri.TrimEnd('/') + '/', [StringComparison]::OrdinalIgnoreCase)
+    ) {
+        throw 'The Jira Cloud gateway returned the identity of another site.'
+    }
 
-        # Preserve the first source's label while requiring agreement on the Cloud or Server API family.
+    $resolvedDeployment = $null
+    $resolvedSource = $null
+    $sources = [Ordered]@{ serverInfo = $metadataDeployment; gateway = $gatewayDeployment; myself = $identityDeployment }
+    foreach ($source in $sources.Keys) {
+        $deployment = $sources[$source]
+        if (-not $deployment) { continue }
+        if (-not $resolvedDeployment) {
+            $resolvedDeployment = $deployment
+            $resolvedSource = $source
+        }
+
+        # Cloud always reports Cloud and an accountId, and Data Center never returns an accountId, so only a proxy or another product in front of the endpoint disagrees.
+        # Commands choose the Cloud or Server API by this result, so a wrong family would fail later with misleading errors.
         if (($deployment -eq 'Cloud') -ne ($resolvedDeployment -eq 'Cloud')) {
             throw 'Conflicting Jira deployment information from serverInfo, the gateway or myself.'
         }
     }
+    # Cloud always discloses its deployment, so an endpoint without deployment information is self-hosted.
+    if (-not $resolvedDeployment) {
+        $resolvedDeployment = 'Server'
+        $resolvedSource = 'missing deployment information'
+    }
+    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "Jira deployment $resolvedDeployment from $resolvedSource." -Cmdlet $PSCmdlet -Verbose:$verbose
 
+    # A gateway URI names no site, but Jira's resource links name the site, by its custom domain if it has one.
+    # The connection sends requests for site links to the gateway, so the site address never receives the credentials.
     if ($Candidate.CloudId -and -not $Candidate.SiteUri) {
         $siteAddress = $info.baseUrl
-        if ($null -eq $siteAddress -and $identity.self) {
-            [Uri]$identityUri = $null
-            if (-not [Uri]::TryCreate([String]$identity.self, [UriKind]::Absolute, [ref]$identityUri) -or
-                $identityUri.UserInfo -or $identityUri.Fragment
-            ) {
-                throw 'Jira Cloud myself.self must be a valid Jira resource URL.'
-            }
-            if ($identityUri.GetLeftPart('Authority') -eq $Candidate.BaseUri.GetLeftPart('Authority')) {
-                $null = Resolve-JiraResourceUri -Uri $identityUri -RequestContext $Candidate
-            }
-            else {
-                if (-not $identityUri.AbsolutePath.StartsWith('/rest/', [StringComparison]::Ordinal)) {
-                    throw 'Jira Cloud myself.self must be a valid Jira resource URL.'
-                }
-                $siteAddress = $identityUri.GetLeftPart('Authority')
-            }
+        if ($null -eq $siteAddress -and $identityUri -and $identityUri.Host -ne $Candidate.BaseUri.Host -and
+            $identityUri.AbsolutePath.StartsWith('/rest/', [StringComparison]::Ordinal)
+        ) {
+            $siteAddress = $identityUri.GetLeftPart('Authority')
         }
 
         if ($null -ne $siteAddress) {
             [Uri]$siteUri = $null
-            if (-not [Uri]::TryCreate([String]$siteAddress, [UriKind]::Absolute, [ref]$siteUri) -or
-                $siteUri.Scheme -ne 'https' -or $siteUri.Port -ne 443 -or
-                $siteUri.Host -notmatch '^[a-z0-9-]+\.atlassian\.net$' -or
-                $siteUri.AbsolutePath -ne '/' -or $siteUri.UserInfo -or $siteUri.Query -or $siteUri.Fragment
+            if (-not [Uri]::TryCreate($siteAddress, [UriKind]::Absolute, [ref]$siteUri) -or
+                $siteUri.Scheme -ne 'https' -or $siteUri.Host -eq $Candidate.BaseUri.Host -or $siteUri.PathAndQuery -ne '/' -or $siteUri.UserInfo -or $siteUri.Fragment
             ) {
                 throw 'Jira Cloud baseUrl or myself.self must identify a valid HTTPS site origin.'
             }
-
-            # Jira returns site URLs in resource links even when validation uses the gateway.
             $Candidate.SetEndpoint($Candidate.BaseUri, $siteUri, $Candidate.CloudId)
         }
     }

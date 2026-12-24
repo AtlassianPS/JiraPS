@@ -12,231 +12,321 @@ permalink: /docs/JiraPS/about/authentication.html
 
 # SHORT DESCRIPTION
 
-Connect to Jira, choose an identity and migrate v2 session scripts.
+Connect to Jira Cloud or Data Center, choose which connection a command uses, and migrate v2 session scripts.
 
 # LONG DESCRIPTION
 
-JiraPS keeps named live connections in AtlassianPS.Configuration, which also stores non-secret endpoint profiles.
-The shared [authentication guide](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html) describes token handling and profiles.
+JiraPS signs in through `Connect-Jira`, which returns a named connection for the current PowerShell session.
+Commands use the default connection, or the one you pass with `-Connection`.
+AtlassianPS.Configuration holds the live connections and the saved endpoint profiles that survive a restart.
+
+This guide covers what is specific to Jira.
+The shared [authentication guide](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html) of AtlassianPS.Configuration explains how to pass secrets safely, save profiles, use several connections and send routing headers.
+
 This Jira candidate is experimental.
 
 ## Quick start
 
 ```powershell
-Connect-Jira 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $env:JIRA_API_TOKEN
+$token = Read-Host 'Jira API token' -AsSecureString
+Connect-Jira 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $token
 Get-JiraIssue -Key PROJ-1
-$admin = Connect-Jira 'https://work.atlassian.net' -Name admin -EmailAddress 'admin@example.com' -ApiToken (Read-Host 'Admin Jira token' -AsSecureString)
-Get-JiraIssue -Key PROJ-1 -Connection $admin
-Get-JiraConnection
-Select-JiraConnection admin
-Disconnect-Jira admin
+Disconnect-Jira work.atlassian.net
 ```
 
 The first connection is named after its host, `work.atlassian.net`, and becomes the Jira default.
-Opening admin leaves the first connection selected unless Default is requested.
-An explicit per-call connection does not change the default.
-Disconnecting the default leaves the other connections unselected; the next connection you open becomes the default.
+Later commands use the default until you select another one or disconnect it.
 
-Ordinary Jira commands accept an optional Connection: a connection object or the name of an active connection.
-Use Connect-Jira to set the endpoint and authentication.
-Tab completion offers the names of the active connections; an unknown name is an error before any request.
-Passing a connection that is null, such as the result of a lookup that found nothing, is an error rather than a silent fallback to the default.
-The same checks apply to connection names set through `$PSDefaultParameterValues`.
+## Choose how to sign in
 
-## Using a connection in a pipeline
-
-Pass the connection to each command that uses it.
-
-```powershell
-Get-JiraIssue -Key PROJ-1 -Connection admin | Set-JiraIssue -Summary 'Updated summary' -Connection admin -WhatIf
-```
-
-JiraPS rejects objects that identify a different site.
-A key or ID alone carries no site information, so JiraPS looks it up on the selected site.
-Keep the original object in the pipeline to preserve the site check.
-
-## Deployment support
-
-| Deployment | Inputs | Request authentication |
+| Deployment | Supply | Sent as |
 | --- | --- | --- |
-| Jira Cloud | EmailAddress plus ApiToken, either string or SecureString | Basic email/token, with automatic site discovery and API endpoint resolution |
-| Jira Cloud compatibility | PSCredential containing email and API token | Basic at the selected endpoint; use explicit ApiToken inputs for automatic scoped-token routing |
-| Jira Data Center | PersonalAccessToken, either string or SecureString | Bearer without a username |
-| Jira Data Center | PSCredential containing username/password | Basic |
-| Permitted anonymous endpoints | Anonymous | Fresh anonymous context |
+| Jira Cloud | `-EmailAddress` and `-ApiToken` | Basic authentication through the Atlassian API gateway, found by site discovery |
+| Jira Cloud, compatibility | `-Credential` with your email address and API token | Basic authentication directly to the site; scoped API tokens do not work this way |
+| Jira Data Center | `-PersonalAccessToken`, alias `-PAT` | Bearer token, without a username |
+| Jira Data Center | `-Credential` with a username and password | Basic authentication |
+| Endpoint that allows anonymous access | `-Anonymous` | No authentication |
 
-Use HTTPS for production endpoints.
+Token parameters accept a nonempty string or a SecureString.
+Without any authentication parameter, PowerShell prompts for a credential.
+`Connect-Jira` never prompts for a missing API token, because the prompt would show the secret.
+
+Use HTTPS for production endpoints, because Basic authentication encodes credentials without encrypting them.
 Explicit HTTP endpoints remain available for local Data Center test environments.
-No browser OAuth, SSO, automatic refresh or cookie-login requirement is added.
+JiraPS does not implement browser OAuth, SSO, cookie login or automatic token refresh.
 
-## Deployment discovery on restricted installations
-
-Connect-Jira prefers a recognized deploymentType from serverInfo without requiring a version.
-If metadata is absent or restricted with HTTP 403, 404 or 405, a successful myself response identifies Cloud through accountId or Server/Data Center through name.
-A resolved Cloud gateway also provides Cloud evidence.
-When connecting directly to a gateway, site resource links come from the baseUrl of serverInfo or, for an authenticated connection, from the self link of myself; relative resources remain available when neither is present.
-Conflicting evidence or a response containing both identity formats fails.
-Authentication, network, TLS and server failures remain errors.
-
-Deployment detection is automatic; Server and Data Center use the same API family.
-Every authenticated connection validates the current user through myself, including when serverInfo supplies deployment metadata.
-
-Anonymous connections require recognized deployment metadata from /rest/api/2/serverInfo.
-If that endpoint is restricted or does not identify the deployment, allow anonymous access to it or use an authenticated connection.
-
-## Authentication examples
-
-Choose the authentication method supported by your Jira deployment.
-Each example creates a connection and uses it for a Jira operation.
-
-### Jira Cloud API token
+### Jira Cloud with an API token
 
 ```powershell
 $token = Read-Host 'Jira API token' -AsSecureString
-$cloud = Connect-Jira -Name cloud -Uri 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $token
+$cloud = Connect-Jira 'https://work.atlassian.net' -Name cloud -EmailAddress 'me@example.com' -ApiToken $token
 Get-JiraIssue -Key PROJ-1 -Connection $cloud
 ```
 
-Supply the normal Cloud site URL and your authentication email.
-Connect-Jira discovers the API gateway and validates the supplied identity before returning the connection.
+Use your site's original `https://<site>.atlassian.net` address and the email address of your Atlassian account.
+If you normally open Jira through a custom domain, ask your administrator for the original address.
+[Atlassian does not support REST API tokens on custom domains](https://jira.atlassian.com/browse/AX-649).
+Classic and scoped API tokens both work; [Jira Cloud site discovery](#jira-cloud-site-discovery) explains how.
+Create tokens in your [Atlassian account](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/).
 
-### Data Center personal access token
+### Jira Data Center with a personal access token
 
 ```powershell
 $token = Read-Host 'Jira PAT' -AsSecureString
-$internal = Connect-Jira -Name internal -Uri 'https://jira.example.com/jira' -PersonalAccessToken $token
+$internal = Connect-Jira 'https://jira.example.com/jira' -Name internal -PersonalAccessToken $token
 Get-JiraProject -Connection $internal
 ```
 
-Use the Data Center endpoint, including its context path when Jira is hosted below /jira.
-A PAT authenticates without a username.
+Include the context path when Jira is hosted below one, such as `/jira`.
+A personal access token authenticates without a username.
 
 ### Username and password
 
 ```powershell
-$credential = Get-Credential
-$basic = Connect-Jira -Name basic -Uri 'https://jira.example.com/jira' -Credential $credential
+$basic = Connect-Jira 'https://jira.example.com/jira' -Name basic -Credential (Get-Credential)
 Get-JiraIssue -Key PROJ-1 -Connection $basic
 ```
 
-Supply a Data Center username and password through the credential prompt.
-For Jira Cloud credential compatibility, the credential contains an email and API token; use EmailAddress with ApiToken for automatic site discovery and scoped-token routing.
+Enter a Data Center username and password at the prompt.
+For Jira Cloud, a credential with your email address and API token connects directly to the site.
+If Jira rejects it, `Connect-Jira` warns that scoped tokens need `-EmailAddress` with `-ApiToken`.
 
 ### Anonymous access
 
 ```powershell
-$public = Connect-Jira -Name public -Uri 'https://jira.example.com' -Anonymous
+$public = Connect-Jira 'https://jira.example.com' -Name public -Anonymous
 Get-JiraProject -Connection $public
 ```
 
-The endpoint and requested operation must permit anonymous access.
-Anonymous is explicit and never borrows an existing connection's identity.
-Ordinary Jira commands use their selected connection.
-Create an anonymous connection explicitly when the endpoint permits it.
+The endpoint and each requested operation must permit anonymous access.
+An anonymous connection never borrows the identity of another connection.
+When Jira omits the deployment type, check the [deployment JiraPS selects](#deployment-detection) with `Connect-Jira -Verbose`.
 
-### Saved endpoint profiles
+## Scenarios
+
+### Reuse a site after restarting PowerShell
+
+Save the endpoint once.
 
 ```powershell
 Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://work.atlassian.net'
+```
+
+In each new session, supply the token again and connect with the profile.
+
+```powershell
 $token = Read-Host 'Jira API token' -AsSecureString
 Get-AtlassianServerConfiguration -Name work | Connect-Jira -EmailAddress 'me@example.com' -ApiToken $token
 Get-JiraIssue -Key PROJ-1 -Connection work
 ```
 
-The saved profile can be reused in another PowerShell session.
-It stores endpoint settings; supply authentication each time you create a live connection.
-A piped profile names the connection unless Name is supplied.
+A profile stores endpoint settings, never authentication.
+A piped profile names the connection unless you pass `-Name`.
 A profile of another product fails before any request is sent.
 
-### Routing headers
+### Run a script in a CI pipeline
+
+```powershell
+$jira = Connect-Jira 'https://work.atlassian.net' -Name ci -EmailAddress $env:JIRA_EMAIL -ApiToken $env:JIRA_API_TOKEN
+Get-JiraIssue -Query 'project = PROJ AND status = "Ready for release"' -Connection $jira |
+    Invoke-JiraIssueTransition -Transition 'Released' -Connection $jira -WhatIf
+```
+
+Replace the status and transition with names from your workflow and review the preview before removing `-WhatIf`.
+Read the token from a secret variable of the pipeline so it never appears in the script.
+Name the connection, so the script fails early with a clear error if the name is already in use.
+Pass the connection to every command, so a later change of the default cannot redirect the script.
+The connection ends with the PowerShell process; jobs, runspaces and new processes must connect again.
+
+### Work on two sites
+
+```powershell
+$workToken = Read-Host 'Work API token' -AsSecureString
+$labToken = Read-Host 'Lab personal access token' -AsSecureString
+Connect-Jira 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $workToken -Default
+Connect-Jira 'https://jira.lab.example.com' -Name lab -PersonalAccessToken $labToken
+
+Get-JiraIssue -Key PROJ-1                  # work.atlassian.net, the default
+Get-JiraIssue -Key LAB-7 -Connection lab   # lab, for this command only
+Select-JiraConnection lab                  # lab becomes the default
+Get-JiraConnection                         # lists both connections
+```
+
+Opening `lab` leaves the first connection the default unless you pass `-Default` to `Connect-Jira`.
+`-Connection` takes a connection object or the name of an active connection, and tab completion offers the names.
+Names are unique within Jira and are not case sensitive; connecting with a name in use fails before any request.
+An explicit `-Connection` never changes the default.
+
+`Disconnect-Jira lab` removes the connection and its cached responses.
+Disconnecting the default leaves no default; the next connection you open, or the one you select, becomes the default.
+
+### Read as yourself and change as an administrator
+
+```powershell
+$site = 'https://work.atlassian.net'
+$reader = Connect-Jira $site -Name reader -EmailAddress 'me@example.com' -ApiToken (Read-Host 'My Jira token' -AsSecureString)
+$admin = Connect-Jira $site -Name admin -EmailAddress 'admin@example.com' -ApiToken (Read-Host 'Admin Jira token' -AsSecureString)
+Get-JiraIssue -Key PROJ-1 -Connection $reader |
+    Set-JiraIssue -Summary 'Updated summary' -Connection $admin -WhatIf
+```
+
+Each command uses its own connection, so one pipeline can read with your account and write with another.
+Objects carry the site they were read from, and a command rejects objects from a different site before sending a request.
+Two accounts on the same site can share objects.
+A key or ID alone carries no site, so JiraPS looks it up on the selected connection.
+To act on an item of another site, pass its key or ID on purpose rather than the object.
+
+### Set the connection once for several commands
+
+Commands resolve connection names set through `$PSDefaultParameterValues` with the same checks as an explicit `-Connection`.
+
+```powershell
+& {
+    $PSDefaultParameterValues = @{} + $PSDefaultParameterValues
+    $PSDefaultParameterValues['*-Jira*:Connection'] = 'admin'
+    Get-JiraIssue -Key PROJ-1 | Set-JiraIssue -Summary 'Updated summary' -WhatIf
+}
+```
+
+The script block works on a local copy, so your previous defaults survive even if a command fails.
+The optional [Spread module](https://www.powershellgallery.com/packages/Spread/1.1.1.0) offers a shorter form that applies to every command with a `-Connection` parameter in the block.
+
+```powershell
+Invoke-WithParameter -ScriptBlock {
+    Get-JiraIssue -Key PROJ-1 | Set-JiraIssue -Summary 'Updated summary' -WhatIf
+} -Connection admin
+```
+
+## Choosing a connection
+
+Commands that send requests accept a connection object or the name of an active connection through `-Connection`.
+Omitting it uses the selected Jira default.
+An unknown name is an error before any request.
+Passing `$null`, such as the result of a lookup that found nothing, is an error rather than a silent fallback to the default.
+A connection name in `$PSDefaultParameterValues` that no longer exists stops the command in the same way.
+
+One command uses one resolved connection for nested lookups, retries and pagination.
+Authentication belongs to `Connect-Jira`; commands have no per-call `-Credential`.
+For a different identity or endpoint, create another connection and pass it to the command.
+`Invoke-JiraMethod` selects its connection the same way.
+`New-JiraUser` and `Set-JiraUser` use `-EmailAddress` only for the user's email field.
+
+Confirmation prompts and `-WhatIf` name the selected connection and the affected resource.
+
+## Routing headers
 
 ```powershell
 Add-AtlassianServerConfiguration -Name internal -Type Jira -Uri 'https://jira.example.com' -Headers @{ 'X-Route' = 'blue' }
+$token = Read-Host 'Jira PAT' -AsSecureString
 Get-AtlassianServerConfiguration -Name internal | Connect-Jira -PersonalAccessToken $token
+Invoke-JiraMethod '/rest/api/2/myself' -Connection internal -Headers @{ 'X-Route' = 'green' }
 ```
 
-Headers saved with a profile are sent with every request of the connection created from it, such as the routing headers a proxy or load balancer expects.
-Save only non-secret values because profiles store headers in plain text.
-Configuration rejects common credential headers such as `Authorization`, `Proxy-Authorization` and `Cookie`.
-The headers go only to the scheme, host and port of the profile's URI.
-When using `-ApiToken`, only site discovery carries them.
-JiraPS omits them from requests to the Jira Cloud API gateway.
-`Invoke-JiraMethod -Headers` overrides a saved header for that one request.
+Save headers that a proxy or load balancer expects with the profile.
+The connection created from the profile sends them with every request to the profile's scheme, host and port.
 A connection created without a piped profile has no saved headers.
-Piping a profile with headers together with a Uri of another site fails before any request is sent.
-With `-Verbose` or `-Debug`, each request lists the names of the headers it sends; only `Accept` and `Content-Type` show their values.
+Piping a profile with headers together with a `-Uri` of another site fails before any request is sent.
 
-## Cloud site and API endpoints
+With `-ApiToken`, only site discovery carries the saved headers.
+Requests to the Atlassian API gateway and other hosts never carry them.
+`Invoke-JiraMethod -Headers` overrides a saved header for one request, as the last line shows.
 
-Supply your normal HTTPS commercial Atlassian site URL.
-For ApiToken authentication, JiraPS reads /_edge/tenant_info without authentication, validates cloudId and builds the fixed api.atlassian.com Jira gateway route.
-Discovery does not prove the supplied identity; Connect also validates Jira metadata and the authenticated myself endpoint.
-Failed discovery does not select Data Center or change an existing default.
+Profiles store headers in plain text, so save only non-secret values.
+Configuration rejects common credential headers such as `Authorization`, `Proxy-Authorization` and `Cookie`.
 
-| Context value | Meaning |
+## Jira Cloud site discovery
+
+![Connect-Jira reads the cloudId from the site without credentials, builds the api.atlassian.com gateway route, and validates serverInfo and myself there with the email address and API token](diagrams/cloud-connect.svg)
+
+Supply the HTTPS URL of your commercial Atlassian Cloud site.
+With `-ApiToken`, JiraPS reads `/_edge/tenant_info` from the site without authentication, validates the cloudId, and builds the fixed `api.atlassian.com` gateway route for Jira.
+Atlassian's [API token guide](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) documents this gateway for scoped tokens; JiraPS uses it for classic tokens too.
+Discovery does not prove your identity; `Connect-Jira` then validates Jira metadata and `myself` through the gateway.
+Failed discovery does not fall back to Data Center or change the existing default.
+
+| Connection property | Meaning |
 | --- | --- |
-| SiteUri | The user's browser site URL |
+| SiteUri | The site address JiraPS uses to recognize links in responses |
 | CloudId | Non-secret identifier returned by site discovery |
-| BaseUri | Frozen API route, such as https://api.atlassian.com/ex/jira/cloudId |
+| BaseUri | Fixed API route, such as `https://api.atlassian.com/ex/jira/<cloudId>` |
 
-The gateway prefix survives leading-slash resources, nested lookups, retries and pagination.
-Matching site REST URLs returned by Jira are translated to the selected gateway.
-Another cloudId, another product path, unexpected origin or encoded path escape is rejected before authentication is attached.
+The gateway route survives leading-slash resources, nested lookups, retries and pagination.
+Site REST URLs returned by Jira are translated to the same gateway.
+Another cloudId, another product path, an unexpected origin or an encoded path escape is rejected before authentication is attached.
+JiraPS infers no token kind from its length or prefix, and never retries a request against another authentication endpoint.
 
-Explicit gateway endpoints are an advanced alternative when site discovery is unavailable.
-Without Name, a connection to an explicit gateway endpoint is named `api.atlassian.com`; pass Name to open more than one.
-Custom domains and other Atlassian environments require separately validated support; JiraPS does not guess their gateway.
-
-Atlassian's [API-token guide](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) documents gateway routing for scoped tokens.
-No token kind is inferred from its length or prefix, and domain operations do not retry against another authentication endpoint.
+You can connect to an explicit gateway URL when site discovery is unavailable.
+Without `-Name`, such a connection is named `api.atlassian.com`; pass `-Name` to open more than one.
+JiraPS learns the site from `baseUrl` in `serverInfo` or, for an authenticated connection, from the `self` link of `myself`; relative resources still work when neither is present.
+If the gateway reports a custom site address, JiraPS can recognize REST links for that site.
+Requests still go to the gateway.
 
 ## Permissions and scopes
 
-Creation-time identity validation needs permission to access Jira and the scopes documented for [Get current user](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-myself/#api-rest-api-3-myself-get).
-Its classic scope is read:jira-user; granular alternatives include read:application-role:jira, read:group:jira, read:user:jira and read:avatar:jira.
-Issue retrieval needs the scopes of [Get issue](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get), in addition to project and issue permissions.
-A successful Connect does not establish access to every operation.
-For a read-only scoped API token that validates identity and reads issues, the complete classic scope list is `read:jira-user` and `read:jira-work`.
-A 401 with "scope does not match" or a 403 can indicate missing scopes; check the requested operation before replacing otherwise valid credentials.
+`Connect-Jira` validates your identity with [Get current user](https://developer.atlassian.com/cloud/jira/platform/rest/v2/api-group-myself/#api-rest-api-2-myself-get).
+A scoped token needs its classic scope `read:jira-user`, or the granular scopes `read:application-role:jira`, `read:group:jira`, `read:user:jira` and `read:avatar:jira`.
+Each command needs the scopes of its operation as well, such as those of [Get issue](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get), plus the project and issue permissions of the account.
+For a read-only token that connects and reads issues, the complete classic scope list is `read:jira-user` and `read:jira-work`.
+A successful connection does not grant access to every operation.
 
-## Connection selection
+A 401 with "scope does not match", or a 403, can mean the token lacks a scope.
+Check the scopes of the failing operation before you replace otherwise valid credentials.
 
-```powershell
-Get-JiraIssue -Issue PROJ-1 -Connection work
-Select-JiraConnection work
-Get-JiraIssue -Issue PROJ-2
-```
+## Deployment detection
 
-Connection chooses an active Jira connection, by object or by name, for an operation.
-Omitting Connection uses the selected Jira default.
-Nested lookups, retries and subsequent pages reuse that same resolved context.
-Authentication is supplied when creating the connection; per-call Credential and the Session alias are removed.
-For a different identity or endpoint, create another connection with Connect-Jira and pass it to the command.
-New-JiraUser and Set-JiraUser use EmailAddress only for the user field.
-Invoke-JiraMethod selects its connection the same way; authentication belongs on Connect-Jira.
+Detection is automatic; Server and Data Center use the same API family.
+`Connect-Jira` prefers a recognized `deploymentType` from `serverInfo` and does not need a Jira version.
+Every authenticated connection also validates the current user through `myself`.
+
+When `serverInfo` is absent or returns HTTP 403, 404 or 405, an authenticated connection identifies the deployment from `myself`: `accountId` means Cloud, `name` means Server or Data Center.
+A resolved Cloud gateway is also Cloud evidence.
+Conflicting evidence, or a response with both identity formats, fails before the connection is registered.
+Authentication, network, TLS and server failures remain errors.
+
+Anonymous connections skip `myself`.
+If `serverInfo` omits the deployment type or returns HTTP 403, 404 or 405, JiraPS treats an explicit Cloud gateway as Cloud and otherwise assumes Server.
+In that case, connecting does not confirm anonymous access to the site.
+
+## Troubleshooting
+
+Run `Connect-Jira` or the failing command with `-Verbose` or `-Debug`.
+Each request lists the names of the headers it sends, including discovery and retries; only `Accept` and `Content-Type` show their values.
+Debug output hides authentication values.
 
 ## Migration from JiraPS v2
 
 | Removed interface | Replacement |
 | --- | --- |
-| New-JiraSession | Connect-Jira with an explicit endpoint or saved profile |
-| Get-JiraSession | Get-JiraConnection; use Default for the selected Jira connection |
-| Set-JiraSession | Select-JiraConnection |
-| Remove-JiraSession | Disconnect-Jira |
-| Session parameter | Connection |
-| Get-JiraConfigServer | Get-JiraConnection endpoint properties or an explicit shared profile |
-| Set-JiraConfigServer | Add/Set-AtlassianServerConfiguration for a named endpoint profile |
-| Credential-only request or per-call credential override | Create a connection with authentication and pass Connection |
-| AtlassianPS.JiraPS.Session | AtlassianPS.Connection |
-| Invoke-JiraMethod StoreSession | Connect-Jira |
+| `New-JiraSession` | `Connect-Jira` with an endpoint or a piped saved profile |
+| `Get-JiraSession` | `Get-JiraConnection`; `-Default` returns the selected connection |
+| `Set-JiraSession` | `Select-JiraConnection` |
+| `Remove-JiraSession` | `Disconnect-Jira` |
+| `-Session` parameter | `-Connection` |
+| `Get-JiraConfigServer` | The endpoint properties of `Get-JiraConnection`, or `Get-AtlassianServerConfiguration` |
+| `Set-JiraConfigServer` | `Add-AtlassianServerConfiguration` or `Set-AtlassianServerConfiguration` for a named profile |
+| Per-call `-Credential` | Create a connection with authentication and pass `-Connection` |
+| `Invoke-JiraMethod -StoreSession` | `Connect-Jira` |
+| `JiraPS.Session` type | `AtlassianPS.Connection` |
 
-No command imports the installed module's legacy server_config automatically.
+No command imports the legacy `server_config` file automatically; save the endpoint again as a profile.
 Saved profiles and live connections remain independent.
-JiraAgilePS's existing package still pins JiraPS 2.16.0 and has not adopted this v3 contract.
-Use separate processes for existing Agile/v2 workflows and the v3 candidate.
+The [v3 migration guide](https://atlassianps.org/docs/JiraPS/about/migration-v3.html) has before and after examples for the other changes.
+
+The published JiraAgilePS still requires JiraPS 2.16.0 and does not use v3 connections.
+Run existing JiraAgilePS or v2 scripts in a separate PowerShell process from v3 scripts.
 
 # SEE ALSO
 
 [about_AtlassianPS_Authentication](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html)
 
+[about_JiraPS_MigrationV3](https://atlassianps.org/docs/JiraPS/about/migration-v3.html)
+
 [Connect-Jira](https://atlassianps.org/docs/JiraPS/commands/Connect-Jira/)
+
+[Get-JiraConnection](https://atlassianps.org/docs/JiraPS/commands/Get-JiraConnection/)
+
+[Select-JiraConnection](https://atlassianps.org/docs/JiraPS/commands/Select-JiraConnection/)
+
+[Disconnect-Jira](https://atlassianps.org/docs/JiraPS/commands/Disconnect-Jira/)
+
+[Add-AtlassianServerConfiguration](https://atlassianps.org/docs/AtlassianPS.Configuration/commands/Add-ServerConfiguration/)

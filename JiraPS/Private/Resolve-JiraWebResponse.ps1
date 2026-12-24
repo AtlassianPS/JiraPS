@@ -35,10 +35,7 @@
         [Parameter( Mandatory )]
         [ValidateNotNullOrEmpty()]
         [System.Management.Automation.PSCmdlet]
-        $Cmdlet,
-
-        [String]
-        $CommandName = "Invoke-JiraRequest"
+        $Cmdlet
     )
 
     $fromCache = $PSBoundParameters.ContainsKey('CachedResponse')
@@ -46,13 +43,13 @@
         if ($Exception) {
             WriteError -ErrorRecord $Exception -ErrorId $Exception.FullyQualifiedErrorId -Category $Exception.CategoryInfo.Category -Cmdlet $Cmdlet
         }
-        else { Write-Verbose "[$CommandName] No Web result object was returned from. This is unusual!" }
+        else { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "No Web result object was returned from. This is unusual!" }
         return
     }
 
     # In PowerShellCore (v6+) the StatusCode of an exception is somewhere else
     if (-not ($statusCode = $WebResponse.StatusCode)) { $statusCode = $WebResponse.Exception.Response.StatusCode }
-    Write-Verbose "[$CommandName] Status code: $($statusCode)"
+    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Status code: $($statusCode)"
 
     if (-not $fromCache -and [int]$statusCode -ge 400) {
         Resolve-ErrorWebResponse -Exception $Exception -StatusCode ([Net.HttpStatusCode][int]$statusCode) -Cmdlet $Cmdlet
@@ -64,7 +61,7 @@
     if (-not $fromCache -and -not $WebResponse.Content) {
         # No content, although statusCode < 400
         # This could be wanted behavior of the API
-        Write-Verbose "[$CommandName] No content was returned from."
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "No content was returned from."
         return
     }
 
@@ -77,7 +74,7 @@
     # ConvertFrom-Json yields $null (PS7+) or @() (PS5.1) for an empty JSON array ("[]"); only cache when there is actual content.
     # Check both null and empty collection to handle cross-version differences.
     if (-not $fromCache -and $null -ne $response -and @($response).Count -gt 0) {
-        Set-JiraCachedResponse -CacheKey $CacheKey -Method $Method -Response $response -CacheExpiry $CacheExpiry -CommandName $CommandName
+        Set-JiraCachedResponse -CacheKey $CacheKey -Method $Method -Response $response -CacheExpiry $CacheExpiry
     }
 
     if ($Paging) { Invoke-PaginatedRequest -Response $response @BoundParameters } else { $response }

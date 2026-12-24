@@ -14,7 +14,7 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.Version"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.Version"
 
             $hash = @{
                 ID          = $i.id

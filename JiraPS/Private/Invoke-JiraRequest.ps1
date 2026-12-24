@@ -37,13 +37,16 @@
         [Switch]$Discovery
     )
 
+    $traceDebug = $DebugPreference -notin 'SilentlyContinue', 'Ignore'
+    $traceVerbose = $VerbosePreference -notin 'SilentlyContinue', 'Ignore'
+
     if ($PSCmdlet.ParameterSetName -eq 'Discovery') {
-        if (-not $Discovery) { throw 'Supply -Discovery to request unauthenticated endpoint discovery.' }
+        # No connection exists yet, so the caller's Invoke-WebRequest defaults must not add credentials or sessions.
         $PSDefaultParameterValues = @{}
         $parameters = @{
             Uri                = $Uri
             Method             = 'Get'
-            Headers            = (Join-Hashtable -Hashtable $Headers, @{ Accept = 'application/json' })
+            Headers            = (Join-Hashtable -Hashtable $script:DefaultHeaders, $Headers)
             MaximumRedirection = 0
             UseBasicParsing    = $true
             TimeoutSec         = 30
@@ -51,8 +54,8 @@
             Verbose            = $false
             Debug              = $false
         }
-        Write-DebugMessage -BoundParameters @{ Headers = $parameters.Headers }
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Verbose:($VerbosePreference -notin 'SilentlyContinue', 'Ignore')
+        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Debug }
+        if ($traceVerbose) { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Verbose }
         $previousProtocol = Set-TlsLevel -Tls12
         try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
         finally { Set-TlsLevel -Revert $previousProtocol }
@@ -62,6 +65,7 @@
         return ($response.Content | ConvertFrom-Json -ErrorAction Stop)
     }
 
+    # A candidate connection only proves its credentials before it is registered.
     if ($RequestContext.State -eq 'Candidate' -and
         ($Method -ne 'Get' -or $Uri.OriginalString -notin @('/rest/api/2/serverInfo', '/rest/api/2/myself'))
     ) {
@@ -70,17 +74,12 @@
     if ($InFile -and $PSBoundParameters.ContainsKey('Body')) { throw 'An attachment upload cannot also supply Body.' }
     if ($Paging -and $PSCmdlet.PagingParameters.First -eq 0 -and -not $PSCmdlet.PagingParameters.IncludeTotalCount) { return }
 
-    # The effective headers are traced before sending, so the caller's partial set is left out here.
-    if ($DebugPreference -notin 'SilentlyContinue', 'Ignore') {
-        $traceParameters = @{} + $PSBoundParameters
-        $traceParameters.Remove('Headers')
-        $traceParameters.Remove('ContentType')
-        Write-DebugMessage -BoundParameters $traceParameters
-    }
     $resource = Resolve-JiraRequestContext -Uri $Uri -RequestContext $RequestContext -GetParameter $GetParameter -DefaultPageSize $PageSize -Paging:$Paging -Cmdlet $PSCmdlet
+    # Retries and later pages are requested with these bound parameters, so they keep the resolved query and path.
     $PSBoundParameters['GetParameter'] = $resource.GetParameter
     if ($Paging) { $PSBoundParameters['Uri'] = $resource.Uri }
 
+    # The connection owns authentication; a default that sets credentials or sessions would bypass or duplicate it.
     $PSDefaultParameterValues = Resolve-DefaultParameterValue -Reference $global:PSDefaultParameterValues -CommandName 'Invoke-WebRequest'
     foreach ($key in $PSDefaultParameterValues.Keys) {
         if ($key -match ':(Credential|Certificate|CertificateThumbprint|UseDefaultCredentials|WebSession|SessionVariable|Authentication|Token|PreserveAuthorizationOnRedirect)$') {
@@ -89,7 +88,8 @@
     }
     # The connection returns its saved headers only for the authority it was created for, so the Cloud gateway and foreign hosts get none.
     $connectionHeaders = $RequestContext.GetRequestHeaders($resource.PaginatedUri)
-    foreach ($headerSet in @($Headers, $PSDefaultParameterValues['Invoke-WebRequest:Headers'], $connectionHeaders)) {
+    $callerDefaultHeaders = $PSDefaultParameterValues['Invoke-WebRequest:Headers']
+    foreach ($headerSet in @($Headers, $callerDefaultHeaders, $connectionHeaders)) {
         if ($headerSet -and @($headerSet.PSBase.Keys | Where-Object { $_ -match '^(Authorization|Proxy-Authorization|Cookie|Cookie2)$' }).Count) {
             throw 'Authentication headers are unsupported. Use the Jira authentication parameters.'
         }
@@ -108,7 +108,6 @@
         OutFile         = $OutFile
         BoundParameters = $PSBoundParameters
         Cmdlet          = $Cmdlet
-        CommandName     = $Cmdlet.MyInvocation.MyCommand.Name
     }
     if ($cached) {
         Resolve-JiraWebResponse @responseParameters -CachedResponse $cached.Data
@@ -118,7 +117,7 @@
     $request = @{
         Uri                = $resource.PaginatedUri
         Method             = $Method
-        Headers            = (Join-Hashtable -Hashtable $script:DefaultHeaders, $PSDefaultParameterValues['Invoke-WebRequest:Headers'], $connectionHeaders, $Headers)
+        Headers            = (Join-Hashtable -Hashtable $script:DefaultHeaders, $callerDefaultHeaders, $connectionHeaders, $Headers)
         RequestContext     = $RequestContext
         TimeoutSec         = $TimeoutSec
         DefaultContentType = $script:DefaultContentType
@@ -127,23 +126,33 @@
         if ($PSBoundParameters.ContainsKey($key)) { $request[$key] = $PSBoundParameters[$key] }
     }
     $splat = New-JiraWebRequestSplat @request
-    if ($DebugPreference -notin 'SilentlyContinue', 'Ignore' -or $VerbosePreference -notin 'SilentlyContinue', 'Ignore') {
-        $effectiveHeaders = $splat.Headers.Clone()
+
+    if ($traceDebug -or $traceVerbose) {
+        # Trace the headers that are sent, including defaults, routing, authorization and content type, instead of the caller's Headers and ContentType.
+        $sentHeaders = $splat.Headers.Clone()
         if ($splat.InFile) {
             # Both upload wrappers add these headers and generate the multipart boundary at send time.
-            $effectiveHeaders['X-Atlassian-Token'] = '[REDACTED]'
-            $effectiveHeaders['Content-Type'] = 'multipart/form-data'
+            $sentHeaders['X-Atlassian-Token'] = 'nocheck'
+            $sentHeaders['Content-Type'] = 'multipart/form-data'
         }
-        elseif ($splat.ContentType) { $effectiveHeaders['Content-Type'] = $splat.ContentType }
-        Write-DebugMessage -BoundParameters @{ Headers = $effectiveHeaders }
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $effectiveHeaders } -Cmdlet $PSCmdlet -Verbose:($VerbosePreference -notin 'SilentlyContinue', 'Ignore')
+        elseif ($splat.ContentType) { $sentHeaders['Content-Type'] = $splat.ContentType }
+
+        # Configuration redacts every header value except Accept and Content-Type, and the Body.
+        $traceParameters = @{} + $PSBoundParameters
+        $traceParameters.Remove('ContentType')
+        $traceParameters['Headers'] = $sentHeaders
+        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $traceParameters -Cmdlet $PSCmdlet -Debug }
+        if ($traceVerbose) { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $sentHeaders } -Cmdlet $PSCmdlet -Verbose }
     }
-    Write-Verbose "[$($Cmdlet.MyInvocation.MyCommand.Name)] $Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
+
+    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
     $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
     $webResponse = $result.WebResponse
     if ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400) {
         throw 'Jira redirected the request. Use the final product endpoint to create a new connection.'
     }
+
+    # Only idempotent methods are retried, so a write is never sent twice.
     $maxRetries = if ($Method -in @('Get', 'Head', 'Options')) { 3 } else { 0 }
     if (Test-ServerResponse -InputObject $webResponse -Cmdlet $Cmdlet -RetryCount $_RetryCount -MaxRetries $maxRetries) {
         $PSBoundParameters['_RetryCount'] = $_RetryCount + 1
@@ -152,7 +161,7 @@
     }
     if ($script:JiraResponseHeaderLogConfiguration) {
         try { Write-JiraResponseHeaderLog -InputObject $webResponse }
-        catch { Write-Debug "[$($Cmdlet.MyInvocation.MyCommand.Name)] Failed to log response headers: $_" }
+        catch { AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $Cmdlet "Failed to log response headers: $_" }
     }
     Resolve-JiraWebResponse @responseParameters -WebResponse $webResponse -Exception $result.Exception
 }

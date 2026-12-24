@@ -51,47 +51,44 @@
         $DefaultContentType = "application/json; charset=utf-8"
     )
 
+    $requestHeaders = $Headers.Clone()
+    if ($requestHeaders.ContainsKey('Content-Type')) {
+        if ($ContentType) { throw 'Supply ContentType or the Content-Type header, not both.' }
+        $ContentType = $requestHeaders['Content-Type']
+        $requestHeaders.Remove('Content-Type')
+    }
+    $authorization = $RequestContext.GetAuthorizationHeader()
+    if ($authorization) { $requestHeaders['Authorization'] = $authorization }
+
     $splatParameters = @{
         Uri                = $Uri
         Method             = $Method
-        Headers            = $Headers
+        Headers            = $requestHeaders
+        WebSession         = $RequestContext.GetWebSession()
         UseBasicParsing    = $true
         MaximumRedirection = 0
         ErrorAction        = "Stop"
         Verbose            = $false
         Debug              = $false
     }
-
     if ($TimeoutSec -gt 0) { $splatParameters["TimeoutSec"] = $TimeoutSec }
 
-    $splatParameters['Headers'] = $Headers.Clone()
-    if ($ContentType -and $Headers.ContainsKey('Content-Type')) { throw 'Supply ContentType or the Content-Type header, not both.' }
-    if ($Headers.ContainsKey('Content-Type')) {
-        $ContentType = $Headers['Content-Type']
-        $splatParameters['Headers'].Remove('Content-Type')
-    }
-    $hasBody = $PSBoundParameters.ContainsKey('Body')
-    if (-not $ContentType -and $hasBody) { $ContentType = $DefaultContentType }
-    if ($ContentType) { $splatParameters['ContentType'] = $ContentType }
+    if ($PSBoundParameters.ContainsKey('Body')) {
+        if (-not $ContentType) { $ContentType = $DefaultContentType }
 
-    if ($hasBody) {
+        # Older PowerShell versions encode a string Body as ISO-8859-1, so text is sent as UTF-8 bytes.
         if ($Body -is [Byte[]]) { $splatParameters['Body'] = $Body }
         else {
-            [String]$text = if ($Body -is [String]) { $Body }
-            else {
-                if ($ContentType -notmatch '^application/(?:json|[\w.+-]+\+json)(?:\s*;|$)') {
-                    throw 'Structured Body values require a JSON ContentType. Supply a string or byte array for other formats.'
-                }
-                if ($null -eq $Body) { 'null' }
-                else { ConvertTo-Json -InputObject $Body -Depth 100 -Compress -ErrorAction Stop }
+            $text = if ($Body -is [String]) { $Body }
+            elseif ($ContentType -notmatch '^application/(?:json|[\w.+-]+\+json)(?:\s*;|$)') {
+                throw 'Structured Body values require a JSON ContentType. Supply a string or byte array for other formats.'
             }
+            elseif ($null -eq $Body) { 'null' }
+            else { ConvertTo-Json -InputObject $Body -Depth 100 -Compress -ErrorAction Stop }
             $splatParameters['Body'] = [Text.Encoding]::UTF8.GetBytes($text)
         }
     }
-
-    $splatParameters['WebSession'] = $RequestContext.GetWebSession()
-    $authorization = $RequestContext.GetAuthorizationHeader()
-    if ($authorization) { $splatParameters['Headers']['Authorization'] = $authorization }
+    if ($ContentType) { $splatParameters['ContentType'] = $ContentType }
 
     if ($InFile) { $splatParameters["InFile"] = $InFile }
     if ($OutFile) {

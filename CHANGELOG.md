@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+This release focuses on Cloud and Data Center compatibility, named connections, strongly typed objects, and automation.
+
+### Highlights for users
+
+- `Connect-Jira` opens named connections to several Jira sites and identities in one session, with Cloud API tokens, Data Center personal access tokens, credentials or anonymous access.
+  AtlassianPS.Configuration holds the live connections and saved endpoint profiles, and replaces the v2 session and `server_config` commands.
+- JiraPS detects the deployment and uses the matching authentication, user identity, rich text, and REST endpoints on Jira Cloud and Jira Data Center.
+- Domain objects use real .NET types under `AtlassianPS.JiraPS.*`, with typed inputs, nested properties, and IntelliSense support.
+- Frequently requested metadata is cached per connection, and HTTP requests support timeouts and retries for throttling and transient outages.
+
 ### Breaking changes
 
 - Minimum supported PowerShell version is now 5.1.
@@ -55,7 +65,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 
 - `Connect-Jira` detects deployment automatically without requiring a Jira version.
   Authenticated connections always validate `myself` and reconcile metadata, gateway and identity evidence, including when deployment metadata is unavailable.
-  Anonymous connections require recognized deployment metadata from `serverInfo`.
+  Without deployment metadata, anonymous connections use Cloud for an explicit Cloud gateway and otherwise assume Server.
 - `Connect-Jira`, `Get-JiraConnection`, `Select-JiraConnection`, and `Disconnect-Jira` manage named connections for multiple Jira sites and identities.
   Pass `-Connection` with a connection or its name to target one command; omitting it uses the selected Jira default, and passing `$null` or an unknown name is an error.
   Connection names tab-complete.
@@ -101,7 +111,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - Removed `Invoke-JiraMethod -StoreSession`, `-RawBody`, `-InFile`, `-OutputType`, public cache controls, and its `-Session` alias.
   Use `Connect-Jira` for reusable authentication and `Add-JiraIssueAttachment` for multipart uploads.
   Typed commands share one private transport; caching and typed conversion stay internal, and cached paging follows the same output path as fresh responses.
-- Debug messages follow Configuration's message settings, including breadcrumbs, and redact authentication values.
+- Debug and verbose messages follow Configuration's message settings, including breadcrumbs, and redact authentication values.
+  Debug messages also redact comments, descriptions and rich text.
 - Core objects, leaf objects, issue history, remote links, visibility, role actors, schemas, filter subscriptions, and standard issue fields return typed .NET objects. (#681)
   Related properties contain typed objects, while custom fields and entity-property values retain the data supplied by Jira.
 - Issue, user, group, project, version, and filter inputs accept typed objects and supported identifier/name shorthand.
@@ -142,7 +153,10 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - Explicit Cloud gateway connections can learn the site origin from authenticated `myself.self` when `serverInfo` is unavailable.
   Returned site resource links use the same validated gateway, and foreign endpoints remain rejected.
 - Commands check the source site of Jira objects before reusing their identifiers.
-  Fields, groups, issue links and filter permissions retain their source even when Jira omits the resource URL. (#757)
+  Fields, groups, issue links and filter permissions retain their source even when Jira omits the resource URL.
+  An object from another site fails with the error ID `JiraObjectOrigin.OtherConnection`, which names the object's origin and the selected connection. (#757)
+- `Connect-Jira` names the `atlassian.net` site when the endpoint is a Jira Cloud custom domain, where Atlassian does not support API tokens.
+- JiraPS v3 imports into a process that loaded JiraPS v2, and import errors list the AtlassianPS.Configuration versions that are loaded.
 - `Get-JiraIssue` rejects other Jira object types before a piped version ID can select an unrelated issue.
 - A missing connection named in `$PSDefaultParameterValues` stops the command before it can run against the default site.
 - Confirmation prompts and `-WhatIf` identify the selected connection and the affected resource.

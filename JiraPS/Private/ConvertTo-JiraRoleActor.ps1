@@ -17,7 +17,7 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.RoleActor"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.RoleActor"
 
             [AtlassianPS.JiraPS.RoleActor]@{
                 Id          = ConvertTo-JiraNullableInt64 $i.id

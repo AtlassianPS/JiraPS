@@ -15,7 +15,7 @@
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
             if ($i -is [AtlassianPS.JiraPS.User]) { $i; continue }
-            Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.User"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.User"
 
             $hash = @{
                 Key          = $i.key

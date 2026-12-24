@@ -35,6 +35,8 @@
     }
 
     process {
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+
         if ($PSCmdlet.ParameterSetName -eq 'Version') {
             foreach ($item in $Version) {
                 Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext

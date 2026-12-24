@@ -39,6 +39,8 @@
     }
 
     process {
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+
         switch ($PSCmdlet.ParameterSetName) {
             'Self' {
                 $result = Invoke-JiraRequest -RequestContext $RequestContext -Uri "/rest/api/$apiVersion/myself" -Method Get -GetParameter @{ expand = 'groups' }

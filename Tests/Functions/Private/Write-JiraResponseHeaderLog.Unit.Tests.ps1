@@ -13,25 +13,24 @@ InModuleScope JiraPS {
         }
 
         BeforeAll {
-            Mock Write-DebugMessage -ModuleName 'JiraPS' {}
             Mock Test-JiraResponseHeaderMatch -ModuleName 'JiraPS' { $true }
         }
 
         It "returns silently when InputObject is null" {
             $script:JiraResponseHeaderLogConfiguration = [PSCustomObject]@{ Mode = 'Wildcard' }
 
-            { Write-JiraResponseHeaderLog -InputObject $null } | Should -Not -Throw
+            $output = Write-JiraResponseHeaderLog -InputObject $null -Debug 5>&1
 
-            Should -Invoke -CommandName Write-DebugMessage -ModuleName 'JiraPS' -Exactly -Times 0 -Scope It
+            $output | Should -BeNullOrEmpty
         }
 
         It "returns silently when InputObject has no Headers property" {
             $script:JiraResponseHeaderLogConfiguration = [PSCustomObject]@{ Mode = 'Wildcard' }
             $response = [PSCustomObject]@{ StatusCode = 200 }
 
-            { Write-JiraResponseHeaderLog -InputObject $response } | Should -Not -Throw
+            $output = Write-JiraResponseHeaderLog -InputObject $response -Debug 5>&1
 
-            Should -Invoke -CommandName Write-DebugMessage -ModuleName 'JiraPS' -Exactly -Times 0 -Scope It
+            $output | Should -BeNullOrEmpty
         }
 
         It "returns silently when no configuration is set" {
@@ -39,9 +38,9 @@ InModuleScope JiraPS {
                 Headers = @{ 'X-AREQUESTID' = 'request-123' }
             }
 
-            Write-JiraResponseHeaderLog -InputObject $response
+            $output = Write-JiraResponseHeaderLog -InputObject $response -Debug 5>&1
 
-            Should -Invoke -CommandName Write-DebugMessage -ModuleName 'JiraPS' -Exactly -Times 0 -Scope It
+            $output | Should -BeNullOrEmpty
         }
 
         It "writes a debug message containing matched headers" {
@@ -51,16 +50,14 @@ InModuleScope JiraPS {
             $response = [PSCustomObject]@{
                 Headers = @{
                     'X-AREQUESTID' = 'request-123'
-                    'Server'       = 'jira'
+                    'Server'       = 'jira-server-header'
                 }
             }
 
-            Write-JiraResponseHeaderLog -InputObject $response
+            $output = Write-JiraResponseHeaderLog -InputObject $response -Debug 5>&1 | Out-String
 
-            Should -Invoke -CommandName Write-DebugMessage -ModuleName 'JiraPS' -ParameterFilter {
-                $Message -like '*X-AREQUESTID*request-123*' -and
-                $Message -notlike '*Server*'
-            } -Exactly -Times 1 -Scope It
+            $output | Should -BeLike '*X-AREQUESTID*request-123*'
+            $output | Should -Not -BeLike '*jira-server-header*'
         }
 
         It "always suppresses cookie and authorization headers regardless of matcher" {
@@ -75,15 +72,10 @@ InModuleScope JiraPS {
                 }
             }
 
-            Write-JiraResponseHeaderLog -InputObject $response
+            $output = Write-JiraResponseHeaderLog -InputObject $response -Debug 5>&1 | Out-String
 
-            Should -Invoke -CommandName Write-DebugMessage -ModuleName 'JiraPS' -ParameterFilter {
-                $Message -like '*X-ANODEID*node-1*' -and
-                $Message -notlike '*cookie-secret*' -and
-                $Message -notlike '*cookie2-secret*' -and
-                $Message -notlike '*auth-secret*' -and
-                $Message -notlike '*proxy-secret*'
-            } -Exactly -Times 1 -Scope It
+            $output | Should -BeLike '*X-ANODEID*node-1*'
+            $output | Should -Not -Match 'cookie-secret|cookie2-secret|auth-secret|proxy-secret'
         }
 
         It "flattens IEnumerable[string] header values into a comma-separated list" {
@@ -94,11 +86,9 @@ InModuleScope JiraPS {
                 }
             }
 
-            Write-JiraResponseHeaderLog -InputObject $response
+            $output = Write-JiraResponseHeaderLog -InputObject $response -Debug 5>&1 | Out-String
 
-            Should -Invoke -CommandName Write-DebugMessage -ModuleName 'JiraPS' -ParameterFilter {
-                $Message -like '*request-123, request-456*'
-            } -Exactly -Times 1 -Scope It
+            $output | Should -BeLike '*request-123, request-456*'
         }
     }
 }
