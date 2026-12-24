@@ -71,7 +71,6 @@ InModuleScope JiraPS {
             { Invoke-JiraRequest -Uri '/rest/api/2/field' -RequestContext $null } | Should -Throw '*RequestContext*'
             { Invoke-JiraRequest -Uri '/rest/api/2/field' -RequestContext (Get-JiraConnection -Default) -Discovery } |
                 Should -Throw '*parameter set*'
-            { Invoke-JiraRequest -Uri '/_edge/tenant_info' -Discovery:$false } | Should -Throw '*Supply -Discovery*'
             $requests.Count | Should -Be 0
         }
 

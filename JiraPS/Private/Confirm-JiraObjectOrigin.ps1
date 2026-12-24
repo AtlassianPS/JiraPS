@@ -48,10 +48,13 @@
         if ($resource -and $resource.AbsolutePath.StartsWith($prefix, [StringComparison]::Ordinal)) { continue }
 
         # Leave out user information, query and fragment, which can hold secrets.
+        # Anything but an HTTP address has no reliable parts to leave out, so none of it is repeated.
         $originUri = [Uri]$uri
-        $origin = if ($originUri.IsAbsoluteUri) { $originUri.GetComponents([UriComponents]'Scheme, Host, Port, Path', [UriFormat]::UriEscaped) }
-        else { $originUri.OriginalString.Split('?#')[0] }
-        $message = "The $($InputObject.PSObject.TypeNames[0]) was read from '$origin', which does not belong to the selected connection endpoint '$($RequestContext.Name)' ($($RequestContext.BaseUri)). Read it again with -Connection '$($RequestContext.Name)', or pass its key or ID instead."
+        $origin = if ($originUri.IsAbsoluteUri -and $originUri.Scheme -in @('http', 'https')) {
+            "'$($originUri.GetComponents([UriComponents]'Scheme, Host, Port, Path', [UriFormat]::UriEscaped))'"
+        }
+        else { 'an invalid address' }
+        $message = "The $($InputObject.PSObject.TypeNames[0]) was read from $origin, which does not belong to the selected connection endpoint '$($RequestContext.Name)' ($($RequestContext.BaseUri)). Read it again with -Connection '$($RequestContext.Name)', or pass its key or ID instead."
         $exception = [System.ArgumentException]::new($message, $resolveError)
         $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'JiraObjectOrigin.OtherConnection', 'InvalidArgument', $InputObject)
         # ThrowError stops only the caller's current statement, so the caller would go on to send its request to the wrong site.

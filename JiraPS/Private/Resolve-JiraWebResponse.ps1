@@ -35,10 +35,7 @@
         [Parameter( Mandatory )]
         [ValidateNotNullOrEmpty()]
         [System.Management.Automation.PSCmdlet]
-        $Cmdlet,
-
-        [String]
-        $CommandName = "Invoke-JiraRequest"
+        $Cmdlet
     )
 
     $fromCache = $PSBoundParameters.ContainsKey('CachedResponse')

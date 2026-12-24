@@ -25,7 +25,8 @@
     $verbose = $VerbosePreference -notin 'SilentlyContinue', 'Ignore'
 
     # Jira serves serverInfo without permissions, so it names the deployment but does not prove the credentials.
-    $info = $null
+    # A blocked resource counts as metadata without any properties.
+    $info = [PSCustomObject]@{}
     try {
         $info = Invoke-JiraRequest -Uri '/rest/api/2/serverInfo' -RequestContext $Candidate -ErrorAction Stop
     }
@@ -35,15 +36,17 @@
         AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message 'Jira server information is unavailable.' -Cmdlet $PSCmdlet -Verbose:$verbose
     }
 
-    if (($null -ne $info.deploymentType -and
-            ($info.deploymentType -isnot [String] -or
-            (-not [String]::IsNullOrWhiteSpace($info.deploymentType) -and $info.deploymentType -notin @('Cloud', 'Server', 'Data Center')))) -or
+    $metadataDeployment = if (-not [String]::IsNullOrWhiteSpace($info.deploymentType)) { $info.deploymentType }
+    # Jira always answers with one object, so any other JSON came from something else and must not pass as missing metadata.
+    if ($info -isnot [System.Management.Automation.PSCustomObject] -or
+        ($null -ne $info.baseUrl -and $info.baseUrl -isnot [String]) -or
+        ($null -ne $info.deploymentType -and $info.deploymentType -isnot [String]) -or
+        ($metadataDeployment -and $metadataDeployment -notin @('Cloud', 'Server', 'Data Center')) -or
         ($info.product -and $info.product -ne 'Jira')
     ) {
         throw 'The endpoint did not return recognizable Jira server information.'
     }
 
-    $metadataDeployment = if (-not [String]::IsNullOrWhiteSpace($info.deploymentType)) { $info.deploymentType }
     $gatewayDeployment = if ($Candidate.CloudId) { 'Cloud' }
 
     # Atlassian serves the REST API of a Cloud custom domain only on the site's atlassian.net address and refuses global API tokens on the custom domain.
@@ -69,6 +72,15 @@
 
         $identityDeployment = if ($hasAccountId) { 'Cloud' } else { 'Server' }
         $username = if ($hasAccountId) { $identity.accountId } else { $identity.name }
+    }
+
+    [Uri]$identityUri = $null
+    $null = [Uri]::TryCreate([String]$identity.self, [UriKind]::Absolute, [ref]$identityUri)
+    # Every Cloud site shares the gateway host, so a self link there must name the site this connection was opened for.
+    if ($Candidate.CloudId -and $identityUri.Host -eq $Candidate.BaseUri.Host -and
+        -not $identityUri.AbsoluteUri.StartsWith($Candidate.BaseUri.AbsoluteUri.TrimEnd('/') + '/', [StringComparison]::OrdinalIgnoreCase)
+    ) {
+        throw 'The Jira Cloud gateway returned the identity of another site.'
     }
 
     $resolvedDeployment = $null
@@ -99,17 +111,16 @@
     # The connection sends requests for site links to the gateway, so the site address never receives the credentials.
     if ($Candidate.CloudId -and -not $Candidate.SiteUri) {
         $siteAddress = $info.baseUrl
-        [Uri]$identityUri = $null
-        if ($null -eq $siteAddress -and [Uri]::TryCreate([String]$identity.self, [UriKind]::Absolute, [ref]$identityUri) -and
-            $identityUri.Host -ne $Candidate.BaseUri.Host -and $identityUri.AbsolutePath.StartsWith('/rest/', [StringComparison]::Ordinal)
+        if ($null -eq $siteAddress -and $identityUri -and $identityUri.Host -ne $Candidate.BaseUri.Host -and
+            $identityUri.AbsolutePath.StartsWith('/rest/', [StringComparison]::Ordinal)
         ) {
             $siteAddress = $identityUri.GetLeftPart('Authority')
         }
 
         if ($null -ne $siteAddress) {
             [Uri]$siteUri = $null
-            if (-not [Uri]::TryCreate([String]$siteAddress, [UriKind]::Absolute, [ref]$siteUri) -or
-                $siteUri.Scheme -ne 'https' -or $siteUri.PathAndQuery -ne '/' -or $siteUri.UserInfo -or $siteUri.Fragment
+            if (-not [Uri]::TryCreate($siteAddress, [UriKind]::Absolute, [ref]$siteUri) -or
+                $siteUri.Scheme -ne 'https' -or $siteUri.Host -eq $Candidate.BaseUri.Host -or $siteUri.PathAndQuery -ne '/' -or $siteUri.UserInfo -or $siteUri.Fragment
             ) {
                 throw 'Jira Cloud baseUrl or myself.self must identify a valid HTTPS site origin.'
             }

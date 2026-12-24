@@ -184,7 +184,12 @@ InModuleScope JiraPS {
             { Connect-Jira -Name validation-product -Uri https://jira.example.com -Anonymous } | Should -Throw '*recognizable Jira server information*'
         }
 
-        It 'rejects malformed deployment values without attempting a fallback: <Metadata>' -ForEach @(
+        It 'rejects malformed metadata without attempting a fallback: <Metadata>' -ForEach @(
+            @{ Metadata = '"signed out"' }
+            @{ Metadata = '42' }
+            @{ Metadata = 'null' }
+            @{ Metadata = '[]' }
+            @{ Metadata = '{"baseUrl":["https://jira.example.com"]}' }
             @{ Metadata = '{"deploymentType":false}' }
             @{ Metadata = '{"deploymentType":0}' }
             @{ Metadata = '{"deploymentType":["Server"]}' }

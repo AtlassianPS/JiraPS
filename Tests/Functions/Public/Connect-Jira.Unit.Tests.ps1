@@ -408,6 +408,8 @@ InModuleScope JiraPS {
         It 'rejects invalid site information in authenticated myself.self: <Self>' -ForEach @(
             @{ Self = 'http://site.atlassian.net/rest/api/2/user' }
             @{ Self = 'https://user:secret@site.atlassian.net/rest/api/2/user' }
+            @{ Self = 'https://api.atlassian.com/ex/jira/22222222-2222-2222-2222-222222222222/rest/api/2/user' }
+            @{ Self = 'https://api.atlassian.com/rest/api/2/user' }
         ) {
             $script:identitySelf = $Self
             Mock Invoke-WebRequest {
@@ -427,6 +429,7 @@ InModuleScope JiraPS {
 
         It 'rejects an invalid site origin in explicit gateway metadata: <BaseUrl>' -ForEach @(
             @{ BaseUrl = 'http://site.atlassian.net' }
+            @{ BaseUrl = 'https://api.atlassian.com' }
             @{ BaseUrl = 'https://site.atlassian.net/path' }
             @{ BaseUrl = 'https://site.atlassian.net?token=value' }
         ) {

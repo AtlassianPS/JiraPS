@@ -19,7 +19,7 @@
     )
 
     process {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Making HTTP get parameter string out of a hashtable"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Making HTTP get parameter string out of a hashtable"
         if ($InputObject.Count -eq 0) { return '' }
 
         # A parameter named Keys shadows the dictionary property.

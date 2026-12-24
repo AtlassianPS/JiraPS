@@ -108,7 +108,6 @@
         OutFile         = $OutFile
         BoundParameters = $PSBoundParameters
         Cmdlet          = $Cmdlet
-        CommandName     = $Cmdlet.MyInvocation.MyCommand.Name
     }
     if ($cached) {
         Resolve-JiraWebResponse @responseParameters -CachedResponse $cached.Data
@@ -146,7 +145,7 @@
         if ($traceVerbose) { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $sentHeaders } -Cmdlet $PSCmdlet -Verbose }
     }
 
-    Write-Verbose "[$($Cmdlet.MyInvocation.MyCommand.Name)] $Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
+    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
     $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
     $webResponse = $result.WebResponse
     if ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400) {
@@ -162,7 +161,7 @@
     }
     if ($script:JiraResponseHeaderLogConfiguration) {
         try { Write-JiraResponseHeaderLog -InputObject $webResponse }
-        catch { Write-Debug "[$($Cmdlet.MyInvocation.MyCommand.Name)] Failed to log response headers: $_" }
+        catch { AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $Cmdlet "Failed to log response headers: $_" }
     }
     Resolve-JiraWebResponse @responseParameters -WebResponse $webResponse -Exception $result.Exception
 }

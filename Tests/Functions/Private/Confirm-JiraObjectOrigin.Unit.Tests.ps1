@@ -55,6 +55,18 @@ InModuleScope JiraPS {
             $thrown.Exception.Message | Should -Not -BeLike '*secret*'
         }
 
+        It 'repeats nothing of an origin that is not an HTTP address: <Uri>' -ForEach @(
+            @{ Uri = '//user:secret@other.example.com/rest/api/2/version/10001' }
+            @{ Uri = 'user:secret@other.example.com/rest/api/2/version/10001' }
+            @{ Uri = 'ftp://other.example.com/secret' }
+        ) {
+            $version = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = $Uri }
+
+            $thrown = { Confirm-JiraObjectOrigin -InputObject $version -RequestContext $server } | Should -Throw -PassThru
+            $thrown.Exception.Message | Should -BeLike 'The AtlassianPS.JiraPS.Version was read from an invalid address, which does not belong *'
+            $thrown.Exception.Message | Should -Not -BeLike '*secret*'
+        }
+
         It 'throws a script-terminating error' {
             $version = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = 'https://other.example.com/rest/api/2/version/10001' }
 
