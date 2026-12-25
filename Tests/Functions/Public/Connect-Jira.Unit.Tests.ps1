@@ -157,10 +157,21 @@ InModuleScope JiraPS {
             $connection.Name | Should -Be 'contract-host.example.com'
         }
 
-        It 'rejects a name that is in use before any request' {
+        It 'replaces the connection when the same user connects again' {
+            $old = Connect-Jira https://jira.example.com -Name contract-renewed -PersonalAccessToken old -Default
+
+            $new = Connect-Jira https://jira.example.com -Name contract-renewed -PersonalAccessToken new
+
+            $old.State | Should -Be 'Disconnected'
+            (Get-JiraConnection -Name contract-renewed).InstanceId | Should -Be $new.InstanceId
+            (Get-JiraConnection -Default).InstanceId | Should -Be $new.InstanceId
+            $new.GetAuthorizationHeader() | Should -Be 'Bearer new'
+        }
+
+        It 'rejects a name that is in use for another site before any request' {
             $null = New-TestJiraConnection -Name contract-taken
 
-            { Connect-Jira https://jira.example.com -Name CONTRACT-TAKEN -Anonymous } |
+            { Connect-Jira https://other.example.com -Name CONTRACT-TAKEN -Anonymous } |
                 Should -Throw -ExpectedMessage "*named 'contract-taken' already exists*" -ErrorId 'JiraConnection.NewCandidate,Connect-Jira'
             Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
         }
