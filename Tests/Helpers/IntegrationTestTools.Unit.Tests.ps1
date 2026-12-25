@@ -106,7 +106,7 @@ Describe 'Remove-StaleTestResource' -Tag Unit {
         Mock Remove-JiraVersion {}
         Mock Remove-JiraFilter {}
 
-        Remove-StaleTestResource -Fixtures @{ TestProject = 'TEST'; ReadOnly = $false } -MaxAge ([timespan]::FromHours(1)) -Force
+        Remove-StaleTestResource -Fixtures @{ TestProject = 'TEST'; ReadOnly = $false; IsCloud = $true } -MaxAge ([timespan]::FromHours(1)) -Force
     }
 
     It 'deletes only versions older than MaxAge and preserves active or unrecognized resources' {
