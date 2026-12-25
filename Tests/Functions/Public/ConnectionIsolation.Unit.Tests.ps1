@@ -460,9 +460,7 @@ InModuleScope JiraPS {
             # Reads the reported addresses from script variables: null leaves the property out of the response.
             $script:selfAddress = 'https://jira.example.com/tracker'
             $script:baseUrl = 'https://jira.example.com/tracker'
-            $script:requests = [Collections.Generic.List[Object]]::new()
             Mock Invoke-WebRequest {
-                $requests.Add([PSCustomObject]@{ Method = $Method; Uri = $Uri })
                 $payload = switch -Regex ($Uri.AbsolutePath) {
                     '/serverInfo$' { @{ deploymentType = 'Server'; baseUrl = $script:baseUrl }; break }
                     '/myself$' { @{ name = 'jdoe'; self = if ($script:selfAddress) { "$script:selfAddress/rest/api/2/user?username=jdoe" } }; break }
@@ -489,8 +487,8 @@ InModuleScope JiraPS {
             Get-JiraIssue -Key TEST-1 -Connection $connection | Set-JiraIssue -Summary 'Updated' -Connection $connection
             Set-JiraIssue -Issue TEST-1 -Summary 'Updated' -Connection $connection
 
-            @($requests | Where-Object Method -EQ 'Put').Count | Should -Be 2
-            $requests.Uri.Authority | Select-Object -Unique | Should -Be 'localhost:8080'
+            Should -Invoke Invoke-WebRequest -Exactly 2 -ParameterFilter { $Method -eq 'Put' }
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Authority -ne 'localhost:8080' }
         }
 
         It 'learns the address from <Source>' -ForEach @(
@@ -512,10 +510,9 @@ InModuleScope JiraPS {
         It 'still rejects objects from any other site' {
             $connection = Connect-Jira -Name reported-foreign -Uri http://localhost:8080 -PersonalAccessToken sentinel-token
             $foreign = [AtlassianPS.JiraPS.Version]@{ Id = '1'; RestUrl = 'https://other.example.com/rest/api/2/version/1' }
-            $requests.Clear()
 
             { Remove-JiraVersion -Version $foreign -Connection $connection -Confirm:$false } | Should -Throw -ErrorId 'JiraObjectOrigin.OtherConnection'
-            $requests.Count | Should -Be 0
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.AbsolutePath -notmatch '/(serverInfo|myself)$' }
         }
 
         It 'does not pass a field of a copied Jira off as one of the site it was copied from' {
