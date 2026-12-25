@@ -261,6 +261,16 @@ JiraPS learns the site from `baseUrl` in `serverInfo` or, for an authenticated c
 If the gateway reports a custom site address, JiraPS can recognize REST links for that site.
 Requests still go to the gateway.
 
+## Jira Data Center behind another address
+
+You can connect to Jira Data Center through a port forward, a proxy or a second DNS name, even if its links name another address.
+`Connect-Jira` reads that address from the `self` link of `myself` or, without one, from `baseUrl` in `serverInfo`.
+Commands accept objects and links with that address and send every request to the `-Uri` you connected to.
+
+A copy of a production Jira, such as a staging system, often still reports the address of production.
+JiraPS cannot tell most of its objects apart from those of production, so pass `-Connection` to every command when you work with both.
+Set the base URL of the copy to its own address to avoid this.
+
 ## Permissions and scopes
 
 `Connect-Jira` validates your identity with [Get current user](https://developer.atlassian.com/cloud/jira/platform/rest/v2/api-group-myself/#api-rest-api-2-myself-get).

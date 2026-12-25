@@ -20,15 +20,9 @@ InModuleScope JiraPS {
 
         BeforeEach {
             $script:previousDefault = Get-JiraConnection -Default
-            $script:requests = [Collections.Generic.List[Object]]::new()
             $script:first = New-TestJiraConnection -Name isolation-first -PersonalAccessToken first-secret -Username validated-user
             $script:second = New-TestJiraConnection -Name isolation-second -PersonalAccessToken second-secret -Username validated-user
             Mock Invoke-WebRequest {
-                $script:requests.Add([PSCustomObject]@{
-                        Uri           = $Uri
-                        Session       = $WebSession
-                        Authorization = $Headers.Authorization
-                    })
                 $content = '{"name":"result"}'
                 [PSCustomObject]@{
                     StatusCode       = 200
@@ -51,18 +45,20 @@ InModuleScope JiraPS {
             $cookie = [Net.Cookie]::new('session', 'original-cookie', '/', 'jira.example.com')
             $first.GetWebSession().Cookies.Add($cookie)
             { Invoke-JiraMethod -Uri '/rest/api/2/field' -Connection $first -PersonalAccessToken override-secret } | Should -Throw
-            $requests.Count | Should -Be 0
+            Should -Invoke Invoke-WebRequest -Exactly 0
             $null = Invoke-JiraMethod -Uri '/rest/api/2/field' -Connection $first
 
-            $requests[0].Authorization | Should -Be 'Bearer first-secret'
-            $requests[0].Session.Cookies.Count | Should -Be 1
-            [Object]::ReferenceEquals($requests[0].Session, $first.GetWebSession()) | Should -BeTrue
+            Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter {
+                $Headers.Authorization -eq 'Bearer first-secret' -and
+                [Object]::ReferenceEquals($WebSession, $first.GetWebSession())
+            }
             $first.GetWebSession().Cookies.Count | Should -Be 1
             $first.GetAuthorizationHeader() | Should -Be 'Bearer first-secret'
             (Get-JiraConnection -Default).InstanceId | Should -Be $first.InstanceId
             $null = Invoke-JiraMethod -Uri '/rest/api/2/field' -Connection $second
 
-            $requests[1].Authorization | Should -Be 'Bearer second-secret'
+            Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter { $Headers.Authorization -eq 'Bearer second-secret' }
+            Should -Invoke Invoke-WebRequest -Exactly 2
         }
 
         It 'rejects legacy credentials on an ordinary Jira command before transport' {
@@ -77,7 +73,7 @@ InModuleScope JiraPS {
 
             try {
                 { Get-JiraField -Refresh -Connection $first -Credential $credential } | Should -Throw -ErrorId 'NamedParameterNotFound,*'
-                $requests.Count | Should -Be 0
+                Should -Invoke Invoke-WebRequest -Exactly 0
                 $first.GetWebSession().Cookies.Count | Should -Be 1
                 $first.GetAuthorizationHeader() | Should -Be 'Bearer first-secret'
                 (Get-JiraConnection -Default).InstanceId | Should -Be $first.InstanceId
@@ -99,9 +95,11 @@ InModuleScope JiraPS {
             $result = Invoke-JiraMethod -Uri '/rest/api/2/field' -Connection $first
 
             $result.name | Should -Be 'result'
-            $requests.Count | Should -Be 2
-            foreach ($request in $requests) { $request.Authorization | Should -Be 'Bearer first-secret' }
-            [Object]::ReferenceEquals($requests[0].Session, $requests[1].Session) | Should -BeTrue
+            Should -Invoke Invoke-WebRequest -Exactly 2
+            Should -Invoke Invoke-WebRequest -Exactly 2 -ParameterFilter {
+                $Headers.Authorization -eq 'Bearer first-secret' -and
+                [Object]::ReferenceEquals($WebSession, $first.GetWebSession())
+            }
             (Get-JiraConnection -Default).InstanceId | Should -Be $second.InstanceId
             $first.GetAuthorizationHeader() | Should -Be 'Bearer first-secret'
         }
@@ -109,11 +107,6 @@ InModuleScope JiraPS {
         It 'uses the explicit connection for a filter lookup and every search page' {
             $null = $second | Select-JiraConnection
             Mock Invoke-WebRequest {
-                $script:requests.Add([PSCustomObject]@{
-                        Uri           = $Uri
-                        Session       = $WebSession
-                        Authorization = $Headers.Authorization
-                    })
                 if ($Uri.AbsolutePath -eq '/rest/api/2/filter/12844') {
                     $payload = @{
                         id        = 12844
@@ -140,19 +133,21 @@ InModuleScope JiraPS {
             $result = @(Get-JiraIssue -Filter 12844 -PageSize 1 -Connection $first)
 
             $result.Key | Should -Be @('TEST-1', 'TEST-2')
-            $requests.Count | Should -Be 3
-            $requests[0].Uri.AbsolutePath | Should -Be '/rest/api/2/filter/12844'
-            $requests[1].Uri.AbsolutePath | Should -Be '/rest/api/2/search'
-            $requests[2].Uri.Query | Should -Match 'startAt=1'
-            foreach ($request in $requests) { $request.Authorization | Should -Be 'Bearer first-secret' }
-            foreach ($request in $requests) { [Object]::ReferenceEquals($request.Session, $first.GetWebSession()) | Should -BeTrue }
+            Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter { $Uri.AbsolutePath -eq '/rest/api/2/filter/12844' }
+            Should -Invoke Invoke-WebRequest -Exactly 2 -ParameterFilter { $Uri.AbsolutePath -eq '/rest/api/2/search' }
+            Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter { $Uri.Query -match 'startAt=1' }
+            Should -Invoke Invoke-WebRequest -Exactly 3
+            Should -Invoke Invoke-WebRequest -Exactly 3 -ParameterFilter {
+                $Headers.Authorization -eq 'Bearer first-secret' -and
+                [Object]::ReferenceEquals($WebSession, $first.GetWebSession())
+            }
             (Get-JiraConnection -Default).InstanceId | Should -Be $second.InstanceId
         }
 
         It 'rejects caller authentication headers before network access' {
             { Invoke-JiraMethod -Uri '/rest/api/2/field' -Connection $first -Headers @{ Authorization = 'Bearer wrong' } } | Should -Throw
             { Invoke-JiraMethod -Uri '/rest/api/2/field' -Connection $first -Headers @{ Cookie = 'wrong' } } | Should -Throw
-            $requests.Count | Should -Be 0
+            Should -Invoke Invoke-WebRequest -Exactly 0
         }
 
         It 'caches and refreshes <CommandName> <Lookup> independently per connection' -ForEach @(
@@ -169,7 +164,6 @@ InModuleScope JiraPS {
             $script:JiraCache = @{}
             $script:catalogueName = 'original'
             Mock Invoke-WebRequest {
-                $script:requests.Add($Uri)
                 $record = @{ id = '1'; name = $script:catalogueName; inward = 'is blocked by'; outward = 'blocks' }
                 $payload = if ($Uri.AbsolutePath -eq '/rest/api/2/issueLinkType') { @{ issueLinkTypes = @($record) } }
                 elseif ($Uri.AbsolutePath -match '/(field|issuetype|status|priority)$') { , @($record) }
@@ -186,15 +180,15 @@ InModuleScope JiraPS {
             (& $CommandName @Selector -Connection $first).Name | Should -Be 'original'
             $script:catalogueName = 'fresh'
             (& $CommandName @Selector -Connection $first).Name | Should -Be 'original'
-            $requests.Count | Should -Be 1
+            Should -Invoke Invoke-WebRequest -Exactly 1
 
             (& $CommandName @Selector -Connection $second).Name | Should -Be 'fresh'
             (& $CommandName @Selector -Connection $first).Name | Should -Be 'original'
-            $requests.Count | Should -Be 2
+            Should -Invoke Invoke-WebRequest -Exactly 2
 
             (& $CommandName @Selector -Refresh -Connection $first).Name | Should -Be 'fresh'
             (& $CommandName @Selector -Connection $first).Name | Should -Be 'fresh'
-            $requests.Count | Should -Be 3
+            Should -Invoke Invoke-WebRequest -Exactly 3
 
             foreach ($entry in $script:JiraCache.Values) {
                 ($entry.Expiry - (Get-Date)).TotalMinutes | Should -BeGreaterThan 59
@@ -207,7 +201,6 @@ InModuleScope JiraPS {
             @{ CommandName = 'Get-JiraIssueType' }
         ) {
             Mock Invoke-WebRequest {
-                $script:requests.Add($Uri)
                 [PSCustomObject]@{
                     StatusCode       = 200
                     Content          = '[]'
@@ -217,7 +210,7 @@ InModuleScope JiraPS {
             }
 
             @('1', '2' | & $CommandName -Refresh -Connection $first).Count | Should -Be 0
-            $requests.Count | Should -Be 1
+            Should -Invoke Invoke-WebRequest -Exactly 1
         }
     }
 
@@ -448,6 +441,80 @@ InModuleScope JiraPS {
                 $writes.Count | Should -Be 1
                 $writes[0].AbsoluteUri | Should -BeLike "$($pair[1].BaseUri.AbsoluteUri.TrimEnd('/'))/*"
             }
+        }
+    }
+
+    Describe 'Data Center site that reports another address' -Tag Unit {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+        }
+
+        BeforeEach {
+            # Reads the reported addresses from script variables: null leaves the property out of the response.
+            $script:selfAddress = 'https://jira.example.com/tracker'
+            $script:baseUrl = 'https://jira.example.com/tracker'
+            Mock Invoke-WebRequest {
+                $payload = switch -Regex ($Uri.AbsolutePath) {
+                    '/serverInfo$' { @{ deploymentType = 'Server'; baseUrl = $script:baseUrl }; break }
+                    '/myself$' { @{ name = 'jdoe'; self = if ($script:selfAddress) { "$script:selfAddress/rest/api/2/user?username=jdoe" } }; break }
+                    '/field$' { @{ id = 'summary'; name = 'Summary' }; break }
+                    default { @{ id = '9'; key = 'TEST-1'; self = "$script:selfAddress/rest/api/2/issue/9"; fields = @{ summary = 'Test' } } }
+                }
+                $content = ConvertTo-Json -InputObject $payload -Depth 6
+                [PSCustomObject]@{
+                    StatusCode       = 200
+                    Content          = $content
+                    RawContentStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($content))
+                    Headers          = @{ 'Content-Type' = 'application/json' }
+                }
+            }
+        }
+
+        AfterEach {
+            Get-JiraConnection | Where-Object Name -Like 'reported-*' | Disconnect-Jira
+        }
+
+        It 'accepts its own objects and sends every request to the endpoint' {
+            $connection = Connect-Jira -Name reported-forward -Uri http://localhost:8080 -PersonalAccessToken sentinel-token
+
+            Get-JiraIssue -Key TEST-1 -Connection $connection | Set-JiraIssue -Summary 'Updated' -Connection $connection
+            Set-JiraIssue -Issue TEST-1 -Summary 'Updated' -Connection $connection
+
+            Should -Invoke Invoke-WebRequest -Exactly 2 -ParameterFilter { $Method -eq 'Put' }
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Authority -ne 'localhost:8080' }
+        }
+
+        It 'learns the address from <Source>' -ForEach @(
+            @{ Source = 'the self link when it differs from baseUrl'; SelfAddress = 'http://jira.internal:8080'; BaseUrl = 'https://jira.example.com'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'http://jira.internal:8080/' }
+            @{ Source = 'baseUrl without a self link'; SelfAddress = $null; BaseUrl = 'https://jira.example.com/tracker'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'https://jira.example.com/tracker' }
+            @{ Source = 'baseUrl for an anonymous connection'; SelfAddress = $null; BaseUrl = 'https://jira.example.com'; Authentication = @{ Anonymous = $true }; SiteUri = 'https://jira.example.com/' }
+            @{ Source = 'the endpoint when Jira reports nothing usable'; SelfAddress = $null; BaseUrl = 'not a URL'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'http://localhost:8080/' }
+            @{ Source = 'the endpoint when the reported address holds user information'; SelfAddress = $null; BaseUrl = 'https://user:secret@jira.example.com'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'http://localhost:8080/' }
+        ) {
+            $script:selfAddress = $SelfAddress
+            $script:baseUrl = $BaseUrl
+
+            $connection = Connect-Jira -Name reported-source -Uri http://localhost:8080 @Authentication
+
+            $connection.SiteUri.AbsoluteUri | Should -Be $SiteUri
+            $connection.BaseUri.AbsoluteUri | Should -Be 'http://localhost:8080/'
+        }
+
+        It 'still rejects objects from any other site' {
+            $connection = Connect-Jira -Name reported-foreign -Uri http://localhost:8080 -PersonalAccessToken sentinel-token
+            $foreign = [AtlassianPS.JiraPS.Version]@{ Id = '1'; RestUrl = 'https://other.example.com/rest/api/2/version/1' }
+
+            { Remove-JiraVersion -Version $foreign -Connection $connection -Confirm:$false } | Should -Throw -ErrorId 'JiraObjectOrigin.OtherConnection'
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.AbsolutePath -notmatch '/(serverInfo|myself)$' }
+        }
+
+        It 'does not pass a field of a copied Jira off as one of the site it was copied from' {
+            $copy = Connect-Jira -Name reported-copy -Uri https://staging.example.com -PersonalAccessToken sentinel-token
+            $production = Connect-Jira -Name reported-production -Uri https://jira.example.com/tracker -PersonalAccessToken sentinel-token
+            $field = Get-JiraField -Field summary -Connection $copy
+
+            { $field | Get-JiraField -Connection $production } | Should -Throw '*does not belong to the selected connection endpoint*'
+            ($field | Get-JiraField -Connection $copy).Id | Should -Be 'summary'
         }
     }
 }
