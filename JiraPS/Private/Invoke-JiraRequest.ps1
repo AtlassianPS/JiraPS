@@ -148,7 +148,10 @@
     AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
     $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
     $webResponse = $result.WebResponse
-    if ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400) {
+    # Windows PowerShell reports a redirect as an error without a response.
+    if ($result.Exception.FullyQualifiedErrorId -like 'MaximumRedirectExceeded*' -or
+        ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400)
+    ) {
         throw 'Jira redirected the request. Use the final product endpoint to create a new connection.'
     }
 

@@ -37,6 +37,7 @@ InModuleScope JiraPS {
                         $json = if ($found) { '{"value":"sentinel-response"}' } else { '{"errorMessages":["Not here"]}' }
                         $bytes = [Text.Encoding]::UTF8.GetBytes($json)
                         $context.Response.StatusCode = if ($busy) { 503 } elseif ($found) { 200 } else { 404 }
+                        if ($path -match '^/moved') { $context.Response.Redirect('/other') }
                         $context.Response.ContentType = 'application/json'
                         $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
                         $context.Response.Close()
@@ -55,6 +56,12 @@ InModuleScope JiraPS {
         AfterAll {
             $listener.Close()
             $server.Dispose()
+        }
+
+        It 'does not take credentials to a redirect' {
+            { Invoke-JiraRequest -Uri '/moved' -RequestContext $connection } | Should -Throw '*redirected the request*'
+
+            $requests.Path | Should -Be '/moved'
         }
 
         It 'sends request headers once and keeps none in the session after <Outcome>' -ForEach @(
