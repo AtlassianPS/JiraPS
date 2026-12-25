@@ -63,9 +63,7 @@ $cloud = Connect-Jira 'https://work.atlassian.net' -Name cloud -EmailAddress 'me
 Get-JiraIssue -Key PROJ-1 -Connection $cloud
 ```
 
-Use your site's original `https://<site>.atlassian.net` address and the email address of your Atlassian account.
-If you normally open Jira through a custom domain, ask your administrator for the original address.
-[Atlassian does not support REST API tokens on custom domains](https://jira.atlassian.com/browse/AX-649).
+Use the address at which you open Jira, either `https://<site>.atlassian.net` or your company's custom domain, and the email address of your Atlassian account.
 Classic and scoped API tokens both work; [Jira Cloud site discovery](#jira-cloud-site-discovery) explains how.
 Create tokens in your [Atlassian account](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/).
 
@@ -238,11 +236,16 @@ Configuration rejects common credential headers such as `Authorization`, `Proxy-
 
 ![Connect-Jira reads the cloudId from the site without credentials, builds the api.atlassian.com gateway route, and validates serverInfo and myself there with the email address and API token](diagrams/cloud-connect.svg)
 
-Supply the HTTPS URL of your commercial Atlassian Cloud site.
+Supply the HTTPS URL of your commercial Atlassian Cloud site, or its custom domain.
 With `-ApiToken`, JiraPS reads `/_edge/tenant_info` from the site without authentication, validates the cloudId, and builds the fixed `api.atlassian.com` gateway route for Jira.
 Atlassian's [API token guide](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) documents this gateway for scoped tokens; JiraPS uses it for classic tokens too.
 Discovery does not prove your identity; `Connect-Jira` then validates Jira metadata and `myself` through the gateway.
 Failed discovery does not fall back to Data Center or change the existing default.
+
+Atlassian [does not accept API tokens on custom domains](https://jira.atlassian.com/browse/AX-649), so JiraPS never sends requests for issues or other data there.
+With `-ApiToken`, the custom domain receives only the request for the cloudId, without credentials.
+With `-Credential`, it also receives the first request, which returns the `atlassian.net` address of the site; all later requests go to that address.
+If your company's address only redirects to the site, supply the address your browser shows after you open Jira.
 
 | Connection property | Meaning |
 | --- | --- |

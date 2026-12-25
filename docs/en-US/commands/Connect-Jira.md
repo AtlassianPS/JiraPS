@@ -132,8 +132,8 @@ The last command overrides the saved header for that one request.
 ### -Uri
 
 Jira endpoint for the new connection: an absolute HTTP or HTTPS URI without user information, query or fragment.
-For ApiToken, supply the original https://<site>.atlassian.net address even if you open Jira through a custom domain.
-Site discovery resolves the API gateway automatically.
+For Jira Cloud, supply the address at which you open Jira: `https://<site>.atlassian.net` or a custom domain.
+For ApiToken, site discovery resolves the API gateway automatically.
 A gateway URL such as `https://api.atlassian.com/ex/jira/<cloudId>` is accepted; without Name the connection is then named `api.atlassian.com`.
 For Data Center, include any Jira context path, such as /jira.
 Binds from the Uri property of a piped saved profile.

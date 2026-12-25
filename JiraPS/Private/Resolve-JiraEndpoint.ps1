@@ -6,7 +6,7 @@
         The connection registry has already checked that the URI is an absolute HTTP(S) URI without user information, query or fragment.
         Discovery sends the supplied non-secret headers, such as the routing headers of a saved server, to the site.
         It sends no credentials and follows no redirects, so a redirecting site fails instead of choosing another host.
-        A custom domain is not an atlassian.net host, so it is not discovered; Confirm-JiraCandidate names its site instead.
+        API tokens exist only in Jira Cloud, so any site is asked for its cloudId; Atlassian answers on a custom domain too.
     #>
     [CmdletBinding()]
     param(
@@ -21,7 +21,7 @@
         $Headers = @{}
     )
 
-    if (($Uri.Host -eq 'api.atlassian.com' -or $Uri.Host -match '^[a-z0-9-]+\.atlassian\.net$') -and $Uri.Scheme -ne 'https') {
+    if (($ApiToken -or $Uri.Host -eq 'api.atlassian.com' -or $Uri.Host -match '^[a-z0-9-]+\.atlassian\.net$') -and $Uri.Scheme -ne 'https') {
         throw 'Jira Cloud requires HTTPS.'
     }
 
@@ -36,7 +36,7 @@
         }
     }
 
-    if ($ApiToken -and $Uri.Host -match '^[a-z0-9-]+\.atlassian\.net$' -and $Uri.Port -eq 443) {
+    if ($ApiToken) {
         if ($Uri.AbsolutePath -ne '/') { throw 'Supply the normal Jira Cloud site origin.' }
         $discoveryUri = [Uri]($Uri.GetLeftPart('Authority') + '/_edge/tenant_info')
         try {
@@ -47,7 +47,7 @@
             }
         }
         catch {
-            throw "Jira Cloud discovery failed at /_edge/tenant_info on $($Uri.Host). Discovery does not follow redirects. Check site access and the discovery response."
+            throw "Jira Cloud discovery failed at /_edge/tenant_info on $($Uri.Host). Use the address your browser shows after Jira opens, because discovery does not follow redirects. API tokens work only with Jira Cloud. For Jira Data Center, use -PersonalAccessToken."
         }
         AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "Jira Cloud site $($Uri.Host) uses the gateway for cloudId $id." -Cmdlet $PSCmdlet -Verbose:($VerbosePreference -notin 'SilentlyContinue', 'Ignore')
         return @{
