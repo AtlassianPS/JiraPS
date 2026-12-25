@@ -252,9 +252,7 @@ If your company's address only redirects to the site, supply the address your br
 | Connection property | Meaning |
 | --- | --- |
 | Uri | The address you connected to, which listings show |
-| SiteUri | The site address JiraPS uses to recognize links in responses |
 | CloudId | Non-secret identifier returned by site discovery |
-| BaseUri | Fixed API route, such as `https://api.atlassian.com/ex/jira/<cloudId>` |
 
 The gateway route survives leading-slash resources, nested lookups, retries and pagination.
 Site REST URLs returned by Jira are translated to the same gateway.
@@ -270,7 +268,7 @@ Requests still go to the gateway.
 ## Jira Data Center behind another address
 
 You can connect to Jira Data Center through a port forward, a proxy or a second DNS name, even if its links name another address.
-`Connect-Jira` reads that address from the `self` link of `myself` or, without one, from `baseUrl` in `serverInfo`, and records it as SiteUri.
+`Connect-Jira` reads that address from the `self` link of `myself` or, without one, from `baseUrl` in `serverInfo`.
 Commands accept objects and links with that address and send every request to the `-Uri` you connected to.
 
 A copy of a production Jira, such as a staging system, often still reports the address of production.
