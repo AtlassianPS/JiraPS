@@ -16,7 +16,7 @@ InModuleScope JiraPS {
 
     Describe 'Resolve-JiraEndpoint' -Tag Unit {
         It 'discovers the normal Cloud site with the supplied headers and without passing authentication' {
-            Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = '11111111-1111-1111-1111-111111111111' } }
+            Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = '11111111-1111-1111-1111-111111111111'; ResponseUri = $Uri } }
             $result = Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken -Headers @{ 'X-Route' = 'blue' }
 
             $result.BaseUri.AbsoluteUri | Should -Be 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'
@@ -34,34 +34,33 @@ InModuleScope JiraPS {
             @{ CloudId = '00000000-0000-0000-0000-000000000000' }
             @{ CloudId = 'https://foreign.example.com' }
         ) {
-            Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = $CloudId } }
+            Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = $CloudId; ResponseUri = $Uri } }
 
             { Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken } | Should -Throw -ExpectedMessage '*discovery failed*'
         }
 
         It 'fails closed when discovery fails' {
-            Mock Invoke-JiraRequest { throw 'Non-JSON or redirected response.' }
+            Mock Invoke-JiraRequest { throw 'Non-JSON response.' }
 
             { Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken } | Should -Throw -ExpectedMessage '*discovery failed*'
         }
 
-        It 'fails on a redirecting site without following it' {
-            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' {
-                [PSCustomObject]@{
-                    StatusCode = 302
-                    Headers    = @{ Location = 'https://jira.acme.example/_edge/tenant_info'; 'Content-Type' = 'text/html' }
-                    Content    = ''
-                }
-            }
+        It 'uses the address a site redirects to as the site' {
+            Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = '11111111-1111-1111-1111-111111111111'; ResponseUri = 'https://home.acme.example/_edge/tenant_info' } }
+            $result = Resolve-JiraEndpoint -Uri https://jira.acme.example -ApiToken
 
-            { Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken } | Should -Throw -ExpectedMessage '*does not follow redirects*'
-            Should -Invoke 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -Exactly 1 -ParameterFilter {
-                $Uri.Host -eq 'site.atlassian.net' -and $MaximumRedirection -eq 0 -and -not $Headers.Authorization -and -not $Credential
-            }
+            $result.BaseUri.AbsoluteUri | Should -Be 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'
+            $result.SiteUri.AbsoluteUri | Should -Be 'https://home.acme.example/'
+        }
+
+        It 'rejects a redirect to an address without HTTPS' {
+            Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = '11111111-1111-1111-1111-111111111111'; ResponseUri = 'http://home.acme.example/_edge/tenant_info' } }
+
+            { Resolve-JiraEndpoint -Uri https://jira.acme.example -ApiToken } | Should -Throw -ExpectedMessage '*discovery failed*'
         }
 
         It 'discovers a custom domain like any other Cloud site' {
-            Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = '11111111-1111-1111-1111-111111111111' } }
+            Mock Invoke-JiraRequest { [PSCustomObject]@{ cloudId = '11111111-1111-1111-1111-111111111111'; ResponseUri = $Uri } }
             $result = Resolve-JiraEndpoint -Uri https://jira.acme.example -ApiToken
 
             $result.BaseUri.AbsoluteUri | Should -Be 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'

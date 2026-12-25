@@ -5,7 +5,8 @@
     .DESCRIPTION
         The connection registry has already checked that the URI is an absolute HTTP(S) URI without user information, query or fragment.
         Discovery sends the supplied non-secret headers, such as the routing headers of a saved server, to the site.
-        It sends no credentials and follows no redirects, so a redirecting site fails instead of choosing another host.
+        It sends no credentials and follows redirects to the address where Jira opens, which then names the site.
+        With saved headers it follows none, because they are only for the configured site.
         API tokens exist only in Jira Cloud, so any site is asked for its cloudId; Atlassian answers on a custom domain too.
     #>
     [CmdletBinding()]
@@ -41,18 +42,19 @@
         $discoveryUri = [Uri]($Uri.GetLeftPart('Authority') + '/_edge/tenant_info')
         try {
             $tenant = Invoke-JiraRequest -Uri $discoveryUri -Headers $Headers -Discovery
+            $site = [Uri]$tenant.ResponseUri
             $id = [Guid]::Empty
-            if (-not $tenant.cloudId -or -not [Guid]::TryParse([String]$tenant.cloudId, [ref]$id) -or $id -eq [Guid]::Empty) {
+            if ($site.Scheme -ne 'https' -or -not $tenant.cloudId -or -not [Guid]::TryParse([String]$tenant.cloudId, [ref]$id) -or $id -eq [Guid]::Empty) {
                 throw 'Invalid cloudId response.'
             }
         }
         catch {
-            throw "Jira Cloud discovery failed at /_edge/tenant_info on $($Uri.Host). Use the address your browser shows after Jira opens, because discovery does not follow redirects. API tokens work only with Jira Cloud. For Jira Data Center, use -PersonalAccessToken."
+            throw "Jira Cloud discovery failed at /_edge/tenant_info on $($Uri.Host). Use the address your browser shows after Jira opens. API tokens work only with Jira Cloud. For Jira Data Center, use -PersonalAccessToken."
         }
-        Write-AtlassianVerboseMessage -Message "Jira Cloud site $($Uri.Host) uses the gateway for cloudId $id." -Verbose:($VerbosePreference -notin 'SilentlyContinue', 'Ignore')
+        Write-AtlassianVerboseMessage -Message "Jira Cloud site $($site.Host) uses the gateway for cloudId $id." -Verbose:($VerbosePreference -notin 'SilentlyContinue', 'Ignore')
         return @{
             BaseUri = [Uri]("https://api.atlassian.com/ex/jira/$id")
-            SiteUri = [Uri]$Uri.GetLeftPart('Authority')
+            SiteUri = [Uri]$site.GetLeftPart('Authority')
             CloudId = $id.ToString()
         }
     }

@@ -5,7 +5,8 @@
     .DESCRIPTION
         Public commands own connection selection and confirmation.
         This helper handles URI resolution, request encoding, safe retries, caching and response processing.
-        Discovery is an unauthenticated, creation-time GET with redirects disabled.
+        Discovery is an unauthenticated, creation-time GET, the only request that follows redirects.
+        Its result has the address that answered in ResponseUri.
     #>
     [CmdletBinding(SupportsPaging, PositionalBinding = $false, DefaultParameterSetName = 'Authenticated')]
     param(
@@ -46,7 +47,8 @@
             Uri                = $Uri
             Method             = 'Get'
             Headers            = (Join-Hashtable -Hashtable $script:DefaultHeaders, $Headers)
-            MaximumRedirection = 0
+            # Invoke-WebRequest would send the supplied headers to the redirect target too.
+            MaximumRedirection = if ($Headers.PSBase.Count) { 0 } else { 5 }
             UseBasicParsing    = $true
             TimeoutSec         = 30
             ErrorAction        = 'Stop'
@@ -62,7 +64,9 @@
         if ([int]$response.StatusCode -ne 200 -or $response.Headers['Content-Type'] -notmatch 'application/json') {
             throw 'Expected a successful JSON discovery response.'
         }
-        return ($response.Content | ConvertFrom-Json -ErrorAction Stop)
+        # Windows PowerShell and PowerShell 7 keep the final address in different properties.
+        $responseUri = if ($response.BaseResponse.ResponseUri) { $response.BaseResponse.ResponseUri } else { $response.BaseResponse.RequestMessage.RequestUri }
+        return ($response.Content | ConvertFrom-Json -ErrorAction Stop | Add-Member -NotePropertyName ResponseUri -NotePropertyValue $responseUri -Force -PassThru)
     }
 
     # A candidate connection only proves its credentials before it is registered.

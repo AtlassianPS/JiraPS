@@ -19,6 +19,8 @@ InModuleScope JiraPS {
                     Content          = $Json
                     RawContentStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($Json))
                     Headers          = @{ 'Content-Type' = 'application/json' }
+                    # The mocks that call this function supply the requested $Uri.
+                    BaseResponse     = @{ ResponseUri = $Uri }
                 }
             }
         }
