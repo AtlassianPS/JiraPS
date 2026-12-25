@@ -49,7 +49,8 @@ The connection is named after the Name parameter, a piped saved profile, or the 
 A piped saved profile also supplies the non-secret headers saved with it, which the connection sends with every request to the profile's scheme, host and port.
 Piping a profile with headers together with a Uri of another site fails before any request is sent.
 Names are unique within Jira without case sensitivity.
-A name that is already in use fails before any request is sent; pass another Name or disconnect the existing connection first.
+Connecting again with the same name, address and user replaces the connection, which stays the default if it was.
+A name in use for another address or user is an error; pass another Name or disconnect the existing connection first.
 
 Recognized serverInfo deployment metadata takes precedence; a Jira version is not required.
 When metadata is absent or returns HTTP 403, 404 or 405, authenticated connections use the resolved Cloud gateway and the validated current-user response to identify the deployment.

@@ -132,7 +132,6 @@ Get-JiraIssue -Query 'project = PROJ AND status = "Ready for release"' -Connecti
 
 Replace the status and transition with names from your workflow and review the preview before removing `-WhatIf`.
 Read the token from a secret variable of the pipeline so it never appears in the script.
-Name the connection, so the script fails early with a clear error if the name is already in use.
 Pass the connection to every command, so a later change of the default cannot redirect the script.
 The connection ends with the PowerShell process; jobs, runspaces and new processes must connect again.
 
@@ -152,7 +151,10 @@ Get-JiraConnection                         # lists both connections
 
 Opening `lab` leaves the first connection the default unless you pass `-Default` to `Connect-Jira`.
 `-Connection` takes a connection object or the name of an active connection, and tab completion offers the names.
-Names are unique within Jira and are not case sensitive; connecting with a name in use fails before any request.
+Names are unique within Jira and are not case sensitive.
+Connecting again with the same name, address and user replaces the connection, for example after you rotate a token.
+The new connection stays the default if the old one was, and variables that hold the old connection stop working.
+A name in use for another address or user is an error.
 An explicit `-Connection` never changes the default.
 
 `Disconnect-Jira lab` removes the connection and its cached responses.
@@ -249,6 +251,7 @@ If your company's address only redirects to the site, supply the address your br
 
 | Connection property | Meaning |
 | --- | --- |
+| Uri | The address you connected to, which listings show |
 | SiteUri | The site address JiraPS uses to recognize links in responses |
 | CloudId | Non-secret identifier returned by site discovery |
 | BaseUri | Fixed API route, such as `https://api.atlassian.com/ex/jira/<cloudId>` |
