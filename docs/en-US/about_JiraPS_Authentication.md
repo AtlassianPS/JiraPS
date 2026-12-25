@@ -252,9 +252,7 @@ If your company's address only redirects to the site, supply the address your br
 | Connection property | Meaning |
 | --- | --- |
 | Uri | The address you connected to, which listings show |
-| SiteUri | The site address JiraPS uses to recognize links in responses |
 | CloudId | Non-secret identifier returned by site discovery |
-| BaseUri | Fixed API route, such as `https://api.atlassian.com/ex/jira/<cloudId>` |
 
 The gateway route survives leading-slash resources, nested lookups, retries and pagination.
 Site REST URLs returned by Jira are translated to the same gateway.
