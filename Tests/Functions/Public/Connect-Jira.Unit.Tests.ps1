@@ -157,17 +157,18 @@ InModuleScope JiraPS {
             $connection.Name | Should -Be 'contract-host.example.com'
         }
 
-        It 'replaces the connection when the same user connects to the same site again' {
+        It 'replaces the connection when the same user connects again' {
             $old = Connect-Jira https://jira.example.com -Name contract-renewed -PersonalAccessToken old -Default
 
-            $new = Connect-Jira https://jira.example.com -Name contract-renewed -PersonalAccessToken rotated
+            $new = Connect-Jira https://jira.example.com -Name contract-renewed -PersonalAccessToken new
 
-            $new.GetAuthorizationHeader() | Should -Be 'Bearer rotated'
             $old.State | Should -Be 'Disconnected'
+            (Get-JiraConnection -Name contract-renewed).InstanceId | Should -Be $new.InstanceId
             (Get-JiraConnection -Default).InstanceId | Should -Be $new.InstanceId
+            $new.GetAuthorizationHeader() | Should -Be 'Bearer new'
         }
 
-        It 'rejects a name in use for another site before any request' {
+        It 'rejects a name that is in use for another site before any request' {
             $null = New-TestJiraConnection -Name contract-taken
 
             { Connect-Jira https://other.example.com -Name CONTRACT-TAKEN -Anonymous } |
