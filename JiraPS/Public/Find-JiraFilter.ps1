@@ -51,7 +51,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
         if (-not (Test-JiraCloudServer -RequestContext $RequestContext)) {
@@ -64,7 +64,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         $parameter = @{
             URI          = $searchURi
@@ -112,6 +112,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
     }
 }

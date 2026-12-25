@@ -16,7 +16,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -24,7 +24,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         Confirm-JiraObjectOrigin -InputObject $Issue -RequestContext $RequestContext
         $parameter = @{
@@ -46,6 +46,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
     }
 }

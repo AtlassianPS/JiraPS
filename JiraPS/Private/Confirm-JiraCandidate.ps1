@@ -33,7 +33,7 @@
     catch {
         # A proxy or app can block the resource; 401 rejects the credentials and other failures mean a broken endpoint.
         if ($_.FullyQualifiedErrorId -notmatch '^InvalidResponse\.Status(403|404|405)(,|$)') { throw }
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message 'Jira server information is unavailable.' -Cmdlet $PSCmdlet -Verbose:$verbose
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message 'Jira server information is unavailable.' -Verbose:$verbose
     }
 
     $metadataDeployment = if (-not [String]::IsNullOrWhiteSpace($info.deploymentType)) { $info.deploymentType }
@@ -57,7 +57,7 @@
         $reportedSite.Host -match '^[a-z0-9-]+\.atlassian\.net$'
     ) {
         $Candidate.SetEndpoint("https://$($reportedSite.Host)", $Candidate.BaseUri, $null)
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "$($Candidate.SiteUri.Host) is a custom domain. Requests go to its Jira Cloud site $($reportedSite.Host)." -Cmdlet $PSCmdlet -Verbose:$verbose
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "$($Candidate.SiteUri.Host) is a custom domain. Requests go to its Jira Cloud site $($reportedSite.Host)." -Verbose:$verbose
     }
 
     $username = $null
@@ -106,7 +106,7 @@
         $resolvedDeployment = 'Server'
         $resolvedSource = 'missing deployment information'
     }
-    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "Jira deployment $resolvedDeployment from $resolvedSource." -Cmdlet $PSCmdlet -Verbose:$verbose
+    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "Jira deployment $resolvedDeployment from $resolvedSource." -Verbose:$verbose
 
     # A gateway URI names no site, but Jira's resource links name the site, by its custom domain if it has one.
     # The connection sends requests for site links to the gateway, so the site address never receives the credentials.
@@ -138,7 +138,7 @@
         ) {
             $Candidate.SetEndpoint($Candidate.BaseUri, $siteUri, $null)
             if ($Candidate.SiteUri -ne $Candidate.BaseUri) {
-                AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "Jira names this site $($Candidate.SiteUri) in its links. Requests go to $($Candidate.BaseUri)." -Cmdlet $PSCmdlet -Verbose:$verbose
+                AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "Jira names this site $($Candidate.SiteUri) in its links. Requests go to $($Candidate.BaseUri)." -Verbose:$verbose
             }
         }
     }

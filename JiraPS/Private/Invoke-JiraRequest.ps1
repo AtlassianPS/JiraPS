@@ -53,12 +53,12 @@
             Verbose            = $false
             Debug              = $false
         }
-        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Debug }
+        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Debug }
         $previousProtocol = Set-TlsLevel -Tls12
         $timer = [Diagnostics.Stopwatch]::StartNew()
         try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
         finally { Set-TlsLevel -Revert $previousProtocol }
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Get $($Uri.GetLeftPart([UriPartial]::Path)): HTTP $([int]$response.StatusCode) in $($timer.ElapsedMilliseconds) ms"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Get $($Uri.GetLeftPart([UriPartial]::Path)): HTTP $([int]$response.StatusCode) in $($timer.ElapsedMilliseconds) ms"
         if ([int]$response.StatusCode -ne 200 -or $response.Headers['Content-Type'] -notmatch 'application/json') {
             throw 'Expected a successful JSON discovery response.'
         }
@@ -145,7 +145,7 @@
         $traceParameters.Remove('GetParameter')
         $query = $splat.Uri.Query -replace '(?<=[?&])([^=&]*(?:password|token|secret)[^=&]*)=[^&]*', '$1=[REDACTED]'
         $traceParameters['Query'] = [System.Web.HttpUtility]::UrlDecode($query)
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $traceParameters -Cmdlet $PSCmdlet -Debug
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $traceParameters -Debug
     }
 
     $timer = [Diagnostics.Stopwatch]::StartNew()

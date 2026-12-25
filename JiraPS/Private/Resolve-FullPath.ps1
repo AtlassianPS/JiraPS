@@ -27,7 +27,7 @@
     )
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Resolving path $Path"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Resolving path $Path"
         $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
     }
 }

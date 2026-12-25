@@ -117,10 +117,11 @@ Users opt in to messages by stream, so each stream answers one question:
 - Public commands trace `$PSBoundParameters` once, in `process` when they have that block.
 - Do not pass `-Debug:$false` or `-Verbose:$false` to nested JiraPS commands, because that hides their requests.
 - Call `AtlassianPS.Configuration\Write-AtlassianDebugMessage` and `Write-AtlassianVerboseMessage`; they add the function name and time.
+  Pass `-Cmdlet` only to write in the name of another function.
 
 ```powershell
-AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
-AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_key]"
+AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_key]"
 ```
 
 ### REST API Calls

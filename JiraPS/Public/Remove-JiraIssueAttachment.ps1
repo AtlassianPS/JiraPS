@@ -26,7 +26,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -34,7 +34,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         # A piped issue binds only its Key, so check the piped object's own URL.
         if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
@@ -45,7 +45,7 @@
                     $_id = 0L
                     if (-not [long]::TryParse($item.Id, [ref]$_id) -or $_id -le 0) { throw 'Attachment requires a positive numeric attachment ID.' }
                     Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
-                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_id]"
+                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_id]"
 
                     $parameter = @{
                         URI    = $resourceURi -f $_id
@@ -55,7 +55,7 @@
                 }
             }
             "byIssue" {
-                AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$Issue]"
+                AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$Issue]"
 
                 # Find the proper object for the Issue
                 $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
@@ -70,7 +70,7 @@
                 }
 
                 foreach ($attachment in $attachments) {
-                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$attachment]"
+                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$attachment]"
 
                     $parameter = @{
                         URI    = $resourceURi -f $attachment.Id
@@ -85,6 +85,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
     }
 }

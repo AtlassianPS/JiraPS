@@ -73,7 +73,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -83,7 +83,7 @@
     process {
         $resourceURi = ConvertTo-JiraRestApiV3Url -Url "/rest/api/2/issue" -IsCloud $isCloud
 
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description) -Cmdlet $PSCmdlet
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
 
         foreach ($item in @($Project, $IssueType, $Priority, $Reporter, $Assignee) + $FixVersion + $Components) {
             if ($item) { Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext }
@@ -133,7 +133,7 @@
 
         if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Reporter")) {
             if ($reporterUser = Resolve-JiraUser -InputObject $Reporter -RequestContext $RequestContext) {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Reporter resolved (name=[$($reporterUser.Name)])"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage "Reporter resolved (name=[$($reporterUser.Name)])"
             }
             else {
                 $exception = ([System.ArgumentException]"Invalid value for Parameter")
@@ -157,7 +157,7 @@
         }
         elseif ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Assignee")) {
             if ($assigneeUser = Resolve-JiraUser -InputObject $Assignee -RequestContext $RequestContext) {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Assignee resolved (name=[$($assigneeUser.Name)])"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage "Assignee resolved (name=[$($assigneeUser.Name)])"
             }
             else {
                 $exception = ([System.ArgumentException]"Invalid value for Parameter")
@@ -236,7 +236,7 @@
                 Write-Output (Get-JiraIssue -Key $result.Key -Connection $RequestContext)
             }
         }
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
     }
 
 }

@@ -22,7 +22,7 @@
             return $InputObject
         }
 
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage "Resolve Issue '$($InputObject.Key)' to object" -Cmdlet $PSCmdlet
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage "Resolve Issue '$($InputObject.Key)' to object"
         Get-JiraIssue -Issue $InputObject -Connection $RequestContext -ErrorAction Stop
     }
 }

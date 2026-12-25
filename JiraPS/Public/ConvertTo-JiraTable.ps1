@@ -13,7 +13,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
 
         $headers = New-Object -TypeName System.Collections.ArrayList
         $thisLine = New-Object -TypeName System.Text.StringBuilder
@@ -24,7 +24,7 @@
         $n = [System.Environment]::NewLine
 
         if ($Property) {
-            if ($Property -eq '*') { AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "-Property * was passed. Adding all properties." }
+            if ($Property -eq '*') { AtlassianPS.Configuration\Write-AtlassianDebugMessage "-Property * was passed. Adding all properties." }
             else {
 
                 foreach ($p in $Property) {
@@ -37,12 +37,12 @@
             }
         }
         else {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Property parameter was not specified. Checking first InputObject for property names."
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage "Property parameter was not specified. Checking first InputObject for property names."
         }
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($i in $InputObject) {
             if (-not ($headerDefined)) {
@@ -64,7 +64,7 @@
                         }
                     }
                     else {
-                        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "No default format data exists for type [$($i.GetType())]. All properties will be used."
+                        AtlassianPS.Configuration\Write-AtlassianDebugMessage "No default format data exists for type [$($i.GetType())]. All properties will be used."
                         foreach ($a in $i.PSObject.Properties) {
                             [void] $headers.Add($a.Name)
                         }
@@ -96,7 +96,7 @@
     end {
         Write-Output $allText.ToString()
 
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
     }
 }
 

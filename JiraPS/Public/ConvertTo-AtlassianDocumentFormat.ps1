@@ -26,25 +26,25 @@ function ConvertTo-AtlassianDocumentFormat {
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Markdown) -Cmdlet $PSCmdlet
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Markdown)
 
         if ([string]::IsNullOrWhiteSpace($Markdown)) {
             return @{ version = 1; type = 'doc'; content = @() }
         }
 
         $lines = @($Markdown -split "`r?`n")
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Parsing $($lines.Count) line(s) of Markdown"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage "Parsing $($lines.Count) line(s) of Markdown"
         $content = @(ConvertTo-AdfContent -Lines $lines)
 
         @{ version = 1; type = 'doc'; content = $content }
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
     }
 }
 

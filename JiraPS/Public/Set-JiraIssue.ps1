@@ -58,7 +58,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -78,18 +78,18 @@
         }
 
         if ($UseDefaultAssignee) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "-UseDefaultAssignee passed. Issue will be assigned to the default assignee."
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage "-UseDefaultAssignee passed. Issue will be assigned to the default assignee."
             $assigneeString = "-1"
             $validAssignee = $true
         }
         elseif ($Unassign) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "-Unassign passed. Issue will be unassigned."
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage "-Unassign passed. Issue will be unassigned."
             $assigneeString = $null
             $validAssignee = $true
         }
         elseif ($assigneeProvided) {
             if ($assigneeObj = Resolve-JiraUser -InputObject $Assignee -RequestContext $RequestContext) {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
                 $validAssignee = $true
             }
             else {
@@ -110,9 +110,9 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description, AddComment) -Cmdlet $PSCmdlet
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description, AddComment)
 
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$Issue]"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$Issue]"
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
@@ -172,7 +172,7 @@
                 Get-JiraIssueEditMetadata -Issue $issueObj.Key -Connection $RequestContext -ErrorAction Stop
             }
             catch {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Edit metadata unavailable for $($issueObj.Key): $_"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage "Edit metadata unavailable for $($issueObj.Key): $_"
                 @()
             }
 
@@ -192,7 +192,7 @@
         $updated = $false
         $SkipNotificationParams = @{}
         if ($SkipNotification) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Skipping notification for watchers"
+            AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Skipping notification for watchers"
             $SkipNotificationParams = @{ notifyUsers = "false" }
         }
 
@@ -233,6 +233,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
     }
 }
