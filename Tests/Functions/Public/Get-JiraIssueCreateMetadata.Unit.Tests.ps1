@@ -199,7 +199,6 @@ InModuleScope JiraPS {
 
                     Mock Test-JiraCloudServer -ModuleName JiraPS { $metadataIsCloud }
                     Mock Resolve-DefaultParameterValue -ModuleName JiraPS { @{} }
-                    Mock Set-TlsLevel -ModuleName JiraPS {}
                     Mock Test-ServerResponse -ModuleName JiraPS {}
                     Mock Get-JiraSession -ModuleName JiraPS {
                         [PSCustomObject]@{

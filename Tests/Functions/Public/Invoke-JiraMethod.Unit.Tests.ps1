@@ -58,9 +58,6 @@ InModuleScope JiraPS {
                 Write-MockDebugInfo 'Join-Hashtable'
                 @{ }
             }
-            Mock Set-TlsLevel -ModuleName 'JiraPS' {
-                Write-MockDebugInfo 'Set-TlsLevel'
-            }
             Mock Resolve-ErrorWebResponse -ModuleName 'JiraPS' {
                 Write-MockDebugInfo 'Resolve-ErrorWebResponse'
             }
@@ -212,12 +209,60 @@ InModuleScope JiraPS {
                 Should -Invoke -CommandName Resolve-ErrorWebResponse -ModuleName 'JiraPS' -Exactly -Times 1
             }
 
-            It "supports TLS1.2 connections" {
-                Invoke-JiraMethod -URI "https://postman-echo.com/get?test=123" -ErrorAction Stop
+            Context "TLS protocol" {
+                BeforeEach {
+                    $script:originalProtocol = [Net.ServicePointManager]::SecurityProtocol
+                    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::SystemDefault
+                    $script:requestProtocols = @()
+                }
 
-                Should -Invoke -CommandName Set-TlsLevel -ModuleName 'JiraPS' -Exactly -Times 2
-                Should -Invoke -CommandName Set-TlsLevel -ModuleName 'JiraPS' -ParameterFilter { $Tls12 -eq $true } -Exactly -Times 1
-                Should -Invoke -CommandName Set-TlsLevel -ModuleName 'JiraPS' -ParameterFilter { $Revert -eq $true } -Exactly -Times 1
+                AfterEach {
+                    [Net.ServicePointManager]::SecurityProtocol = $script:originalProtocol
+                }
+
+                It "restores the caller's protocol after a retried request" {
+                    $script:attempt = 0
+                    Mock Test-ServerResponse -ModuleName 'JiraPS' { (++$script:attempt) -eq 1 }
+                    Mock Invoke-WebRequest -ModuleName 'JiraPS' {
+                        $script:requestProtocols += [Net.ServicePointManager]::SecurityProtocol
+                        New-FakeEchoResponse -Uri $Uri -Method $Method
+                    }
+
+                    $null = Invoke-JiraMethod -URI "https://postman-echo.com/get" -ErrorAction Stop
+
+                    $script:requestProtocols | Should -Be @([Net.SecurityProtocolType]::Tls12, [Net.SecurityProtocolType]::Tls12)
+                    [Net.ServicePointManager]::SecurityProtocol | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+                }
+
+                It "keeps the caller's protocol while paged results stream and after they finish" {
+                    Mock Expand-Result -ModuleName 'JiraPS' { $InputObject.issues }
+                    Mock Convert-Result -ModuleName 'JiraPS' { $InputObject }
+                    Mock Invoke-WebRequest -ModuleName 'JiraPS' {
+                        $script:requestProtocols += [Net.ServicePointManager]::SecurityProtocol
+                        $content = if ($script:requestProtocols.Count -eq 1) { $pagedResponse1 } else { $pagedResponse2 }
+                        [PSCustomObject]@{
+                            StatusCode       = [Net.HttpStatusCode]::OK
+                            Content          = $content
+                            RawContentStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($content))
+                        }
+                    }
+
+                    $streamProtocols = Invoke-JiraMethod -URI "https://postman-echo.com/get" -Paging -ErrorAction Stop |
+                        ForEach-Object { [Net.ServicePointManager]::SecurityProtocol }
+
+                    $script:requestProtocols | Should -Be @([Net.SecurityProtocolType]::Tls12, [Net.SecurityProtocolType]::Tls12)
+                    $streamProtocols | Should -HaveCount 7
+                    $streamProtocols | Select-Object -Unique | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+                    [Net.ServicePointManager]::SecurityProtocol | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+                }
+
+                It "restores the caller's protocol when the request throws" {
+                    Mock Invoke-WebRequest -ModuleName 'JiraPS' { throw 'connection failed' }
+
+                    $null = Invoke-JiraMethod -URI "https://postman-echo.com/get" -ErrorAction SilentlyContinue
+
+                    [Net.ServicePointManager]::SecurityProtocol | Should -Be ([Net.SecurityProtocolType]::SystemDefault)
+                }
             }
 
             It "uses global default values for parameters" {
