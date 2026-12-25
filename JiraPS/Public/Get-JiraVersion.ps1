@@ -35,7 +35,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         if ($PSCmdlet.ParameterSetName -eq 'Version') {
             foreach ($item in $Version) {

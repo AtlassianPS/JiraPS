@@ -18,7 +18,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -27,7 +27,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($_issueType in $IssueType) { Confirm-JiraObjectOrigin -InputObject $_issueType -RequestContext $RequestContext }
 
@@ -46,7 +46,7 @@
         if ($PSCmdlet.ParameterSetName -eq '_All') { Write-Output $allIssueTypes }
         else {
             foreach ($_issueType in $IssueType) {
-                AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_issueType]"
+                Write-AtlassianVerboseMessage "Processing [$_issueType]"
 
                 $allIssueTypes | Where-Object -FilterScript {
                     if ($null -ne $_issueType.Id) { $_.Id -eq $_issueType.Id }
@@ -57,6 +57,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

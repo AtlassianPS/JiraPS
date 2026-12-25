@@ -35,7 +35,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -43,7 +43,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment)
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment)
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
@@ -79,6 +79,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

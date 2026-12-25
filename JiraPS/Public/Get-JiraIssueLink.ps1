@@ -16,7 +16,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -24,13 +24,13 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($link in $IssueLink) {
             if ($null -eq $link.Id -or $link.Id -le 0) { throw 'IssueLink requires a positive issue-link ID.' }
             Confirm-JiraObjectOrigin -InputObject $link -RequestContext $RequestContext
             $_id = $link.Id
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_id]"
+            Write-AtlassianVerboseMessage "Processing [$_id]"
 
             $parameter = @{
                 URI    = $resourceURi -f $_id
@@ -43,6 +43,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

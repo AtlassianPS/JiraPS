@@ -19,7 +19,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -34,7 +34,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         switch ($PSCmdlet.ParameterSetName) {
             '_All' {
@@ -44,7 +44,7 @@
             }
             '_Search' {
                 foreach ($_status in $Status) {
-                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_status]"
+                    Write-AtlassianVerboseMessage "Processing [$_status]"
                     Confirm-JiraObjectOrigin -InputObject $_status -RequestContext $RequestContext
 
                     $statusIdentifier = if ($null -ne $_status.Id) { [String] $_status.Id }
@@ -61,6 +61,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

@@ -38,16 +38,16 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
 
         foreach ($_version in $Version) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_version]"
+            Write-AtlassianVerboseMessage "Processing [$_version]"
 
             if (-not $_version.Id) {
                 $errorItem = [System.Management.Automation.ErrorRecord]::new(
@@ -104,6 +104,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

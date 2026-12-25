@@ -15,7 +15,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -26,13 +26,13 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         # A piped group binds only its name, so check the piped object itself.
         if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
 
         foreach ($group in $GroupName) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$group]"
+            Write-AtlassianVerboseMessage "Processing [$group]"
 
             if ($isCloud) {
                 $parameter = @{
@@ -80,6 +80,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

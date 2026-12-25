@@ -42,7 +42,7 @@
             -not $scopedFieldsByName.ContainsKey($name) -and
             $null -eq $fallbackFieldsById
         ) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage "[$name] not in $ScopedContext; fetching global field list as fallback"
+            Write-AtlassianDebugMessage "[$name] not in $ScopedContext; fetching global field list as fallback"
             $fb = if ($FallbackFieldFetcher) { & $FallbackFieldFetcher } else { @() }
             $fallbackFieldsById = if ($fb) { $fb | Group-Object -Property Id -AsHashTable -AsString } else { @{} }
             $fallbackFieldsByName = if ($fb) { $fb | Group-Object -Property Name -AsHashTable -AsString } else { @{} }

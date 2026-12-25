@@ -41,7 +41,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -55,14 +55,14 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         switch ($PSCmdlet.ParameterSetName) {
             'Issue' {
                 foreach ($item in $Issue) {
                     Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                     $_key = if ($item.Key) { $item.Key } else { $item.Id }
-                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_key]"
+                    Write-AtlassianVerboseMessage "Processing [$_key]"
 
                     $expandValue = if ($IncludeHistory) { "transitions,changelog" }
                     else { "transitions" }
@@ -131,6 +131,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

@@ -16,13 +16,13 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         $filters = foreach ($item in $Filter) {
             Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
@@ -33,7 +33,7 @@
         }
 
         foreach ($filter in $filters) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$filter]"
+            Write-AtlassianVerboseMessage "Processing [$filter]"
 
             $parameter = @{
                 URI    = $filter.RestURL
@@ -44,6 +44,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

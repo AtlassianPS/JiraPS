@@ -28,7 +28,7 @@
             }
         }
         'Default' {
-            if ($Default) { (AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira).Default }
+            if ($Default) { (Get-AtlassianConnectionRegistry -Product Jira).Default }
         }
         default { Invoke-JiraConnectionRegistry -Method List }
     }

@@ -94,7 +94,7 @@
                         $rateLimitInfo += "$($InputObject.Headers['X-RateLimit-FillRate']) tokens per $($InputObject.Headers['X-RateLimit-Interval-Seconds'])s"
                     }
                     if ($rateLimitInfo.Count -gt 0) {
-                        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Rate limit details: $($rateLimitInfo -join ', ')"
+                        Write-AtlassianVerboseMessage "Rate limit details: $($rateLimitInfo -join ', ')"
                     }
                 }
 

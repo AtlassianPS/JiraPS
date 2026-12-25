@@ -53,12 +53,12 @@
             Verbose            = $false
             Debug              = $false
         }
-        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Debug }
+        if ($traceDebug) { Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Debug }
         $previousProtocol = Set-TlsLevel -Tls12
         $timer = [Diagnostics.Stopwatch]::StartNew()
         try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
         finally { Set-TlsLevel -Revert $previousProtocol }
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Get $($Uri.GetLeftPart([UriPartial]::Path)): HTTP $([int]$response.StatusCode) in $($timer.ElapsedMilliseconds) ms"
+        Write-AtlassianVerboseMessage "Get $($Uri.GetLeftPart([UriPartial]::Path)): HTTP $([int]$response.StatusCode) in $($timer.ElapsedMilliseconds) ms"
         if ([int]$response.StatusCode -ne 200 -or $response.Headers['Content-Type'] -notmatch 'application/json') {
             throw 'Expected a successful JSON discovery response.'
         }
@@ -145,14 +145,14 @@
         $traceParameters.Remove('GetParameter')
         $query = $splat.Uri.Query -replace '(?<=[?&])([^=&]*(?:password|token|secret)[^=&]*)=[^&]*', '$1=[REDACTED]'
         $traceParameters['Query'] = [System.Web.HttpUtility]::UrlDecode($query)
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $traceParameters -Debug
+        Write-AtlassianDebugMessage -BoundParameters $traceParameters -Debug
     }
 
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
     $webResponse = $result.WebResponse
     $outcome = if ($webResponse) { "HTTP $([int]$webResponse.StatusCode)" } else { 'no response' }
-    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path)): $outcome in $($timer.ElapsedMilliseconds) ms"
+    Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path)): $outcome in $($timer.ElapsedMilliseconds) ms"
     if ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400) {
         throw 'Jira redirected the request. Use the final product endpoint to create a new connection.'
     }
@@ -166,7 +166,7 @@
     }
     if ($script:JiraResponseHeaderLogConfiguration) {
         try { Write-JiraResponseHeaderLog -InputObject $webResponse }
-        catch { AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $Cmdlet "Failed to log response headers: $_" }
+        catch { Write-AtlassianDebugMessage -Cmdlet $Cmdlet "Failed to log response headers: $_" }
     }
     Resolve-JiraWebResponse @responseParameters -WebResponse $webResponse -Exception $result.Exception
 }

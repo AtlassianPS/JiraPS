@@ -27,13 +27,13 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($item in @($Filter) + $Permission) {
             if ($item) { Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext }
@@ -44,7 +44,7 @@
             Get-JiraFilter -Id $Filter.Id -Connection $RequestContext -ErrorAction Stop
         }
 
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$filterObject]"
+        Write-AtlassianVerboseMessage "Processing [$filterObject]"
 
         if ($PSCmdlet.ParameterSetName -eq 'All' -and -not $All) { throw 'Supply -All to remove every filter permission.' }
         $permissions = if ($PSCmdlet.ParameterSetName -eq 'Permission') { $Permission }
@@ -72,7 +72,7 @@
         }
 
         foreach ($permissionToRemove in $permissions) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing permission [$($permissionToRemove.Id)]"
+            Write-AtlassianVerboseMessage "Processing permission [$($permissionToRemove.Id)]"
 
             $parameter = @{
                 URI    = "{0}/permission/{1}" -f $filterObject.RestUrl, $permissionToRemove.Id
@@ -84,6 +84,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

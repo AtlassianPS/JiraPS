@@ -31,5 +31,5 @@
         Data   = $Response
         Expiry = (Get-Date).Add($CacheExpiry)
     }
-    AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Cached response for $CacheKey (expires in $CacheExpiry)"
+    Write-AtlassianVerboseMessage "Cached response for $CacheKey (expires in $CacheExpiry)"
 }

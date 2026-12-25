@@ -20,7 +20,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -28,12 +28,12 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         switch ($PSCmdlet.ParameterSetName) {
             "ByProject" {
                 foreach ($_project in $Project) {
-                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_project]"
+                    Write-AtlassianVerboseMessage "Processing [$_project]"
                     Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
 
                     # The /project/{projectIdOrKey}/components endpoint accepts
@@ -52,7 +52,7 @@
             }
             "ByID" {
                 foreach ($_id in $ComponentId) {
-                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_id]"
+                    Write-AtlassianVerboseMessage "Processing [$_id]"
 
                     $parameter = @{
                         URI    = $resourceURi -f "/component/$_id"
@@ -67,6 +67,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

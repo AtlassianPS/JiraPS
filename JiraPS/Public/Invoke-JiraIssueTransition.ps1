@@ -44,7 +44,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -52,13 +52,13 @@
 
         # Resolve the assignee once; -Assignee / -Unassign do not vary across piped issues.
         if ($Unassign) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage "-Unassign passed. Issue will be unassigned."
+            Write-AtlassianDebugMessage "-Unassign passed. Issue will be unassigned."
             $assigneeString = $null
             $validAssignee = $true
         }
         elseif ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Assignee")) {
             if ($assigneeObj = Resolve-JiraUser -InputObject $Assignee -RequestContext $RequestContext) {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
+                Write-AtlassianDebugMessage "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
                 $validAssignee = $true
             }
             else {
@@ -78,7 +78,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment)
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment)
 
         # A transition has no URL of its own, but its target status does.
         if ($Transition.ResultStatus) { Confirm-JiraObjectOrigin -InputObject $Transition.ResultStatus -RequestContext $RequestContext }
@@ -143,7 +143,7 @@
                     Select-Object -First 1
             }
             catch {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage "Transition metadata unavailable for transition [$transitionId]: $_"
+                Write-AtlassianDebugMessage "Transition metadata unavailable for transition [$transitionId]: $_"
             }
 
             $scopedMeta = if (
@@ -199,6 +199,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

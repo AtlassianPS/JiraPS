@@ -43,7 +43,7 @@
         if ($Exception) {
             WriteError -ErrorRecord $Exception -ErrorId $Exception.FullyQualifiedErrorId -Category $Exception.CategoryInfo.Category -Cmdlet $Cmdlet
         }
-        else { AtlassianPS.Configuration\Write-AtlassianVerboseMessage "No Web result object was returned from. This is unusual!" }
+        else { Write-AtlassianVerboseMessage "No Web result object was returned from. This is unusual!" }
         return
     }
 

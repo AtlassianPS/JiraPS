@@ -25,7 +25,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -36,10 +36,10 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($_group in $Group) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Processing [$_group]"
+            Write-AtlassianVerboseMessage "Processing [$_group]"
             Confirm-JiraObjectOrigin -InputObject $_group -RequestContext $RequestContext
 
             $result = $null
@@ -57,7 +57,7 @@
                 elseif ($_user.Name) { @($existingMembers.Name) -contains $_user.Name }
                 else { $false }
                 if (-not $memberExists) {
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage "User [$userDisplayIdentifier] is not already in group [$_group]. Adding user."
+                    Write-AtlassianDebugMessage "User [$userDisplayIdentifier] is not already in group [$_group]. Adding user."
 
                     $memberBody = if ($isCloud -and $_user.AccountId) { @{ 'accountId' = $_user.AccountId } }
                     else { @{ 'name' = $_user.Name } }
@@ -89,6 +89,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

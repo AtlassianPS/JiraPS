@@ -37,7 +37,7 @@
         if ($responseBody) {
             # Clear the body in case it is not a JSON (but rather html)
             if ($responseBody -match "^[\s\t]*\<html\>") {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage "Content is HTML - replacing it with a generic json"
+                Write-AtlassianDebugMessage "Content is HTML - replacing it with a generic json"
                 $responseBody = '{"errorMessages": "Invalid server response. HTML returned."}'
             }
 
@@ -89,7 +89,7 @@
                 }
             }
             catch [ArgumentException] {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage "`$responseBody could not be converted from JSON"
+                Write-AtlassianDebugMessage "`$responseBody could not be converted from JSON"
                 $writeErrorSplat = @{
                     Exception    = $exception
                     ErrorId      = $errorId
@@ -113,7 +113,7 @@
             }
         }
         else {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage "Response had no Body. Using `$StatusCode for generic error"
+            Write-AtlassianDebugMessage "Response had no Body. Using `$StatusCode for generic error"
             $writeErrorSplat = @{
                 Exception = $exception
                 ErrorId   = $errorId

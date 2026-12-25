@@ -27,7 +27,7 @@
         $Cmdlet = $((Get-Variable -Scope 1 PSCmdlet).Value)
     )
 
-    $registry = AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira
+    $registry = Get-AtlassianConnectionRegistry -Product Jira
     try {
         $registry.$Method.Invoke($ArgumentList)
     }
