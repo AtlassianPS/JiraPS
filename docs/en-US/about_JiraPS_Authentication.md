@@ -264,7 +264,7 @@ Requests still go to the gateway.
 ## Jira Data Center behind another address
 
 You can connect to Jira Data Center through a port forward, a proxy or a second DNS name, even if its links name another address.
-`Connect-Jira` reads that address from the `self` link of `myself` or, without one, from `baseUrl` in `serverInfo`, and records it as SiteUri.
+`Connect-Jira` reads that address from the `self` link of `myself` or, without one, from `baseUrl` in `serverInfo`.
 Commands accept objects and links with that address and send every request to the `-Uri` you connected to.
 
 A copy of a production Jira, such as a staging system, often still reports the address of production.
