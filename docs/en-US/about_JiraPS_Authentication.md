@@ -120,7 +120,7 @@ Get-JiraIssue -Key PROJ-1 -Connection work
 `Connect-Jira` reads the `Uri` and `Name` properties of any piped object, so a server saved with the separate AtlassianPS.Configuration module works too.
 The name becomes the connection name unless you pass `-Name`.
 If the object has a `Type` property with a value other than `Jira`, `Connect-Jira` fails before it sends a request.
-That includes a number, which `ConvertTo-Json` writes for a server saved with AtlassianPS.Configuration; replace it with `Jira`.
+That includes a number, as in the JSON of a server saved with AtlassianPS.Configuration.
 Keep authentication out of the file.
 
 ### Run a script in a CI pipeline

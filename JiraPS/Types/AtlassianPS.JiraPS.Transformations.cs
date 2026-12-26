@@ -964,7 +964,9 @@ namespace AtlassianPS.JiraPS
         {
             var prefix = (wordToComplete ?? string.Empty).Trim('\'', '"');
             var results = new System.Collections.Generic.List<System.Management.Automation.CompletionResult>();
-            var list = System.Management.Automation.ScriptBlock.Create("& (Get-Module JiraPS) { $script:ConnectionRegistry.List() }");
+            // JiraPS v2 can be loaded too, and has no registry.
+            var list = System.Management.Automation.ScriptBlock.Create(
+                "Get-Module JiraPS | ForEach-Object { & $_ { if ($script:ConnectionRegistry) { $script:ConnectionRegistry.List() } } }");
             foreach (var connection in list.Invoke())
             {
                 var name = connection.Properties["Name"].Value as string;

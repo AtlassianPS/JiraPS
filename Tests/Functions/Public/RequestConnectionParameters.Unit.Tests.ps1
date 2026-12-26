@@ -158,6 +158,15 @@ Describe 'Jira connection names' -Tag Unit {
         (TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches.CompletionText | Should -Be "'name team''s site'"
     }
 
+    It 'completes connection names while JiraPS 2 is loaded too' {
+        $old = New-Module -Name JiraPS -ScriptBlock { function Get-JiraSession { } } | Import-Module -PassThru
+        try {
+            $line = "Get-JiraIssue -Connection 'name t"
+            (TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches.CompletionText | Should -Be "'name team''s site'"
+        }
+        finally { Remove-Module -ModuleInfo $old }
+    }
+
     It 'completes <Value> as one literal connection name' -ForEach @(
         @{ Value = '-All' }
         @{ Value = '01' }

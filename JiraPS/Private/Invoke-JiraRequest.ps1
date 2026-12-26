@@ -88,7 +88,7 @@
             throw "Remove conflicting low-level authentication default $key and use Jira authentication parameters."
         }
     }
-    # The connection returns its saved headers only for the authority it was created for, so the Cloud gateway and foreign hosts get none.
+    # The connection returns its saved headers only for the authority it was created for, so a discovered Cloud gateway and foreign hosts get none.
     $connectionHeaders = $RequestContext.GetRequestHeaders($resource.PaginatedUri)
     $callerDefaultHeaders = $PSDefaultParameterValues['Invoke-WebRequest:Headers']
     foreach ($headerSet in @($Headers, $callerDefaultHeaders, $connectionHeaders)) {
@@ -139,7 +139,7 @@
         }
         elseif ($splat.ContentType) { $sentHeaders['Content-Type'] = $splat.ContentType }
 
-        # Configuration redacts every header value except Accept and Content-Type, and the Body.
+        # Format-BoundParameter redacts every header value except Accept and Content-Type, and the Body.
         $traceParameters = @{} + $PSBoundParameters
         $traceParameters.Remove('ContentType')
         $traceParameters['Headers'] = $sentHeaders
