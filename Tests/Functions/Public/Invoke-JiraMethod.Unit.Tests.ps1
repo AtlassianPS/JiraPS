@@ -184,6 +184,64 @@ InModuleScope JiraPS {
             $requests.Count | Should -Be 0
         }
 
+        Context 'with <Mode> authentication and web request defaults that PowerShell binds by pattern' -ForEach @(
+            @{ Mode = 'anonymous'; Authentication = @{} }
+            @{ Mode = 'token'; Authentication = @{ PersonalAccessToken = 'pattern-token' } }
+        ) {
+            BeforeEach { $script:patternConnection = New-TestJiraConnection -Name pattern-defaults @Authentication }
+            AfterEach { $patternConnection.Dispose() }
+
+            It 'rejects <Parameter> before HTTP' -ForEach @(
+                @{ Parameter = 'Cred*' }
+                @{ Parameter = 'cred?ntial' }
+                @{ Parameter = '*Credential' }
+                @{ Parameter = '*Thumbprint' }
+                @{ Parameter = 'UseDef*' }
+                @{ Parameter = 'WebS*' }
+                @{ Parameter = 'Session*' }
+                @{ Parameter = 'SV' }
+                @{ Parameter = 'Auth*' }
+                @{ Parameter = 'Tok*' }
+                @{ Parameter = 'Preserve*' }
+                @{ Parameter = ' Credential' }
+                @{ Parameter = '"Cred*"' }
+            ) {
+                Mock Resolve-DefaultParameterValue { @{ "Invoke-WebRequest:$Parameter" = [PSCredential]::Empty } }
+
+                { Invoke-JiraMethod '/rest/api/2/field' -Connection $patternConnection } | Should -Throw '*conflicting low-level authentication*'
+                $requests.Count | Should -Be 0
+            }
+
+            It 'still applies the unrelated defaults <ProxyName>, <ProxyCredentialName> and <UserAgentName>' -ForEach @(
+                @{ ProxyName = 'Proxy'; ProxyCredentialName = 'ProxyCredential'; UserAgentName = 'UserAgent' }
+                @{ ProxyName = 'Prox[y]'; ProxyCredentialName = 'ProxyCred*'; UserAgentName = 'User*' }
+            ) {
+                $proxyLogin = [PSCredential]::new('proxy-user', [Security.SecureString]::new())
+                Mock Resolve-DefaultParameterValue {
+                    @{
+                        "Invoke-WebRequest:$ProxyName"           = 'http://proxy.example.com:8080'
+                        "Invoke-WebRequest:$ProxyCredentialName" = $proxyLogin
+                        "Invoke-WebRequest:$UserAgentName"       = 'custom-agent'
+                    }
+                }
+
+                $null = Invoke-JiraMethod '/rest/api/2/field' -Connection $patternConnection
+
+                Should -Invoke Invoke-WebRequest -Times 1 -Exactly -ParameterFilter {
+                    $Proxy -eq 'http://proxy.example.com:8080' -and $ProxyCredential.UserName -eq 'proxy-user' -and $UserAgent -eq 'custom-agent' -and -not $Credential
+                }
+            }
+
+            It 'never sends authentication headers from a Headers pattern' {
+                Mock Resolve-DefaultParameterValue { @{ 'Invoke-WebRequest:Head*' = @{ Authorization = 'Basic sentinel'; Cookie = 'sentinel' } } }
+
+                $null = Invoke-JiraMethod '/rest/api/2/field' -Connection $patternConnection
+
+                $requests.Count | Should -Be 1
+                $requests[0].Headers.Values | Should -Not -Match 'sentinel'
+            }
+        }
+
         It 'uses an explicit connection without changing the default' {
             $default = Get-JiraConnection -Default
             $named = New-TestJiraConnection -Name named-selection -BaseUri https://other.example.com -PersonalAccessToken named-secret -Username named-user

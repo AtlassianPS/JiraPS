@@ -81,8 +81,10 @@
 
     # The connection owns authentication; a default that sets credentials or sessions would bypass or duplicate it.
     $PSDefaultParameterValues = Resolve-DefaultParameterValue -Reference $global:PSDefaultParameterValues -CommandName 'Invoke-WebRequest'
+    $authenticationParameters = @('Credential', 'Certificate', 'CertificateThumbprint', 'UseDefaultCredentials', 'WebSession', 'SessionVariable', 'SV', 'Authentication', 'Token', 'PreserveAuthorizationOnRedirect')
     foreach ($key in $PSDefaultParameterValues.Keys) {
-        if ($key -match ':(Credential|Certificate|CertificateThumbprint|UseDefaultCredentials|WebSession|SessionVariable|Authentication|Token|PreserveAuthorizationOnRedirect)$') {
+        # PowerShell binds the parameter part of a default as a wildcard pattern and ignores surrounding spaces and quotes.
+        if ($authenticationParameters -like $key.Split(':')[1].Trim(" `t`"'")) {
             throw "Remove conflicting low-level authentication default $key and use Jira authentication parameters."
         }
     }
