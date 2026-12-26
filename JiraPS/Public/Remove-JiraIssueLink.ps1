@@ -15,27 +15,31 @@
         $Issue,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/issueLink/{0}"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         $linksToRemove = switch ($PSCmdlet.ParameterSetName) {
             'ByIssue' {
                 foreach ($currentIssue in $Issue) {
-                    $resolvedIssue = if ($currentIssue.IssueLinks) { $currentIssue }
+                    $resolvedIssue = if ($currentIssue.IssueLinks) {
+                        Confirm-JiraObjectOrigin -InputObject $currentIssue -RequestContext $RequestContext
+                        $currentIssue
+                    }
                     else {
-                        Resolve-JiraIssueObject -InputObject $currentIssue -Credential $Credential -ErrorAction Stop
+                        Resolve-JiraIssueObject -InputObject $currentIssue -RequestContext $RequestContext -ErrorAction Stop
                     }
 
                     foreach ($link in @($resolvedIssue.IssueLinks)) {
@@ -47,20 +51,18 @@
         }
 
         foreach ($link in $linksToRemove) {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$link]"
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$link [$link]"
+            Write-AtlassianVerboseMessage "Processing [$link]"
+            Confirm-JiraObjectOrigin -InputObject $link -RequestContext $RequestContext
 
             $parameter = @{
-                URI        = $resourceURi -f $link.id
-                Method     = "DELETE"
-                Credential = $Credential
+                URI    = $resourceURi -f $link.id
+                Method = "DELETE"
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($link.id, "Remove IssueLink")) { Invoke-JiraMethod @parameter }
+            if ($PSCmdlet.ShouldProcess("$($link.id) on connection '$($RequestContext.Name)'", "Remove IssueLink")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

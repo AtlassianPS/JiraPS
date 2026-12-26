@@ -2,11 +2,11 @@
     # .ExternalHelp ..\JiraPS-help.xml
     [CmdletBinding( ConfirmImpact = 'High', SupportsShouldProcess, DefaultParameterSetName = 'byId' )]
     param(
-        [Parameter( Position = 0, Mandatory, ValueFromPipelineByPropertyName, ParameterSetName = 'byId' )]
+        [Parameter( Position = 0, Mandatory, ValueFromPipeline, ParameterSetName = 'byId' )]
         [ValidateNotNullOrEmpty()]
-        [Alias('Id')]
-        [Int[]]
-        $AttachmentId,
+        [Alias('Id', 'AttachmentId')]
+        [AtlassianPS.JiraPS.Attachment[]]
+        $Attachment,
 
         [Parameter( Mandatory, Position = 0, ValueFromPipelineByPropertyName, ParameterSetName = 'byIssue' )]
         [ValidateNotNull()]
@@ -20,52 +20,46 @@
         $FileName,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty,
-
-        [Switch]
-        $Force
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/attachment/{0}"
-
-        if ($Force) {
-            Write-DebugMessage "[Remove-JiraGroupMember] -Force was passed. Backing up current ConfirmPreference [$ConfirmPreference] and setting to None"
-            $oldConfirmPreference = $ConfirmPreference
-            $ConfirmPreference = 'None'
-        }
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+
+        # A piped issue binds only its Key, so check the piped object's own URL.
+        if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
 
         switch ($PsCmdlet.ParameterSetName) {
             "byId" {
-                foreach ($_id in $AttachmentId) {
-                    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_id]"
-                    Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$_id [$_id]"
+                foreach ($item in $Attachment) {
+                    $_id = 0L
+                    if (-not [long]::TryParse($item.Id, [ref]$_id) -or $_id -le 0) { throw 'Attachment requires a positive numeric attachment ID.' }
+                    Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
+                    Write-AtlassianVerboseMessage "Processing [$_id]"
 
                     $parameter = @{
-                        URI        = $resourceURi -f $_id
-                        Method     = "DELETE"
-                        Credential = $Credential
+                        URI    = $resourceURi -f $_id
+                        Method = "DELETE"
                     }
-                    Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-                    if ($PSCmdlet.ShouldProcess($thisUrl, "Removing an attachment")) { Invoke-JiraMethod @parameter }
+                    if ($PSCmdlet.ShouldProcess("$_id on connection '$($RequestContext.Name)'", "Removing an attachment")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
                 }
             }
             "byIssue" {
-                Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$Issue]"
-                Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$Issue [$Issue]"
+                Write-AtlassianVerboseMessage "Processing [$Issue]"
 
                 # Find the proper object for the Issue
-                $issueObj = Resolve-JiraIssueObject -InputObject $Issue -Credential $Credential
-                $attachments = Get-JiraIssueAttachment -Issue $IssueObj -Credential $Credential -ErrorAction Stop
+                $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+                $attachments = Get-JiraIssueAttachment -Issue $IssueObj -Connection $RequestContext -ErrorAction Stop
 
                 if ($FileName) {
                     $_attachments = @()
@@ -76,17 +70,14 @@
                 }
 
                 foreach ($attachment in $attachments) {
-                    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$attachment]"
-                    Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$attachment [$attachment]"
+                    Write-AtlassianVerboseMessage "Processing [$attachment]"
 
                     $parameter = @{
-                        URI        = $resourceURi -f $attachment.Id
-                        Method     = "DELETE"
-                        Credential = $Credential
+                        URI    = $resourceURi -f $attachment.Id
+                        Method = "DELETE"
                     }
-                    Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-                    if ($PSCmdlet.ShouldProcess($Issue.Key, "Removing attachment '$($attachment.FileName)'")) {
-                        Invoke-JiraMethod @parameter
+                    if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Removing attachment '$($attachment.FileName)'")) {
+                        Invoke-JiraRequest -RequestContext $RequestContext @parameter
                     }
                 }
             }
@@ -94,11 +85,6 @@
     }
 
     end {
-        if ($Force) {
-            Write-DebugMessage "[Remove-JiraGroupMember] Restoring ConfirmPreference to [$oldConfirmPreference]"
-            $ConfirmPreference = $oldConfirmPreference
-        }
-
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

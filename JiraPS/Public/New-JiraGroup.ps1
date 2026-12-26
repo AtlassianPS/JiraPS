@@ -8,45 +8,43 @@
         $GroupName,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/group"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($_group in $GroupName) {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_group]"
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$_group [$_group]"
+            Write-AtlassianVerboseMessage "Processing [$_group]"
 
             $requestBody = @{
                 "name" = $_group
             }
 
             $parameter = @{
-                URI        = $resourceURi
-                Method     = "POST"
-                Body       = ConvertTo-Json -InputObject $requestBody
-                Credential = $Credential
+                URI    = $resourceURi
+                Method = "POST"
+                Body   = ConvertTo-Json -InputObject $requestBody
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($GroupName, "Creating group [$GroupName] to JIRA")) {
-                $result = Invoke-JiraMethod @parameter
+            if ($PSCmdlet.ShouldProcess("$_group on connection '$($RequestContext.Name)'", "Creating group [$_group] to JIRA")) {
+                $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
-                Write-Output (ConvertTo-JiraGroup -InputObject $result)
+                Write-Output (ConvertTo-JiraGroup -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext))
             }
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

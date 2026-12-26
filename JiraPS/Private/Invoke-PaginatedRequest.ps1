@@ -1,137 +1,125 @@
 ﻿function Invoke-PaginatedRequest {
+    <#
+    .SYNOPSIS
+        Emit items from supported Jira offset or GET token pagination responses.
+    .DESCRIPTION
+        Offset pagination applies Skip on the server.
+        Enhanced-search token pagination skips items locally and follows nextPageToken in the query.
+        Public commands and cached requests share this same item processing.
+    #>
     [CmdletBinding(SupportsPaging)]
     param(
-        [Parameter( Mandatory )]
-        [Uri]
-        $URI,
-
-        [Microsoft.PowerShell.Commands.WebRequestMethod]
-        $Method = "GET",
-
-        [String]
-        $Body,
-
-        [Switch]
-        $RawBody,
-
-        [Hashtable]
-        $Headers = @{},
-
-        [Hashtable]
-        $GetParameter = @{},
-
-        [Switch]
-        $Paging,
-
-        [String]
-        $InFile,
-
-        [String]
-        $OutFile,
-
-        [Switch]
-        $StoreSession,
-
-        [ValidateSet(
-            "JiraComment",
-            "JiraIssue",
-            "JiraUser",
-            "JiraVersion",
-            "JiraWorklogItem"
-        )]
-        [String]
-        $OutputType,
-
-        [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty,
-
-        [Parameter( Mandatory )]
-        [PSCustomObject]
-        $Response,
-
-        [ValidateNotNullOrEmpty()]
-        [System.Management.Automation.PSCmdlet]
-        $Cmdlet = $PSCmdlet
+        [Parameter(Mandatory)]
+        [ValidateNotNull()]
+        [AtlassianPS.Connection]$RequestContext,
+        [String]$CacheKey,
+        [TimeSpan]$CacheExpiry = [TimeSpan]::FromHours(1),
+        [Switch]$BypassCache,
+        [Int]$TimeoutSec = 100,
+        [Int]$_RetryCount = 0,
+        [Parameter(Mandatory)]
+        [Uri]$Uri,
+        [Microsoft.PowerShell.Commands.WebRequestMethod]$Method = 'Get',
+        [Object]$Body,
+        [String]$ContentType,
+        [Hashtable]$Headers = @{},
+        [Hashtable]$GetParameter = @{},
+        [Switch]$Paging,
+        [Int]$PageSize = $script:DefaultPageSize,
+        [String]$InFile,
+        [String]$OutFile,
+        [String]$OutputType,
+        [Parameter(Mandatory)]
+        [AllowNull()]
+        [AllowEmptyCollection()]
+        [Object]$Response,
+        [System.Management.Automation.PSCmdlet]$Cmdlet = $PSCmdlet
     )
 
-    process {
-        $null = $PSBoundParameters.Remove("Paging")
-        $null = $PSBoundParameters.Remove("Skip")
-        $null = $PSBoundParameters.Remove("Response")
+    $first = $PSCmdlet.PagingParameters.First
 
-        if (-not $PSBoundParameters["GetParameter"]) { $PSBoundParameters["GetParameter"] = $GetParameter }
+    # The user search endpoints return a bare array without paging metadata; every other endpoint wraps its items.
+    $isBareArray = $Uri.AbsolutePath -match '/rest/api/[23]/users?/search$'
+    # Token paging continues from a value in the previous response, so it cannot start at an offset.
+    $tokenParameter, $tokenProperty = if ($Uri.AbsolutePath -match '/rest/api/2/user/list$') { 'cursor', 'nextCursor' }
+    elseif ($Uri.AbsolutePath -match '/rest/api/[23]/search/jql$' -or $Response.PSObject.Properties.Name -contains 'nextPageToken') {
+        'nextPageToken', 'nextPageToken'
+    }
+    $isTokenPaged = [bool]$tokenParameter
+    if ($isTokenPaged -and $Method -ne 'Get') { throw 'Automatic token pagination supports GET query parameters. Manage body-based continuation explicitly.' }
 
-        $total = 0
-        $offset = if ($PSCmdlet.PagingParameters.Skip) { $PSCmdlet.PagingParameters.Skip } else { 0 }
+    # Later pages repeat this request with only the paging query changed.
+    $nextPageRequest = @{} + $PSBoundParameters
+    foreach ($key in @('Paging', 'Skip', 'IncludeTotalCount', 'First', 'Response', '_RetryCount')) { $null = $nextPageRequest.Remove($key) }
+    $nextPageRequest['GetParameter'] = $GetParameter.Clone()
 
-        if ($PSCmdlet.PagingParameters.IncludeTotalCount) {
-            if ($null -ne $Response.total) { $PSCmdlet.PagingParameters.NewTotalCount($Response.total, 1.0) }
-            else { $PSCmdlet.PagingParameters.NewTotalCount(0, 0.0) }
+    # Offset paging skips on the server through startAt; token paging must skip items locally.
+    if ($isTokenPaged) {
+        $null = $nextPageRequest.GetParameter.Remove('startAt')
+        $skipRemaining = $PSCmdlet.PagingParameters.Skip
+        $seenTokens = [Collections.Generic.HashSet[String]]::new([StringComparer]::Ordinal)
+        if ($GetParameter[$tokenParameter]) { $null = $seenTokens.Add([String]$GetParameter[$tokenParameter]) }
+    }
+    else {
+        $skipRemaining = 0
+        $offset = if ($GetParameter.ContainsKey('startAt')) { [long]$GetParameter['startAt'] } else { [long]$PSCmdlet.PagingParameters.Skip }
+    }
+
+    if ($PSCmdlet.PagingParameters.IncludeTotalCount) {
+        if (-not $isBareArray -and $null -ne $Response.total) { $PSCmdlet.PagingParameters.NewTotalCount($Response.total, 1.0) }
+        else { $PSCmdlet.PagingParameters.NewTotalCount(0, 0.0) }
+    }
+
+    $emitted = 0
+    while ($null -ne $Response) {
+        if ($isBareArray) { $items = @($Response) }
+        else {
+            $containerNames = @($script:PagingContainers | Where-Object { $Response.PSObject.Properties[$_] })
+            $container = if ($containerNames.Count -eq 1) { $containerNames[0] }
+            if (-not $container -or ($null -ne $Response.$container -and $Response.$container -isnot [Array])) {
+                throw 'Unsupported or ambiguous Jira paging response. Use an endpoint with a supported item array, or manage continuation explicitly.'
+            }
+            if (-not $isTokenPaged -and -not @('startAt', 'maxResults', 'total', 'isLast' | Where-Object { $Response.PSObject.Properties[$_] }).Count) {
+                throw 'Jira did not return recognized paging metadata. Manage continuation explicitly.'
+            }
+            $items = @(if ($null -ne $Response.$container) { $Response.$container })
         }
+        $pageCount = $items.Count
+        # A token page can be empty while a later page still has items.
+        if ($first -eq 0 -or (-not $pageCount -and -not $isTokenPaged)) { break }
 
-        $isTokenPaged = $Response.PSObject.Properties.Name -contains "nextPageToken"
+        if ($skipRemaining) {
+            $skipOnPage = [Math]::Min($skipRemaining, $pageCount)
+            $items = @($items | Select-Object -Skip $skipOnPage)
+            $skipRemaining -= $skipOnPage
+        }
+        if ($items.Count -gt $first - $emitted) { $items = @($items | Select-Object -First ($first - $emitted)) }
+        if ($items.Count) { Convert-Result -InputObject $items -OutputType $OutputType }
+        $emitted += $items.Count
+        if ((-not $isBareArray -and $Response.isLast -eq $true) -or $emitted -ge $first) { break }
 
-        do {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Invoking pagination [currentTotal: $total]"
-            $result = Expand-Result -InputObject $Response
+        if ($isTokenPaged) {
+            $token = $Response.$tokenProperty
+            if (-not $token) { break }
+            if (-not $seenTokens.Add([String]$token)) { throw 'Jira repeated a pagination token. Stopped to avoid requesting the same page indefinitely.' }
+            $nextPageRequest.GetParameter[$tokenParameter] = $token
+        }
+        else {
+            # Jira may cap maxResults below the requested size, so a short page is judged against the size it reports.
+            $pageSizeLimit = if (-not $isBareArray -and [int]$Response.maxResults -gt 0) { [int]$Response.maxResults }
+            elseif ($GetParameter.ContainsKey('maxResults')) { [int]$GetParameter['maxResults'] }
+            else { $PageSize }
+            $pageStart = if (-not $isBareArray -and $null -ne $Response.startAt) { [long]$Response.startAt } else { $offset }
+            $offset = $pageStart + $pageCount
+            if (-not $isBareArray -and $null -ne $Response.total -and $offset -ge $Response.total) { break }
+            if ($pageCount -lt $pageSizeLimit) { break }
 
-            $total += @($result).Count
-            $pageSize = if (-not [string]::IsNullOrEmpty($Response.maxResults)) { $Response.maxResults }
-            else { $script:DefaultPageSize }
-
-            if ($total -gt $PSCmdlet.PagingParameters.First) {
-                $remaining = $PSCmdlet.PagingParameters.First - ($total - @($result).Count)
-                Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] Only output the first $remaining of page"
-                $result = $result | Select-Object -First $remaining
-            }
-
-            Convert-Result -InputObject $result -OutputType $OutputType
-
-            if ($Response.isLast -eq $true) {
-                Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] Stopping paging, as isLast is true"
-                break
-            }
-
-            if ($total -ge $PSCmdlet.PagingParameters.First) {
-                Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] Stopping paging, as $total reached $($PSCmdlet.PagingParameters.First)"
-                break
-            }
-
-            if ($isTokenPaged) {
-                # Enhanced search uses tokens; other v3 endpoints still use offsets.
-                # The response omits maxResults, so the page-count heuristic is unreliable.
-                if ($Response.PSObject.Properties.Name -contains "nextPageToken" -and $Response.nextPageToken) {
-                    $PSBoundParameters["GetParameter"]["nextPageToken"] = $Response.nextPageToken
-                }
-                else { Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] No nextPageToken found; stopping pagination"; break }
-            }
-            else {
-                # Both v2 and v3 APIs support offset-based pagination.
-                if ($null -ne $Response.total -and ($total + $offset) -ge $Response.total) { break }
-
-                if (@($result).Count -lt $pageSize) {
-                    Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] Stopping paging, as page had less entries than $pageSize"
-                    break
-                }
-
-                $PSBoundParameters["GetParameter"]["startAt"] = $total + $offset
-                $expectedTotal = $total + $pageSize
-                if ($expectedTotal -gt $PSCmdlet.PagingParameters.First) {
-                    $reduceBy = $expectedTotal - $PSCmdlet.PagingParameters.First
-                    $PSBoundParameters["GetParameter"]["maxResults"] = $pageSize - $reduceBy
-                }
-            }
-
-            $Response = Invoke-JiraMethod @PSBoundParameters
-
-            if ($null -eq $Response) {
-                Write-Warning "[$($MyInvocation.MyCommand.Name)] Received null response during pagination (possible auth failure or server error); stopping pagination with $total results collected"
-                break
-            }
-
-            $result = Expand-Result -InputObject $Response
-        } while (@($result).Count -gt 0)
+            $nextPageRequest.GetParameter['startAt'] = $offset
+            if ($first - $emitted -lt $pageSizeLimit) { $nextPageRequest.GetParameter['maxResults'] = $first - $emitted }
+        }
+        $Response = Invoke-JiraRequest @nextPageRequest
+        if ($null -eq $Response) {
+            Write-Warning "[$($MyInvocation.MyCommand.Name)] Received null response during pagination; stopping pagination with $emitted results collected"
+        }
     }
 }

@@ -22,8 +22,6 @@
 
         [string]$ScopedContext = 'scoped metadata',
 
-        [string]$CallerName = $MyInvocation.MyCommand.Name,
-
         [scriptblock]$FallbackFieldFetcher
     )
 
@@ -34,12 +32,9 @@
     $fallbackFieldsById = $null
     $fallbackFieldsByName = $null
 
-    Write-Debug "[$CallerName] Resolving `$Fields"
-
     foreach ($_key in $Fields.Keys) {
         $name = $_key
         $value = $Fields.$_key
-        Write-DebugMessage "[$CallerName] Attempting to identify field (name=[$name], value=[$value])"
 
         if (
             -not $scopedFieldsById.ContainsKey($name) -and
@@ -47,7 +42,7 @@
             -not $scopedFieldsByName.ContainsKey($name) -and
             $null -eq $fallbackFieldsById
         ) {
-            Write-Debug "[$CallerName] [$name] not in $ScopedContext; fetching global field list as fallback"
+            Write-AtlassianDebugMessage "[$name] not in $ScopedContext; fetching global field list as fallback"
             $fb = if ($FallbackFieldFetcher) { & $FallbackFieldFetcher } else { @() }
             $fallbackFieldsById = if ($fb) { $fb | Group-Object -Property Id -AsHashTable -AsString } else { @{} }
             $fallbackFieldsByName = if ($fb) { $fb | Group-Object -Property Name -AsHashTable -AsString } else { @{} }
@@ -61,8 +56,7 @@
             -ScopedById $scopedFieldsById `
             -ScopedByName $scopedFieldsByName `
             -FallbackById $fallbackByIdForResolve `
-            -FallbackByName $fallbackByNameForResolve `
-            -CallerName $CallerName
+            -FallbackByName $fallbackByNameForResolve
 
         if ($IsCloud -and ($value -is [string]) -and (Test-JiraRichTextField -Field $field)) {
             $value = Resolve-JiraTextFieldPayload -Text $value -IsCloud $true

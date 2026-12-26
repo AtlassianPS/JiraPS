@@ -32,22 +32,22 @@
         $Project,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
 
         foreach ($_version in $Version) {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_version]"
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$_version [$_version]"
+            Write-AtlassianVerboseMessage "Processing [$_version]"
 
             if (-not $_version.Id) {
                 $errorItem = [System.Management.Automation.ErrorRecord]::new(
@@ -56,11 +56,14 @@
                     [System.Management.Automation.ErrorCategory]::InvalidArgument,
                     $_version
                 )
+
                 $errorItem.ErrorDetails = "Set-JiraVersion requires a version ID. Provide a numeric version ID or an AtlassianPS.JiraPS.Version object with an ID."
                 ThrowError -ErrorRecord $errorItem
             }
+            Confirm-JiraObjectOrigin -InputObject $_version -RequestContext $RequestContext
+            if ($Project) { Confirm-JiraObjectOrigin -InputObject $Project -RequestContext $RequestContext }
 
-            $versionObj = Get-JiraVersion -Id $_version.Id -Credential $Credential -ErrorAction Stop
+            $versionObj = Get-JiraVersion -Id $_version.Id -Connection $RequestContext -ErrorAction Stop
 
             $requestBody = @{}
 
@@ -76,7 +79,7 @@
                     $requestBody["projectId"] = $Project.Id
                 }
                 else {
-                    $projectObj = Get-JiraProject -Project $Project.Key -Credential $Credential -ErrorAction Stop
+                    $projectObj = Get-JiraProject -Project $Project.Key -Connection $RequestContext -ErrorAction Stop
                     $requestBody["projectId"] = $projectObj.Id
                 }
             }
@@ -88,14 +91,12 @@
             }
 
             $parameter = @{
-                URI        = $versionObj.RestUrl
-                Method     = "PUT"
-                Body       = ConvertTo-Json -InputObject $requestBody
-                Credential = $Credential
+                URI    = $versionObj.RestUrl
+                Method = "PUT"
+                Body   = ConvertTo-Json -InputObject $requestBody
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($Name, "Updating Version on JIRA")) {
-                $result = Invoke-JiraMethod @parameter
+            if ($PSCmdlet.ShouldProcess("$($versionObj.Name) on connection '$($RequestContext.Name)'", "Updating Version on JIRA")) {
+                $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 Write-Output (ConvertTo-JiraVersion -InputObject $result)
             }
@@ -103,6 +104,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

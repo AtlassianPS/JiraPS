@@ -27,7 +27,7 @@
     )
 
     process {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Resolving path $Path"
+        Write-AtlassianVerboseMessage "Resolving path $Path"
         $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
     }
 }

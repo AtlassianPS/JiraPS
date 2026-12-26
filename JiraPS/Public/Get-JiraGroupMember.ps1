@@ -15,15 +15,17 @@
         $PageSize = $script:DefaultPageSize,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
-        $isCloud = Test-JiraCloudServer -Credential $Credential
+        $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
+
+        $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
 
         $resourceURi = "/rest/api/2/group/member"
 
@@ -33,12 +35,11 @@
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($_group in $Group) {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_group]"
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$_group [$_group]"
+            Write-AtlassianVerboseMessage "Processing [$_group]"
+            Confirm-JiraObjectOrigin -InputObject $_group -RequestContext $RequestContext
 
             $getParameter = @{ maxResults = $PageSize }
             if ($isCloud -and $_group.Id) { $getParameter['groupId'] = $_group.Id }
@@ -52,7 +53,6 @@
                 GetParameter = $getParameter
                 OutputType   = "JiraUser"
                 Paging       = $true
-                Credential   = $Credential
             }
 
             # Paging
@@ -60,12 +60,11 @@
                 $parameter[$_] = $PSCmdlet.PagingParameters.$_
             }
 
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            Invoke-JiraMethod @parameter
+            Invoke-JiraRequest -RequestContext $RequestContext @parameter
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

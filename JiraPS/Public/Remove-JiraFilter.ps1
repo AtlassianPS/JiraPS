@@ -7,44 +7,43 @@
         [Alias('Id', 'FilterId')]
         [AtlassianPS.JiraPS.FilterTransformation()]
         [AtlassianPS.JiraPS.Filter[]]
-        $InputObject,
+        $Filter,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
-        $filters = foreach ($item in $InputObject) {
+        $filters = foreach ($item in $Filter) {
+            Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
             if ($item.RestUrl) { $item }
             else {
-                Get-JiraFilter -Id $item.Id -Credential $Credential -ErrorAction Stop
+                Get-JiraFilter -Id $item.Id -Connection $RequestContext -ErrorAction Stop
             }
         }
 
         foreach ($filter in $filters) {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$filter]"
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$filter [$filter]"
+            Write-AtlassianVerboseMessage "Processing [$filter]"
 
             $parameter = @{
-                URI        = $filter.RestURL
-                Method     = 'DELETE'
-                Credential = $Credential
+                URI    = $filter.RestURL
+                Method = 'DELETE'
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($filter.Name, "Deleting Filter")) { Invoke-JiraMethod @parameter }
+            if ($PSCmdlet.ShouldProcess("$($filter.Name) on connection '$($RequestContext.Name)'", "Deleting Filter")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

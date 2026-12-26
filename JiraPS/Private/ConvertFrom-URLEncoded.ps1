@@ -14,7 +14,6 @@
 
     process {
         foreach ($string in $InputString) {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Decoding string from URL"
             [System.Web.HttpUtility]::UrlDecode($string)
         }
     }

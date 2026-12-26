@@ -32,5 +32,5 @@ function Write-JiraResponseHeaderLog {
         $matched[$key] = $value
     }
 
-    Write-DebugMessage ($matched | Out-String)
+    Write-AtlassianDebugMessage ($matched | Out-String)
 }

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 340" role="img" aria-labelledby="title description">
+  <title id="title">How Connect-Jira opens a Jira Cloud connection</title>
+  <desc id="description">Connect-Jira reads the cloudId from the site's tenant_info without credentials, builds the api.atlassian.com gateway route, validates serverInfo and myself there with the email address and API token, and registers the connection.</desc>
+  <rect width="400" height="340" rx="14" fill="#f3f6fb"/>
+  <g font-family="Arial, sans-serif" fill="#172b4d" text-anchor="middle">
+    <rect x="12" y="12" width="376" height="58" rx="9" fill="#deebff"/>
+    <text x="200" y="36" font-size="19" font-weight="bold" fill="#0747a6">1 · Your site</text>
+    <text x="200" y="59" font-size="16">/_edge/tenant_info · no credentials</text>
+    <rect x="12" y="94" width="376" height="58" rx="9" fill="#fff"/>
+    <text x="200" y="118" font-size="19" font-weight="bold">2 · Gateway route</text>
+    <text x="200" y="141" font-size="16">api.atlassian.com/ex/jira/&lt;cloudId&gt;</text>
+    <rect x="12" y="176" width="376" height="58" rx="9" fill="#fff1d2"/>
+    <text x="200" y="200" font-size="19" font-weight="bold" fill="#834500">3 · Validate</text>
+    <text x="200" y="223" font-size="16">serverInfo and myself · email + API token</text>
+    <rect x="63" y="270" width="274" height="50" rx="9" fill="#d0f4e8"/>
+    <circle cx="87" cy="295" r="5" fill="#00785c"/>
+    <text x="211" y="301" fill="#00644c" font-size="19" font-weight="bold">Live connection</text>
+    <path d="M200 70v16M200 152v16M200 234v28" fill="none" stroke="#526783" stroke-width="2"/>
+    <path d="M194 82l6 8 6-8M194 164l6 8 6-8M194 258l6 8 6-8" fill="#526783"/>
+  </g>
+</svg>

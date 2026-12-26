@@ -52,6 +52,10 @@ InModuleScope JiraPS {
                 It "defines 'Custom' property with correct value" {
                     $result.Custom | Should -Be $false
                 }
+
+                It "records the site in 'SourceUri'" {
+                    (ConvertTo-JiraField $sampleObject -SourceUri 'https://jira.example.com').SourceUri | Should -Be 'https://jira.example.com/'
+                }
             }
 
             Context "Type Conversion" {
