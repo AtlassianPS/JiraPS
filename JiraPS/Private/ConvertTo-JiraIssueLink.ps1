@@ -1,19 +1,27 @@
 ﻿function ConvertTo-JiraIssueLink {
+    <#
+    .SYNOPSIS
+        Convert Jira response data to AtlassianPS.JiraPS.IssueLink objects.
+    #>
     [CmdletBinding()]
     [OutputType([AtlassianPS.JiraPS.IssueLink])]
     param(
         [Parameter( ValueFromPipeline )]
         [PSObject[]]
-        $InputObject
+        $InputObject,
+
+        [Uri]
+        $SourceUri
     )
 
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Converting `$InputObject to AtlassianPS.JiraPS.IssueLink"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.IssueLink"
 
             $props = @{
-                'Id' = ConvertTo-JiraNullableInt64 $i.id
+                'Id'        = ConvertTo-JiraNullableInt64 $i.id
+                'SourceUri' = if ($i.self) { [Uri]$i.self } else { $SourceUri }
             }
 
             if ($i.type) { $props.Type = ConvertTo-JiraIssueLinkType $i.type }

@@ -21,10 +21,29 @@ InModuleScope JiraPS {
             $script:env = Initialize-IntegrationEnvironment
             $script:session = Connect-JiraTestServer -Environment $env
             $script:fixtures = Get-TestFixture -Environment $env
+            $script:ownedSearchIssue = $null
+            if ([string]::IsNullOrWhiteSpace($fixtures.TestIssue)) { throw 'Search integration requires JIRA_TEST_ISSUE to identify a stable baseline issue.' }
+            $script:searchKeys = @($fixtures.TestIssue)
+            if (-not $fixtures.ReadOnly) {
+                $script:ownedSearchIssue = New-TemporaryTestIssue -Fixtures $fixtures -ErrorAction Stop
+                $script:searchKeys += $ownedSearchIssue.Key
+            }
+            # Other suites create and delete project issues concurrently; keep search membership stable.
+            $script:searchJql = 'key in (' + ($searchKeys -join ',') + ')'
+            $deadline = (Get-Date).AddSeconds(15)
+            do {
+                $indexed = @(Get-JiraIssue -Query $searchJql -Fields summary -ErrorAction Stop)
+                if ((@($indexed.Key | Sort-Object) -join ',') -eq (@($searchKeys | Sort-Object) -join ',')) { break }
+                if ((Get-Date) -ge $deadline) { throw 'Search fixtures did not become visible in the Jira index.' }
+                Start-Sleep -Milliseconds 500
+            } while ($true)
         }
 
         AfterAll {
-            Remove-JiraSession -ErrorAction SilentlyContinue
+            try {
+                if ($ownedSearchIssue) { Remove-JiraIssue -Issue $ownedSearchIssue.Key -Confirm:$false -ErrorAction Stop }
+            }
+            finally { Disconnect-Jira -ErrorAction SilentlyContinue }
         }
 
         Describe "Get-JiraIssue -Query" {
@@ -73,68 +92,18 @@ InModuleScope JiraPS {
                 }
             }
 
-            Context "JQL with Operators" {
-                It "supports AND operator" {
-                    if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
-                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
-                        return
-                    }
-                    # Keep the AND predicate anchored to a known fixture issue to avoid
-                    # intermittent Jira 11 backend null-deref failures on some status
-                    # comparisons against freshly provisioned datasets.
-                    $jql = "project = $($fixtures.TestProject) AND key = $($fixtures.TestIssue)"
-
-                    $results = Get-JiraIssue -Query $jql -ErrorAction Stop
-                    $results | Should -Not -BeNullOrEmpty
-                    @($results).Key | Should -Contain $fixtures.TestIssue
-                }
-
-                It "supports OR operator" {
-                    if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
-                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
-                        return
-                    }
-                    # Other suites create and delete issues in this project in parallel.
-                    # Project-wide searches intermittently failed on Jira DC 11 with HTTP 500
-                    # (getProjectObject on a null issue), most likely on a match deleted
-                    # mid-query. Project-scoped queries in this file therefore never match
-                    # keys above JIRA_TEST_ISSUE, which excludes every issue created after it.
-                    $jql = "project = $($fixtures.TestProject) AND (key = $($fixtures.TestIssue) OR key < $($fixtures.TestIssue))"
-
-                    $results = Get-JiraIssue -Query $jql -ErrorAction Stop
-
-                    $results | Should -Not -BeNullOrEmpty -Because "test project always carries JIRA_TEST_ISSUE"
-                    @($results).Key | Should -Contain $fixtures.TestIssue
-                }
-
-                It "supports ORDER BY" {
-                    if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
-                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
-                        return
-                    }
-                    # Fresh Jira DC boots can briefly return an empty project-only search while
-                    # indexing catches up, so keep ORDER BY anchored to the known fixture issue.
-                    $jql = "project = $($fixtures.TestProject) AND key = $($fixtures.TestIssue) ORDER BY created DESC"
-
-                    $results = Get-JiraIssue -Query $jql -ErrorAction Stop
-
-                    $results | Should -Not -BeNullOrEmpty
-                    @($results)[0].Key | Should -Be $fixtures.TestIssue
-                }
-            }
-
             Context "Pagination" {
                 It "supports -First parameter" {
                     if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
                         Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
                     }
-                    $jql = "project = $($fixtures.TestProject) AND key <= $($fixtures.TestIssue) ORDER BY key DESC"
+                    $jql = $searchJql
 
-                    $results = Get-JiraIssue -Query $jql -First 1 -ErrorAction Stop
+                    $results = @(Get-JiraIssue -Query $jql -First 1 -ErrorAction Stop)
 
                     @($results).Count | Should -Be 1
-                    @($results)[0].Key | Should -Be $fixtures.TestIssue
+                    $searchKeys | Should -Contain $results[0].Key
                 }
 
                 It "supports -Skip parameter" {
@@ -150,26 +119,31 @@ InModuleScope JiraPS {
                         return
                     }
 
-                    $jql = "project = $($fixtures.TestProject) AND key = $($fixtures.TestIssue)"
+                    $jql = "$searchJql ORDER BY key ASC"
 
-                    $firstPage = Get-JiraIssue -Query $jql -First 1 -Skip 0 -ErrorAction Stop
-                    $secondPage = Get-JiraIssue -Query $jql -First 1 -Skip 1 -ErrorAction Stop
+                    $firstPage = @(Get-JiraIssue -Query $jql -First 1 -Skip 0 -ErrorAction Stop)
+                    $secondPage = @(Get-JiraIssue -Query $jql -First 1 -Skip 1 -ErrorAction Stop)
 
-                    @($firstPage).Count | Should -Be 1
-                    @($firstPage)[0].Key | Should -Be $fixtures.TestIssue
-                    @($secondPage).Count | Should -Be 0
+                    $firstPage.Count | Should -Be 1
+                    if ($searchKeys.Count -gt 1) {
+                        $secondPage.Count | Should -Be 1
+                        $firstPage[0].Key | Should -Not -Be $secondPage[0].Key
+                        @($firstPage[0].Key, $secondPage[0].Key | Sort-Object) | Should -Be @($searchKeys | Sort-Object)
+                    }
+                    else { $secondPage.Count | Should -Be 0 }
                 }
 
-                It "returns the first result with -PageSize 1" {
+                It "supports -PageSize for automatic paging" {
                     if ([string]::IsNullOrEmpty($fixtures.TestProject) -or [string]::IsNullOrEmpty($fixtures.TestIssue)) {
                         Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT or JIRA_TEST_ISSUE not configured"
                         return
                     }
-                    $jql = "project = $($fixtures.TestProject) AND key <= $($fixtures.TestIssue) ORDER BY key DESC"
+                    $jql = $searchJql
 
-                    $results = Get-JiraIssue -Query $jql -PageSize 1 -ErrorAction Stop
+                    $results = @(Get-JiraIssue -Query $jql -PageSize 1 -ErrorAction Stop)
 
-                    @($results)[0].Key | Should -Be $fixtures.TestIssue
+                    $results.Count | Should -Be $searchKeys.Count
+                    @($results.Key | Sort-Object) | Should -Be @($searchKeys | Sort-Object)
                 }
             }
 

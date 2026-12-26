@@ -9,50 +9,54 @@
         $Status,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [Switch]
+        $Refresh,
+
+        [Parameter()]
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
 
-        $server = Get-JiraConfigServer -ErrorAction Stop
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
-        $resourceURi = "$server/rest/api/latest/status{0}"
+        $resourceUri = "/rest/api/latest/status"
+        $parameter = @{
+            URI         = $resourceUri
+            Method      = "GET"
+            CacheKey    = 'Statuses'
+            CacheExpiry = [TimeSpan]::FromHours(1)
+            BypassCache = $Refresh
+        }
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         switch ($PSCmdlet.ParameterSetName) {
             '_All' {
-                $parameter = @{
-                    URI        = $resourceURi -f ""
-                    Method     = "GET"
-                    Credential = $Credential
-                }
-                Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-                $result = Invoke-JiraMethod @parameter
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+                $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 Write-Output (ConvertTo-JiraStatus -InputObject $result)
             }
             '_Search' {
                 foreach ($_status in $Status) {
-                    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_status]"
-                    Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$_status [$_status]"
+                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_status]"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_status [$_status]"
+                    Confirm-JiraObjectOrigin -InputObject $_status -RequestContext $RequestContext
 
-                    $statusIdentifier = if ($null -ne $_status.Id) { [String] $_status.Id } else { $_status.Name }
+                    $statusIdentifier = if ($null -ne $_status.Id) { [String] $_status.Id }
+                    else { $_status.Name }
                     $encodedIdentifier = ConvertTo-URLEncoded -InputString $statusIdentifier
 
-                    $parameter = @{
-                        URI        = $resourceURi -f "/$encodedIdentifier"
-                        Method     = "GET"
-                        Credential = $Credential
-                    }
-                    Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-                    $result = Invoke-JiraMethod @parameter
+                    $parameter.URI = "$resourceUri/$encodedIdentifier"
+                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+                    $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                     Write-Output (ConvertTo-JiraStatus -InputObject $result)
                 }
@@ -61,6 +65,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

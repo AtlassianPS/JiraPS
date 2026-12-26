@@ -10,42 +10,44 @@
         $Filter,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "{0}/permission"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $filters = foreach ($item in $Filter) {
+            Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
             if ($item.RestUrl) { $item }
             else {
-                Get-JiraFilter -Id $item.Id -Credential $Credential -ErrorAction Stop
+                Get-JiraFilter -Id $item.Id -Connection $RequestContext -ErrorAction Stop
             }
         }
 
         foreach ($_filter in $filters) {
             $parameter = @{
-                URI        = $resourceURi -f $_filter.RestURL
-                Method     = "GET"
-                Credential = $Credential
+                URI    = $resourceURi -f $_filter.RestURL
+                Method = "GET"
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            $result = Invoke-JiraMethod @parameter
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+            $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
-            Write-Output (ConvertTo-JiraFilter -InputObject $_filter -FilterPermissions $result)
+            ConvertTo-JiraFilterPermission -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext)
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

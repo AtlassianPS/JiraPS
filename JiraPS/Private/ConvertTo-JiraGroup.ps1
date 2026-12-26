@@ -1,21 +1,29 @@
 ﻿function ConvertTo-JiraGroup {
+    <#
+    .SYNOPSIS
+        Convert Jira response data to AtlassianPS.JiraPS.Group objects.
+    #>
     [CmdletBinding()]
     [OutputType([AtlassianPS.JiraPS.Group])]
     param(
         [Parameter( ValueFromPipeline )]
         [PSObject[]]
-        $InputObject
+        $InputObject,
+
+        [Uri]
+        $SourceUri
     )
 
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Converting `$InputObject to AtlassianPS.JiraPS.Group"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.Group"
 
             $hash = @{
-                Name    = $i.name
-                Id      = if ($i.groupId) { $i.groupId } elseif ($i.id) { $i.id } else { $null }
-                RestUrl = [uri]$i.self
+                Name      = $i.name
+                Id        = if ($i.groupId) { $i.groupId } elseif ($i.id) { $i.id } else { $null }
+                RestUrl   = [uri]$i.self
+                SourceUri = $SourceUri
             }
 
             if ($i.users) {

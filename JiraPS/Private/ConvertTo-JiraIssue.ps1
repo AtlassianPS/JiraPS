@@ -1,4 +1,8 @@
 ﻿function ConvertTo-JiraIssue {
+    <#
+    .SYNOPSIS
+        Convert Jira response data to AtlassianPS.JiraPS.Issue objects.
+    #>
     [CmdletBinding()]
     [OutputType([AtlassianPS.JiraPS.Issue])]
     param(
@@ -13,7 +17,7 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Converting `$InputObject to AtlassianPS.JiraPS.Issue"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.Issue"
 
             $http = "{0}browse/$($i.key)" -f ($i.self -split 'rest')[0]
             $hash = @{
@@ -38,7 +42,7 @@
                     }
                     'issuelinks' {
                         if ($null -ne $field.Value) {
-                            $hash.IssueLinks = [AtlassianPS.JiraPS.IssueLink[]]@(ConvertTo-JiraIssueLink -InputObject $field.Value)
+                            $hash.IssueLinks = [AtlassianPS.JiraPS.IssueLink[]]@(ConvertTo-JiraIssueLink -InputObject $field.Value -SourceUri $hash.RestUrl)
                         }
                         break
                     }
