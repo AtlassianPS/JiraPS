@@ -40,15 +40,15 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PSCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-DebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PSCmdlet.ParameterSetName)"
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $issueObject = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $requestContext
         $labels = [System.Collections.Generic.List[string]]::new(
@@ -77,6 +77,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

@@ -38,18 +38,18 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description) -Cmdlet $PSCmdlet
+        Write-DebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        Write-DebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description) -Cmdlet $PSCmdlet
 
         foreach ($_version in $Version) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_version]"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_version [$_version]"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Processing [$_version]"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Processing `$_version [$_version]"
 
             if (-not $_version.Id) {
                 $errorItem = [System.Management.Automation.ErrorRecord]::new(
@@ -97,7 +97,7 @@
                 Method = "PUT"
                 Body   = ConvertTo-Json -InputObject $requestBody
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($versionObj.Name) on connection '$($RequestContext.Name)'", "Updating Version on JIRA")) {
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
@@ -107,6 +107,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

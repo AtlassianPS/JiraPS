@@ -43,13 +43,13 @@
         if ($Exception) {
             WriteError -ErrorRecord $Exception -ErrorId $Exception.FullyQualifiedErrorId -Category $Exception.CategoryInfo.Category -Cmdlet $Cmdlet
         }
-        else { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "No Web result object was returned from. This is unusual!" }
+        else { Write-VerboseMessage -Cmdlet $PSCmdlet "No Web result object was returned from. This is unusual!" }
         return
     }
 
     # In PowerShellCore (v6+) the StatusCode of an exception is somewhere else
     if (-not ($statusCode = $WebResponse.StatusCode)) { $statusCode = $WebResponse.Exception.Response.StatusCode }
-    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Status code: $($statusCode)"
+    Write-VerboseMessage -Cmdlet $PSCmdlet "Status code: $($statusCode)"
 
     if (-not $fromCache -and [int]$statusCode -ge 400) {
         Resolve-ErrorWebResponse -Exception $Exception -StatusCode ([Net.HttpStatusCode][int]$statusCode) -Cmdlet $Cmdlet
@@ -61,7 +61,7 @@
     if (-not $fromCache -and -not $WebResponse.Content) {
         # No content, although statusCode < 400
         # This could be wanted behavior of the API
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "No content was returned from."
+        Write-VerboseMessage -Cmdlet $PSCmdlet "No content was returned from."
         return
     }
 

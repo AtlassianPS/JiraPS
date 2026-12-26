@@ -14,7 +14,7 @@
     process {
         foreach ($item in $InputObject) {
             if ($null -eq $item) { continue }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.CreateMetaField"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.CreateMetaField"
 
             $props = @{
                 'Id'              = $item.fieldId

@@ -30,8 +30,8 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
     }
 
     process {
@@ -87,6 +87,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

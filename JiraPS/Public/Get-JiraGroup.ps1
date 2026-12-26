@@ -15,7 +15,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -26,15 +26,15 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-DebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         # A piped group binds only its name, so check the piped object itself.
         if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
 
         foreach ($group in $GroupName) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$group]"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$group [$group]"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Processing [$group]"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Processing `$group [$group]"
 
             if ($isCloud) {
                 $parameter = @{
@@ -44,7 +44,7 @@
                     Paging       = $true
                 }
 
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+                Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 $result = @($result | Where-Object { $_.name -eq $group })
@@ -67,7 +67,7 @@
                     }
                 }
 
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+                Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                 $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 if (-not $result) {
@@ -84,6 +84,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

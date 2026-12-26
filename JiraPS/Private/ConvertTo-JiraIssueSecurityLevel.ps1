@@ -14,7 +14,7 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.IssueSecurityLevel"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.IssueSecurityLevel"
 
             [AtlassianPS.JiraPS.IssueSecurityLevel]@{
                 Id          = $i.id

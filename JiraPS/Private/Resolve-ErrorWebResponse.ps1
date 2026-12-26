@@ -15,10 +15,10 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
 
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-DebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $responseBody = $null
         if ($PSVersionTable.PSEdition -eq 'Core') { $responseBody = $Exception.ErrorDetails.Message }
@@ -42,12 +42,12 @@
         if ($responseBody) {
             # Clear the body in case it is not a JSON (but rather html)
             if ($responseBody -match "^[\s\t]*\<html\>") {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Content is HTML - replacing it with a generic json"
+                Write-DebugMessage -Cmdlet $PSCmdlet "Content is HTML - replacing it with a generic json"
                 $responseBody = '{"errorMessages": "Invalid server response. HTML returned."}'
             }
 
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Retrieved body of HTTP response for more information about the error (`$responseBody)"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Got the following error as `$responseBody"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Retrieved body of HTTP response for more information about the error (`$responseBody)"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Got the following error as `$responseBody"
 
             try {
                 $responseObject = ConvertFrom-Json -InputObject $responseBody -ErrorAction Stop
@@ -97,7 +97,7 @@
                 }
             }
             catch [ArgumentException] {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "`$responseBody could not be converted from JSON"
+                Write-DebugMessage -Cmdlet $PSCmdlet "`$responseBody could not be converted from JSON"
                 $writeErrorSplat = @{
                     Exception    = $exception
                     ErrorId      = $errorId
@@ -121,7 +121,7 @@
             }
         }
         else {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Response had no Body. Using `$StatusCode for generic error"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Response had no Body. Using `$StatusCode for generic error"
             $writeErrorSplat = @{
                 Exception = $exception
                 ErrorId   = $errorId
@@ -132,6 +132,6 @@
             WriteError @writeErrorSplat
         }
 
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function ended"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function ended"
     }
 }

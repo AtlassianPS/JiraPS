@@ -25,11 +25,11 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Checking HTTP Response"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Checking HTTP Response"
 
         if ($InputObject.Headers -and $InputObject.Headers[$loginReasonKey]) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Checking response headers for authentication errors"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Investigating `$InputObject.Headers['$loginReasonKey']"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Checking response headers for authentication errors"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Investigating `$InputObject.Headers['$loginReasonKey']"
 
             $loginReason = $InputObject.Headers[$loginReasonKey] -split ","
 
@@ -78,8 +78,8 @@
                 503 { "Service Unavailable" }
                 default { "Recoverable Error" }
             }
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Got `"$statusCode - $statusName`". Checking retry"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "#Retry: $RetryCount / $MaxRetries"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Got `"$statusCode - $statusName`". Checking retry"
+            Write-DebugMessage -Cmdlet $PSCmdlet "#Retry: $RetryCount / $MaxRetries"
 
             if ($RetryCount -lt $MaxRetries) {
                 $_retryAfter = if ($InputObject.Headers -and $InputObject.Headers['Retry-After']) {
@@ -101,7 +101,7 @@
                         $rateLimitInfo += "$($InputObject.Headers['X-RateLimit-FillRate']) tokens per $($InputObject.Headers['X-RateLimit-Interval-Seconds'])s"
                     }
                     if ($rateLimitInfo.Count -gt 0) {
-                        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Rate limit details: $($rateLimitInfo -join ', ')"
+                        Write-VerboseMessage -Cmdlet $PSCmdlet "Rate limit details: $($rateLimitInfo -join ', ')"
                     }
                 }
 

@@ -24,7 +24,7 @@
 
     $cached = $script:JiraCache[$CacheKey]
     if ($cached -and (Get-Date) -lt $cached.Expiry) {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Cache hit for $CacheKey"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Cache hit for $CacheKey"
         return $cached
     }
     if ($cached) { $script:JiraCache.Remove($CacheKey) }

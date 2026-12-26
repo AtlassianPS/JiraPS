@@ -51,8 +51,8 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
         if (-not (Test-JiraCloudServer -RequestContext $RequestContext)) {
@@ -65,8 +65,8 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-DebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         $parameter = @{
             URI          = $searchURi
@@ -104,19 +104,19 @@
         if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey('Name')) {
             foreach ($_name in $Name) {
                 $parameter['GetParameter']['filterName'] = $_name
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+                Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
 
                 Write-Output (Invoke-JiraRequest -RequestContext $RequestContext @parameter | ConvertTo-JiraFilter)
             }
         }
         else {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
 
             Write-Output (Invoke-JiraRequest -RequestContext $RequestContext @parameter | ConvertTo-JiraFilter)
         }
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

@@ -17,7 +17,7 @@
         $maxChunkLength = 32766
 
         foreach ($string in $InputString) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Encoding string to URL"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Encoding string to URL"
 
             $encodedChunks = for ($offset = 0; $offset -lt $string.Length; $offset += $length) {
                 $length = [Math]::Min($maxChunkLength, $string.Length - $offset)

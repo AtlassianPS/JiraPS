@@ -14,7 +14,7 @@
 
     process {
         foreach ($string in $InputString) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Decoding string from URL"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Decoding string from URL"
             [System.Web.HttpUtility]::UrlDecode($string)
         }
     }

@@ -19,7 +19,7 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.Field" -Cmdlet $PSCmdlet
+            Write-DebugMessage "Converting `$InputObject to AtlassianPS.JiraPS.Field" -Cmdlet $PSCmdlet
 
             $props = @{
                 'SourceUri'   = $SourceUri

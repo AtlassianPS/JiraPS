@@ -25,7 +25,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -36,12 +36,12 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-DebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         foreach ($_group in $Group) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_group]"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_group [$_group]"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Processing [$_group]"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Processing `$_group [$_group]"
             Confirm-JiraObjectOrigin -InputObject $_group -RequestContext $RequestContext
 
             $result = $null
@@ -59,7 +59,7 @@
                 elseif ($_user.Name) { @($existingMembers.Name) -contains $_user.Name }
                 else { $false }
                 if (-not $memberExists) {
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "User [$userDisplayIdentifier] is not already in group [$_group]. Adding user."
+                    Write-DebugMessage -Cmdlet $PSCmdlet "User [$userDisplayIdentifier] is not already in group [$_group]. Adding user."
 
                     $memberBody = if ($isCloud -and $_user.AccountId) { @{ 'accountId' = $_user.AccountId } }
                     else { @{ 'name' = $_user.Name } }
@@ -72,7 +72,7 @@
                         GetParameter = $getParameter
                         Body         = ConvertTo-Json -InputObject $memberBody
                     }
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+                    Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     if ($PSCmdlet.ShouldProcess("$target on connection '$($RequestContext.Name)'", "Adding user '$userDisplayIdentifier'.")) {
                         $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
                     }
@@ -92,6 +92,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

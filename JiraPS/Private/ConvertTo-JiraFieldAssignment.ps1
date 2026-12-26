@@ -32,12 +32,12 @@
     $fallbackFieldsById = $null
     $fallbackFieldsByName = $null
 
-    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields"
+    Write-DebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields"
 
     foreach ($_key in $Fields.Keys) {
         $name = $_key
         $value = $Fields.$_key
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Attempting to identify field (name=[$name])"
+        Write-DebugMessage -Cmdlet $PSCmdlet "Attempting to identify field (name=[$name])"
 
         if (
             -not $scopedFieldsById.ContainsKey($name) -and
@@ -45,7 +45,7 @@
             -not $scopedFieldsByName.ContainsKey($name) -and
             $null -eq $fallbackFieldsById
         ) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "[$name] not in $ScopedContext; fetching global field list as fallback"
+            Write-DebugMessage -Cmdlet $PSCmdlet "[$name] not in $ScopedContext; fetching global field list as fallback"
             $fb = if ($FallbackFieldFetcher) { & $FallbackFieldFetcher } else { @() }
             $fallbackFieldsById = if ($fb) { $fb | Group-Object -Property Id -AsHashTable -AsString } else { @{} }
             $fallbackFieldsByName = if ($fb) { $fb | Group-Object -Property Name -AsHashTable -AsString } else { @{} }

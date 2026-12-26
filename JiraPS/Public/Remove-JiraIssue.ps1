@@ -17,7 +17,7 @@
 
     begin { $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters }
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         foreach ($item in $Issue) {
             $issueObject = Resolve-JiraIssueObject -InputObject $item -RequestContext $requestContext

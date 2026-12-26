@@ -44,7 +44,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -52,13 +52,13 @@
 
         # Resolve the assignee once; -Assignee / -Unassign do not vary across piped issues.
         if ($Unassign) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "-Unassign passed. Issue will be unassigned."
+            Write-DebugMessage -Cmdlet $PSCmdlet "-Unassign passed. Issue will be unassigned."
             $assigneeString = $null
             $validAssignee = $true
         }
         elseif ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Assignee")) {
             if ($assigneeObj = Resolve-JiraUser -InputObject $Assignee -RequestContext $RequestContext) {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
+                Write-DebugMessage -Cmdlet $PSCmdlet "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
                 $validAssignee = $true
             }
             else {
@@ -78,8 +78,8 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment) -Cmdlet $PSCmdlet
+        Write-DebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        Write-DebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment) -Cmdlet $PSCmdlet
 
         # A transition has no URL of its own, but its target status does.
         if ($Transition.ResultStatus) { Confirm-JiraObjectOrigin -InputObject $Transition.ResultStatus -RequestContext $RequestContext }
@@ -93,7 +93,7 @@
             if ($matchingTransitions.Count -eq 1) { $transitionId = $matchingTransitions[0].Id }
         }
 
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Checking that the issue can perform the given transition"
+        Write-DebugMessage -Cmdlet $PSCmdlet "Checking that the issue can perform the given transition"
         if ($null -eq $transitionId -or ($issueObj.Transition.Id) -notcontains $transitionId) {
             $errorItem = [System.Management.Automation.ErrorRecord]::new(
                 [System.ArgumentException]::new('Invalid value for Parameter'),
@@ -117,7 +117,7 @@
         }
 
         if ($validAssignee) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Updating Assignee"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Updating Assignee"
             $requestBody += @{
                 'fields' = @{
                     'assignee' = $assigneeBody
@@ -131,7 +131,7 @@
 
         if ($Fields) {
 
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields against transition screen metadata"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields against transition screen metadata"
 
             # Fetch this transition's screen fields: the authoritative source for which
             # fields appear on a given transition screen. Falls back to the global field
@@ -149,7 +149,7 @@
                     Select-Object -First 1
             }
             catch {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Transition metadata unavailable for transition [$transitionId]: $_"
+                Write-DebugMessage -Cmdlet $PSCmdlet "Transition metadata unavailable for transition [$transitionId]: $_"
             }
 
             $scopedMeta = if (
@@ -176,7 +176,7 @@
         }
 
         if ($Comment) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Adding comment"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Adding comment"
             $requestBody.update.comment += , @{
                 'add' = @{
                     'body' = Resolve-JiraTextFieldPayload -Text $Comment -IsCloud $isCloud
@@ -185,7 +185,7 @@
         }
 
         if ($PSBoundParameters.ContainsKey('TimeSpent')) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Adding worklog"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Adding worklog"
             $dateStarted = [DateTime]::new((Get-Date).Ticks, 'Local')
             $requestBody.update.worklog += , @{
                 'add' = @{
@@ -200,7 +200,7 @@
             Method = "POST"
             Body   = ConvertTo-Json -InputObject $requestBody -Depth 20
         }
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+        Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
         if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Transition issue to $transitionId")) {
             $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
             if ($Passthru) { Get-JiraIssue -Connection $RequestContext $issueObj }
@@ -208,6 +208,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

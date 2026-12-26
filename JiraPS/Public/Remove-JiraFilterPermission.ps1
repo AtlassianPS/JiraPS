@@ -27,14 +27,14 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-DebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         foreach ($item in @($Filter) + $Permission) {
             if ($item) { Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext }
@@ -45,8 +45,8 @@
             Get-JiraFilter -Id $Filter.Id -Connection $RequestContext -ErrorAction Stop
         }
 
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$filterObject]"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$filterObject [$filterObject]"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Processing [$filterObject]"
+        Write-DebugMessage -Cmdlet $PSCmdlet "Processing `$filterObject [$filterObject]"
 
         if ($PSCmdlet.ParameterSetName -eq 'All' -and -not $All) { throw 'Supply -All to remove every filter permission.' }
         $permissions = if ($PSCmdlet.ParameterSetName -eq 'Permission') { $Permission }
@@ -74,20 +74,20 @@
         }
 
         foreach ($permissionToRemove in $permissions) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing permission [$($permissionToRemove.Id)]"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$permissionToRemove [$permissionToRemove]"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Processing permission [$($permissionToRemove.Id)]"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Processing `$permissionToRemove [$permissionToRemove]"
 
             $parameter = @{
                 URI    = "{0}/permission/{1}" -f $filterObject.RestUrl, $permissionToRemove.Id
                 Method = 'DELETE'
             }
 
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($filterObject.Name) on connection '$($RequestContext.Name)'", "Remove permission $($permissionToRemove.Id)")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

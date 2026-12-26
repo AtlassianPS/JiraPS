@@ -3,7 +3,7 @@
     .SYNOPSIS
         Returns a copy of bound parameters with Jira user content redacted for diagnostic traces.
     .DESCRIPTION
-        Configuration redacts credentials, headers and bodies, but keeps other strings.
+        Write-DebugMessage redacts credentials, headers and bodies, but keeps other strings.
         Comments, descriptions and rich text are user content, so the caller names them for redaction.
     #>
     [CmdletBinding()]

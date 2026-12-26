@@ -54,8 +54,8 @@
             Verbose            = $false
             Debug              = $false
         }
-        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Debug }
-        if ($traceVerbose) { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Verbose }
+        if ($traceDebug) { Write-DebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Debug }
+        if ($traceVerbose) { Write-VerboseMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Verbose }
         $previousProtocol = Set-TlsLevel -Tls12
         try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
         finally { Set-TlsLevel -Revert $previousProtocol }
@@ -143,11 +143,11 @@
         $traceParameters = @{} + $PSBoundParameters
         $traceParameters.Remove('ContentType')
         $traceParameters['Headers'] = $sentHeaders
-        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $traceParameters -Cmdlet $PSCmdlet -Debug }
-        if ($traceVerbose) { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $sentHeaders } -Cmdlet $PSCmdlet -Verbose }
+        if ($traceDebug) { Write-DebugMessage -BoundParameters $traceParameters -Cmdlet $PSCmdlet -Debug }
+        if ($traceVerbose) { Write-VerboseMessage -BoundParameters @{ Headers = $sentHeaders } -Cmdlet $PSCmdlet -Verbose }
     }
 
-    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
+    Write-VerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
     $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
     $webResponse = $result.WebResponse
     # Windows PowerShell reports a redirect as an error without a response.
@@ -166,7 +166,7 @@
     }
     if ($script:JiraResponseHeaderLogConfiguration) {
         try { Write-JiraResponseHeaderLog -InputObject $webResponse }
-        catch { AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $Cmdlet "Failed to log response headers: $_" }
+        catch { Write-DebugMessage -Cmdlet $Cmdlet "Failed to log response headers: $_" }
     }
     Resolve-JiraWebResponse @responseParameters -WebResponse $webResponse -Exception $result.Exception
 }

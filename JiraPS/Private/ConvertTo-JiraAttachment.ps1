@@ -16,7 +16,7 @@
             if ($null -eq $i) { continue }
             if ($i -is [AtlassianPS.JiraPS.Attachment]) { $i; continue }
 
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.Attachment"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to AtlassianPS.JiraPS.Attachment"
 
             $props = @{
                 'ID'        = $i.id

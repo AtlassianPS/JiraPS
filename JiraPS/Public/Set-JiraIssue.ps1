@@ -58,7 +58,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -78,18 +78,18 @@
         }
 
         if ($UseDefaultAssignee) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "-UseDefaultAssignee passed. Issue will be assigned to the default assignee."
+            Write-DebugMessage -Cmdlet $PSCmdlet "-UseDefaultAssignee passed. Issue will be assigned to the default assignee."
             $assigneeString = "-1"
             $validAssignee = $true
         }
         elseif ($Unassign) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "-Unassign passed. Issue will be unassigned."
+            Write-DebugMessage -Cmdlet $PSCmdlet "-Unassign passed. Issue will be unassigned."
             $assigneeString = $null
             $validAssignee = $true
         }
         elseif ($assigneeProvided) {
             if ($assigneeObj = Resolve-JiraUser -InputObject $Assignee -RequestContext $RequestContext) {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
+                Write-DebugMessage -Cmdlet $PSCmdlet "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
                 $validAssignee = $true
             }
             else {
@@ -110,11 +110,11 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description, AddComment) -Cmdlet $PSCmdlet
+        Write-DebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        Write-DebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description, AddComment) -Cmdlet $PSCmdlet
 
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$Issue]"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$Issue [$Issue]"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Processing [$Issue]"
+        Write-DebugMessage -Cmdlet $PSCmdlet "Processing `$Issue [$Issue]"
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
@@ -159,7 +159,7 @@
 
         if ($Fields) {
 
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields against edit metadata"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields against edit metadata"
 
             # Fetch edit metadata to resolve field names/IDs in the context of this
             # specific issue. Falls back to Get-JiraField when a field is not present
@@ -177,7 +177,7 @@
                 Get-JiraIssueEditMetadata -Issue $issueObj.Key -Connection $RequestContext -ErrorAction Stop -Debug:$false
             }
             catch {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Edit metadata unavailable for $($issueObj.Key): $_"
+                Write-DebugMessage -Cmdlet $PSCmdlet "Edit metadata unavailable for $($issueObj.Key): $_"
                 @()
             }
 
@@ -197,14 +197,14 @@
         $updated = $false
         $SkipNotificationParams = @{}
         if ($SkipNotification) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Skipping notification for watchers"
+            Write-VerboseMessage -Cmdlet $PSCmdlet "Skipping notification for watchers"
             $SkipNotificationParams = @{ notifyUsers = "false" }
         }
 
         $issueRestUrl = ConvertTo-JiraRestApiV3Url -Url $issueObj.RestUrl -IsCloud $isCloud
 
         if ( @($issueProps.update.Keys).Count -gt 0 ) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Updating issue fields"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Updating issue fields"
 
             $parameter = @{
                 URI          = $issueRestUrl
@@ -213,7 +213,7 @@
 
                 GetParameter = $SkipNotificationParams
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Updating Issue")) {
                 $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
                 $updated = $true
@@ -221,7 +221,7 @@
         }
 
         if ($assigneeProps) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Updating issue assignee"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Updating issue assignee"
             # Jira handles assignee differently; you can't change it from the default "edit issues" screen unless
             # you customize the "Edit Issue" screen.
 
@@ -232,7 +232,7 @@
 
                 GetParameter = $SkipNotificationParams
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Updating Issue [Assignee] from JIRA")) {
                 $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
                 $updated = $true
@@ -243,6 +243,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

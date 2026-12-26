@@ -8,14 +8,14 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Function started"
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name InputObject) -Cmdlet $PSCmdlet
+        Write-DebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name InputObject) -Cmdlet $PSCmdlet
 
         if ($null -eq $InputObject) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "InputObject is `$null — returning `$null"
+            Write-DebugMessage -Cmdlet $PSCmdlet "InputObject is `$null — returning `$null"
             return $null
         }
 
@@ -26,11 +26,11 @@
 
         # Data Center, API v2 and non-ADF objects
         if ($docType -ne 'doc') {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Input is not ADF (type='$docType') — returning as string"
+            Write-DebugMessage -Cmdlet $PSCmdlet "Input is not ADF (type='$docType') — returning as string"
             return $InputObject.ToString()
         }
 
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ADF document with $($InputObject.content.Count) top-level node(s)"
+        Write-DebugMessage -Cmdlet $PSCmdlet "ADF document with $($InputObject.content.Count) top-level node(s)"
 
         $rawBlocks = foreach ($node in $InputObject.content) {
             ConvertFrom-AdfBlock -Node $node
@@ -42,7 +42,7 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-VerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }
 
