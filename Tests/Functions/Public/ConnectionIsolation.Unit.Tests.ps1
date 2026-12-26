@@ -484,6 +484,19 @@ InModuleScope JiraPS {
             Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Authority -ne 'localhost:8080' }
         }
 
+        It 'accepts its own objects when <Endpoint> and the reported <Site> share a host' -ForEach @(
+            @{ Endpoint = 'https://jira.example.com'; Site = 'https://jira.example.com/tracker' }
+            @{ Endpoint = 'https://jira.example.com/tracker'; Site = 'https://jira.example.com' }
+        ) {
+            $script:selfAddress = $Site
+            $connection = Connect-Jira -Name reported-overlap -Uri $Endpoint -PersonalAccessToken sentinel-token
+
+            Get-JiraIssue -Key TEST-1 -Connection $connection | Set-JiraIssue -Summary 'Updated' -Connection $connection
+
+            Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter { $Method -eq 'Put' }
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { -not $Uri.AbsoluteUri.StartsWith("$Endpoint/rest/") }
+        }
+
         It 'learns the address from <Source>' -ForEach @(
             @{ Source = 'the self link when it differs from baseUrl'; SelfAddress = 'http://jira.internal:8080'; BaseUrl = 'https://jira.example.com'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'http://jira.internal:8080/' }
             @{ Source = 'baseUrl without a self link'; SelfAddress = $null; BaseUrl = 'https://jira.example.com/tracker'; Authentication = @{ PersonalAccessToken = 'sentinel-token' }; SiteUri = 'https://jira.example.com/tracker' }

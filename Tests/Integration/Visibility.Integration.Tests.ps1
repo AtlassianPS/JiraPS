@@ -32,7 +32,7 @@ InModuleScope JiraPS {
             $currentUser = Invoke-JiraMethod -URI "$apiRoot/myself" -ErrorAction Stop
             $name = 'jiraps-visibility-' + [guid]::NewGuid().ToString('N')
             $script:group = New-JiraGroup -GroupName $name -ErrorAction Stop
-            $null = Add-JiraGroupMember -Group $group -UserName (ConvertTo-JiraUser -InputObject $currentUser) -ErrorAction Stop
+            $null = Add-JiraGroupMember -Group $group -User (ConvertTo-JiraUser -InputObject $currentUser) -ErrorAction Stop
             $script:role = Invoke-JiraMethod -URI "$apiRoot/role" -Method Post -Body (@{
                     name        = $name
                     description = 'Temporary role for JiraPS visibility integration tests'

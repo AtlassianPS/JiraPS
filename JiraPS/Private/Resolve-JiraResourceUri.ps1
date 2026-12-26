@@ -42,24 +42,23 @@
         return [Uri]($base.AbsoluteUri.TrimEnd('/') + $Uri.OriginalString)
     }
 
-    $prefix = $base.AbsolutePath.TrimEnd('/')
-    if ($Uri.GetLeftPart('Authority') -eq $base.GetLeftPart('Authority') -and
-        (-not $prefix -or $Uri.AbsolutePath -eq $prefix -or $Uri.AbsolutePath.StartsWith($prefix + '/', [StringComparison]::Ordinal))
-    ) {
-        return $Uri
-    }
+    # A link can name any address of the connection.
+    # The request always goes to the endpoint, so the other addresses never receive the credentials.
+    # On a shared host one address can lie below another, such as / and /tracker, so the longest matching path decides.
+    $matchedPath = $null
+    foreach ($address in Get-JiraConnectionAddress -RequestContext $RequestContext) {
+        if ($Uri.GetLeftPart('Authority') -ne $address.GetLeftPart('Authority')) { continue }
 
-    # Links in Jira's responses name the site, which can have another address than the endpoint.
-    # The request goes to the endpoint, so the site address never receives the credentials.
-    $site = $RequestContext.SiteUri
-    if ($site -and $Uri.GetLeftPart('Authority') -eq $site.GetLeftPart('Authority')) {
-        $sitePath = $site.AbsolutePath.TrimEnd('/')
+        $addressPath = $address.AbsolutePath.TrimEnd('/')
         # The Cloud gateway serves only the site's REST API.
-        $servedPath = if ($RequestContext.CloudId) { "$sitePath/rest/" } else { "$sitePath/" }
-        if ($Uri.AbsolutePath.StartsWith($servedPath, [StringComparison]::Ordinal)) {
-            return [Uri]($base.AbsoluteUri.TrimEnd('/') + $Uri.PathAndQuery.Substring($sitePath.Length))
+        $servedPath = if ($RequestContext.CloudId -and $address -ne $base) { "$addressPath/rest/" } else { "$addressPath/" }
+        if ("$($Uri.AbsolutePath)/".StartsWith($servedPath, [StringComparison]::Ordinal) -and
+            ($null -eq $matchedPath -or $addressPath.Length -gt $matchedPath.Length)
+        ) {
+            $matchedPath = $addressPath
         }
     }
+    if ($null -eq $matchedPath) { throw 'Jira resource URI does not belong to the selected connection endpoint.' }
 
-    throw 'Jira resource URI does not belong to the selected connection endpoint.'
+    [Uri]($base.AbsoluteUri.TrimEnd('/') + $Uri.PathAndQuery.Substring($matchedPath.Length))
 }

@@ -256,7 +256,9 @@ If that fails, or with `-Credential` or a saved server that has headers, supply 
 | CloudId | Non-secret identifier returned by site discovery |
 
 The gateway route survives leading-slash resources, nested lookups, retries and pagination.
-Site REST URLs returned by Jira are translated to the same gateway.
+JiraPS accepts REST links and objects from the site that answered discovery and the site address Jira reports.
+It sends requests for both through the same gateway.
+An address that only redirects to the site can belong to another Jira installation, so JiraPS rejects links and objects from that address.
 Another cloudId, another product path, an unexpected origin or an encoded path escape is rejected before authentication is attached.
 JiraPS infers no token kind from its length or prefix, and never retries a request against another authentication endpoint.
 
@@ -271,6 +273,7 @@ Requests still go to the gateway.
 You can connect to Jira Data Center through a port forward, a proxy or a second DNS name, even if its links name another address.
 `Connect-Jira` reads that address from the `self` link of `myself` or, without one, from `baseUrl` in `serverInfo`.
 Commands accept objects and links with that address and send every request to the `-Uri` you connected to.
+Both addresses can be on the same host with different context paths; JiraPS then matches a link to the longer path that fits.
 
 A copy of a production Jira, such as a staging system, often still reports the address of production.
 JiraPS cannot tell most of its objects apart from those of production, so pass `-Connection` to every command when you work with both.
@@ -306,13 +309,14 @@ In that case, connecting does not confirm anonymous access to the site.
 
 Run `Connect-Jira` or the failing command with one or both of these switches:
 
-- `-Verbose` shows what the command does: the method, address, status and duration of each request, including discovery and retries, and choices such as the deployment type.
+- `-Verbose` shows what the command does: the method, address, status and duration of each request, including failures, discovery and retries, and choices such as the deployment type.
 - `-Debug` shows the details: the parameters of each command, and the query and header names of each request.
   Only the headers `Accept` and `Content-Type` show their values.
+  Query parameters whose names indicate credentials, such as `os_password`, `Authorization` or `api_key`, show `[REDACTED]`.
 
 `-Debug` does not include the `-Verbose` messages.
 Both hide authentication values.
-Check debug output before you share it, because queries can contain names, account IDs and search text.
+Check debug output before you share it, because queries can contain names, account IDs and search text, and a secret in a parameter with an ordinary name is not recognized.
 
 ## Migration from JiraPS v2
 

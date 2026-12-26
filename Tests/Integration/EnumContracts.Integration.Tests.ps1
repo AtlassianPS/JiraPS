@@ -97,7 +97,7 @@ InModuleScope JiraPS {
             $permission.Count | Should -Be 1 -Because "the live response must contain the created project-role share: $($response | ConvertTo-Json -Depth 10 -Compress)"
             $permission[0].type | Should -Be 'project'
             $converted = Get-JiraFilterPermission -Filter $filter -ErrorAction Stop
-            $actual = @($converted.FilterPermissions | Where-Object Id -EQ $permission[0].id)
+            $actual = @($converted | Where-Object Id -EQ $permission[0].id)
             $actual.Count | Should -Be 1
             $actual[0].Type | Should -BeOfType ([AtlassianPS.JiraPS.FilterShareType])
             $actual[0].Type | Should -Be ([AtlassianPS.JiraPS.FilterShareType]::PROJECT)

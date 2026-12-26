@@ -745,7 +745,8 @@ function Remove-StaleTestResource {
     }
 
     try {
-        $filters = Find-JiraFilter -Name $prefix -ErrorAction SilentlyContinue
+        # Data Center has no filter search, and its test container is discarded after the run.
+        $filters = if ($Fixtures.IsCloud) { Find-JiraFilter -Name $prefix -ErrorAction SilentlyContinue }
         foreach ($filter in $filters) {
             if (Test-StaleTestResourceName -Name $filter.Name -CutoffTime $cutoffTime) {
                 Write-Verbose "Removing stale test filter: $($filter.Name)"

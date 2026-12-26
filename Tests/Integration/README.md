@@ -353,7 +353,7 @@ AfterAll {
     if ($script:createdIssues -and $script:createdIssues.Count -gt 0) {
         foreach ($key in $script:createdIssues) {
             try {
-                Remove-JiraIssue -IssueId $key -Force -ErrorAction SilentlyContinue
+                Remove-JiraIssue -Issue $key -Confirm:$false -ErrorAction SilentlyContinue
             }
             catch { <# ignore cleanup failures #> }
         }
@@ -388,7 +388,7 @@ Context "Write Operations" -Skip:($fixtures.ReadOnly) {
 
     AfterAll {
         if ($tempIssue) {
-            Remove-JiraIssue -IssueId $tempIssue.Key -Force -ErrorAction SilentlyContinue
+            Remove-JiraIssue -Issue $tempIssue.Key -Confirm:$false -ErrorAction SilentlyContinue
         }
     }
 

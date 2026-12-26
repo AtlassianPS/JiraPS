@@ -45,6 +45,26 @@ InModuleScope JiraPS {
             { Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken } | Should -Throw -ExpectedMessage '*discovery failed*'
         }
 
+        It 'reports <Reason> as <Outcome> before the generic error' -ForEach @(
+            @{ Reason = 'a timeout'; Outcome = 'no response'; ErrorId = 'WebCmdletWebResponseException'; Exception = [Net.WebException]::new('sentinel-exception', [Net.WebExceptionStatus]::Timeout) }
+            @{ Reason = 'a canceled request'; Outcome = 'no response'; ErrorId = 'WebCmdletWebResponseException'; Exception = [Threading.Tasks.TaskCanceledException]::new('sentinel-exception') }
+            @{ Reason = 'a redirect in Windows PowerShell'; Outcome = 'redirected'; ErrorId = 'MaximumRedirectExceeded'; Exception = [InvalidOperationException]::new('sentinel-exception') }
+        ) {
+            $failure = [Management.Automation.ErrorRecord]::new($Exception, $ErrorId, 'InvalidOperation', $null)
+            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' { throw $failure }
+
+            $records = & {
+                $VerbosePreference = 'Continue'
+                try { Resolve-JiraEndpoint -Uri https://site.atlassian.net -ApiToken -Headers @{ 'X-Route' = 'sentinel-route' } }
+                catch { $_ }
+            } 4>&1
+
+            $records.Count | Should -Be 2
+            $records[0].Message | Should -Match "Get https://site\.atlassian\.net/_edge/tenant_info: $Outcome in \d+ ms$"
+            $records[1].Exception.Message | Should -Match '^Jira Cloud discovery failed'
+            $records | Out-String | Should -Not -Match 'sentinel'
+        }
+
         It 'uses the address that answered a redirect as the site in <Edition>' -ForEach @(
             @{ Edition = 'Windows PowerShell'; BaseResponse = @{ ResponseUri = [Uri]'https://home.acme.example/_edge/tenant_info' } }
             @{ Edition = 'PowerShell 7'; BaseResponse = @{ RequestMessage = @{ RequestUri = [Uri]'https://home.acme.example/_edge/tenant_info' } } }
