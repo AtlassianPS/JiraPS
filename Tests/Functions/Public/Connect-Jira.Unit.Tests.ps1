@@ -46,6 +46,40 @@ InModuleScope JiraPS {
             $second.GetAuthorizationHeader() | Should -Be 'Bearer second'
         }
 
+        Context 'when Jira names another address in its links' {
+            BeforeEach {
+                Mock Invoke-JiraRequest {
+                    if ($Uri -eq '/rest/api/2/serverInfo') { return [PSCustomObject]@{ version = '11.0'; deploymentType = 'Server' } }
+                    $site = if ($RequestContext.BaseUri.Host -like 'copy*') { 'https://original.example.com' } else { $RequestContext.BaseUri.AbsoluteUri.TrimEnd('/') }
+                    [PSCustomObject]@{ name = 'validated-user'; self = "$site/rest/api/2/user?username=validated-user" }
+                }
+            }
+
+            It 'warns that objects of <First> and <Second> cannot be told apart' -ForEach @(
+                @{ First = 'https://original.example.com'; Second = 'https://copy.example.com' }
+                @{ First = 'https://copy.example.com'; Second = 'https://original.example.com' }
+                @{ First = 'https://copy.example.com'; Second = 'https://copy2.example.com' }
+            ) {
+                $null = Connect-Jira -Name contract-first -Uri $First -PersonalAccessToken first -WarningVariable firstWarnings -WarningAction SilentlyContinue
+                $connection = Connect-Jira -Name contract-second -Uri $Second -PersonalAccessToken second -WarningVariable secondWarnings -WarningAction SilentlyContinue
+
+                $connection.State | Should -Be 'Active'
+                $firstWarnings | Should -BeNullOrEmpty
+                $secondWarnings.Count | Should -Be 1
+                $secondWarnings[0].Message | Should -BeLike "*'contract-second' and 'contract-first'*-Connection*"
+            }
+
+            It 'does not warn about <Case>' -ForEach @(
+                @{ Case = 'two accounts on one site'; Second = 'https://original.example.com' }
+                @{ Case = 'separate sites'; Second = 'https://other.example.com' }
+            ) {
+                $null = Connect-Jira -Name contract-first -Uri https://original.example.com -PersonalAccessToken first
+                $null = Connect-Jira -Name contract-second -Uri $Second -PersonalAccessToken second -WarningVariable warnings -WarningAction SilentlyContinue
+
+                $warnings | Should -BeNullOrEmpty
+            }
+        }
+
         It 'connects to piped profiles with the supplied authentication and names each connection after its profile' {
             Add-AtlassianServerConfiguration -Name contract-saved -Type Jira -Uri https://jira.example.com/jira
             Add-AtlassianServerConfiguration -Name contract-other -Type Jira -Uri https://other.example.com

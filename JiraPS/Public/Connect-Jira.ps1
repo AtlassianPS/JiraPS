@@ -100,6 +100,16 @@
         try {
             Confirm-JiraCandidate -Candidate $candidate
             Invoke-JiraConnectionRegistry -Method Register -ArgumentList $candidate, $Default.IsPresent
+
+            # A copy of a Data Center site can still name the original in its links, so the origin check accepts objects of one on the other.
+            # A second route to the same site looks the same, so this cannot be an error.
+            $candidateAddresses = @($candidate.BaseUri, $candidate.SiteUri | Where-Object { $_ })
+            foreach ($other in Invoke-JiraConnectionRegistry -Method List) {
+                if ('Cloud' -in @($candidate.DeploymentType, $other.DeploymentType) -or $other.BaseUri -eq $candidate.BaseUri) { continue }
+                if ($other.BaseUri -in $candidateAddresses -or $other.SiteUri -in $candidateAddresses) {
+                    Write-Warning "Connections '$($candidate.Name)' and '$($other.Name)' use different addresses, but Jira's links name the same site for both. If one is a copy of the other, JiraPS cannot tell their objects apart. Pass -Connection to every command."
+                }
+            }
         }
         catch {
             if ($PSCmdlet.ParameterSetName -eq 'Credential' -and $Uri.Host -match '\.atlassian\.net$' -and
