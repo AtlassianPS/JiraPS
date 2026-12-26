@@ -7,15 +7,8 @@
         [Object]$InputObject
     )
 
-    begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
-    }
-
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
-
         if ($null -eq $InputObject) {
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] InputObject is `$null — returning `$null"
             return $null
         }
 
@@ -26,11 +19,8 @@
 
         # Data Center, API v2 and non-ADF objects
         if ($docType -ne 'doc') {
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Input is not ADF (type='$docType') — returning as string"
             return $InputObject.ToString()
         }
-
-        Write-Debug "[$($MyInvocation.MyCommand.Name)] ADF document with $($InputObject.content.Count) top-level node(s)"
 
         $rawBlocks = foreach ($node in $InputObject.content) {
             ConvertFrom-AdfBlock -Node $node
@@ -39,10 +29,6 @@
         $formattedBlocks = $rawBlocks | Where-Object { $null -ne $_ -and '' -ne $_ }
         return ($formattedBlocks -join "`n`n" |
                 ForEach-Object { $_.TrimEnd() })
-    }
-
-    end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
     }
 }
 

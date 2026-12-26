@@ -23,17 +23,19 @@ InModuleScope JiraPS {
 
                     [ValidateRange(1, [int]::MaxValue)]
                     [int]
-                    $DefaultPageSize = 25
+                    $DefaultPageSize = 25,
+
+                    [Switch]
+                    $Paging
                 )
 
-                Resolve-JiraRequestContext -Uri $Uri -GetParameter $GetParameter -DefaultPageSize $DefaultPageSize -Cmdlet $PSCmdlet
+                Resolve-JiraRequestContext -RequestContext (Get-JiraConnection -Default) -Uri $Uri -GetParameter $GetParameter -DefaultPageSize $DefaultPageSize -Paging:$Paging -Cmdlet $PSCmdlet
             }
         }
 
         It "resolves a relative URI against the configured Jira server and applies default page size" {
-            Mock Get-JiraConfigServer -ModuleName 'JiraPS' { 'https://jira.example.com' }
 
-            $result = Invoke-ResolveJiraRequestContext -Uri '/rest/api/2/search'
+            $result = Invoke-ResolveJiraRequestContext -Uri '/rest/api/2/search' -Paging
 
             $result.Uri.AbsoluteUri | Should -Be 'https://jira.example.com/rest/api/2/search'
             $result.PaginatedUri.AbsoluteUri | Should -Match '\?maxResults=25$'
@@ -44,15 +46,35 @@ InModuleScope JiraPS {
 
             $result.Uri.Query | Should -BeNullOrEmpty
             $query = ConvertTo-ParameterHash -Uri $result.PaginatedUri
-            $query.Count | Should -Be 4
+            $query.Count | Should -Be 3
             $query.jql | Should -Be 'fromArg'
             $query.fields | Should -Be 'summary'
             $result.PaginatedUri.AbsoluteUri | Should -Match 'expand=names'
-            $result.PaginatedUri.AbsoluteUri | Should -Match 'maxResults=25'
+            $query.ContainsKey('maxResults') | Should -BeFalse
+        }
+
+        It "keeps query names without a value and repeated query names" {
+            $result = Invoke-ResolveJiraRequestContext -Uri 'https://jira.example.com/rest/api/2/search?expand&fields=summary&fields=status'
+
+            $result.GetParameter['expand'] | Should -BeExactly ''
+            $result.GetParameter['fields'] | Should -Be @('summary', 'status')
+            $result.PaginatedUri.Query | Should -Match '(\?|&)expand=(&|$)'
+            $result.PaginatedUri.Query | Should -Match 'fields=summary&fields=status'
+        }
+
+        It "rejects the paging value <Value> for <Key>" -ForEach @(
+            @{ Key = 'maxResults'; Value = '1.5' }
+            @{ Key = 'maxResults'; Value = '0x10' }
+            @{ Key = 'maxResults'; Value = '0' }
+            @{ Key = 'startAt'; Value = '-1' }
+            @{ Key = 'startAt'; Value = @('1', '2') }
+        ) {
+            { Invoke-ResolveJiraRequestContext -Uri '/rest/api/2/search' -GetParameter @{ $Key = $Value } -Paging } |
+                Should -Throw "*$Key must be a single valid integer*"
         }
 
         It "applies paging overrides from the caller cmdlet" {
-            $result = Invoke-ResolveJiraRequestContext -Uri 'https://jira.example.com/rest/api/2/search' -First 5 -Skip 2
+            $result = Invoke-ResolveJiraRequestContext -Uri 'https://jira.example.com/rest/api/2/search' -Paging -First 5 -Skip 2
 
             $result.PaginatedUri.AbsoluteUri | Should -Match 'maxResults=5'
             $result.PaginatedUri.AbsoluteUri | Should -Match 'startAt=2'
@@ -65,19 +87,11 @@ InModuleScope JiraPS {
         }
 
         It "throws for relative URIs that do not start with '/'" {
-            { Invoke-ResolveJiraRequestContext -Uri 'hello' } | Should -Throw -ExpectedMessage "*must start with '/'*"
+            { Invoke-ResolveJiraRequestContext -Uri 'hello' } | Should -Throw -ExpectedMessage "*must start with one slash*"
         }
 
-        It "throws when a relative URI is used without a configured Jira server" {
-            Mock Get-JiraConfigServer -ModuleName 'JiraPS' { $null }
-
-            { Invoke-ResolveJiraRequestContext -Uri '/rest/api/2/search' } | Should -Throw -ExpectedMessage "*no Jira server is configured*"
-        }
-
-        It "throws when resolving a relative URI still results in a non-absolute URI" {
-            Mock Get-JiraConfigServer -ModuleName 'JiraPS' { 'jira.example.com' }
-
-            { Invoke-ResolveJiraRequestContext -Uri '/rest/api/2/search' } | Should -Throw -ExpectedMessage "*must be an absolute URI*"
+        It 'rejects absolute resources from another origin' {
+            { Invoke-ResolveJiraRequestContext -Uri https://another.example.com/rest/api/2/field } | Should -Throw '*selected connection endpoint*'
         }
     }
 }

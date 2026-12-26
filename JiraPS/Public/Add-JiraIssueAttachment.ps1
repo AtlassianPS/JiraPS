@@ -29,25 +29,25 @@
         $FilePath,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty,
-
         [Switch]
-        $PassThru
+        $PassThru,
+
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]$Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "{0}/attachments"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
-        $issueObj = Resolve-JiraIssueObject -InputObject $Issue -Credential $Credential
+        $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
 
         foreach ($file in $FilePath) {
             $file = Resolve-FilePath -Path $file
@@ -59,15 +59,13 @@
             }
 
             $parameter = @{
-                URI        = $resourceURi -f $issueObj.RestURL
-                Method     = "POST"
-                InFile     = $file
-                Headers    = $headers
-                Credential = $Credential
+                URI     = $resourceURi -f $issueObj.RestURL
+                Method  = "POST"
+                InFile  = $file
+                Headers = $headers
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($IssueObj.Key, "Adding attachment '$($fileName)'.")) {
-                $rawResult = Invoke-JiraMethod @parameter
+            if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Adding attachment '$($fileName)'.")) {
+                $rawResult = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 if ($PassThru) { Write-Output (ConvertTo-JiraAttachment -InputObject $rawResult) }
             }
@@ -75,6 +73,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

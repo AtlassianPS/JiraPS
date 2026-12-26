@@ -8,47 +8,45 @@
         $Project,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/project{0}?expand=description,lead,issueTypes,url,projectKeys"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         switch ($PSCmdlet.ParameterSetName) {
             '_All' {
                 $parameter = @{
-                    URI        = $resourceURi -f ""
-                    Method     = "GET"
-                    Credential = $Credential
+                    URI    = $resourceURi -f ""
+                    Method = "GET"
                 }
-                Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-                $result = Invoke-JiraMethod @parameter
+                $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                 Write-Output (ConvertTo-JiraProject -InputObject $result)
             }
             '_Search' {
                 foreach ($_project in $Project) {
-                    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_project]"
-                    Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$_project [$_project]"
+                    Write-AtlassianVerboseMessage "Processing [$_project]"
+                    Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
 
-                    $projectIdentifier = if ($_project.Key) { $_project.Key } else { $_project.Id }
+                    $projectIdentifier = if ($_project.Key) { $_project.Key }
+                    else { $_project.Id }
 
                     $parameter = @{
-                        URI        = $resourceURi -f "/$projectIdentifier"
-                        Method     = "GET"
-                        Credential = $Credential
+                        URI    = $resourceURi -f "/$projectIdentifier"
+                        Method = "GET"
                     }
-                    Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-                    $result = Invoke-JiraMethod @parameter
+                    $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                     Write-Output (ConvertTo-JiraProject -InputObject $result)
                 }
@@ -57,6 +55,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

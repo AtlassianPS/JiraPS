@@ -2,54 +2,47 @@
     # .ExternalHelp ..\JiraPS-help.xml
     [CmdletBinding()]
     param(
-        [Parameter( Mandatory, ValueFromPipeline, ValueFromPipelineByPropertyName )]
-        [Int[]]
-        $Id,
+        [Parameter( Mandatory, ValueFromPipeline )]
+        [ValidateNotNull()]
+        [Alias('Id')]
+        [AtlassianPS.JiraPS.IssueLinkTransformation()]
+        [AtlassianPS.JiraPS.IssueLink[]]
+        $IssueLink,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/issueLink/{0}"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
-        # Validate input object from Pipeline
-        if (($_) -and ("JiraPS.IssueLink" -notin $_.PSObject.TypeNames)) {
-            $exception = ([System.ArgumentException]"Invalid Parameter")
-            $errorId = 'ParameterProperties.WrongObjectType'
-            $errorCategory = [System.Management.Automation.ErrorCategory]::InvalidArgument
-            $errorTarget = $Id
-            $errorItem = New-Object -TypeName System.Management.Automation.ErrorRecord $exception, $errorId, $errorCategory, $errorTarget
-            $errorItem.ErrorDetails = "The IssueLink provided did not match the constraints."
-            $PSCmdlet.ThrowTerminatingError($errorItem)
-        }
-
-        foreach ($_id in $Id) {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$_id]"
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$_id [$_id]"
+        foreach ($link in $IssueLink) {
+            if ($null -eq $link.Id -or $link.Id -le 0) { throw 'IssueLink requires a positive issue-link ID.' }
+            Confirm-JiraObjectOrigin -InputObject $link -RequestContext $RequestContext
+            $_id = $link.Id
+            Write-AtlassianVerboseMessage "Processing [$_id]"
 
             $parameter = @{
-                URI        = $resourceURi -f $_id
-                Method     = "GET"
-                Credential = $Credential
+                URI    = $resourceURi -f $_id
+                Method = "GET"
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            $result = Invoke-JiraMethod @parameter
+            $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
-            Write-Output (ConvertTo-JiraIssueLink -InputObject $result)
+            Write-Output (ConvertTo-JiraIssueLink -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext))
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

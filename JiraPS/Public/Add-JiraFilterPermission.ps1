@@ -12,31 +12,35 @@
         [Parameter( Mandatory )]
         [ValidateNotNullOrEmpty()]
         [ValidateSet('Group', 'Project', 'ProjectRole', 'Authenticated', 'Global')]
-        [String]$Type,
+        [String]
+        $Type,
 
         [Parameter()]
-        [String]$Value,
+        [String]
+        $Value,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "{0}/permission"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         $filters = foreach ($item in $Filter) {
+            Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
             if ($item.RestUrl) { $item }
             else {
-                Get-JiraFilter -Id $item.Id -Credential $Credential -ErrorAction Stop
+                Get-JiraFilter -Id $item.Id -Connection $RequestContext -ErrorAction Stop
             }
         }
 
@@ -53,21 +57,19 @@
 
         foreach ($_filter in $filters) {
             $parameter = @{
-                URI        = $resourceURi -f $_filter.RestURL
-                Method     = "POST"
-                Body       = ConvertTo-Json $body
-                Credential = $Credential
+                URI    = $resourceURi -f $_filter.RestURL
+                Method = "POST"
+                Body   = ConvertTo-Json $body
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($_filter.Name, "Add Permission [$Type - $Value]")) {
-                $result = Invoke-JiraMethod @parameter
+            if ($PSCmdlet.ShouldProcess("$($_filter.Name) on connection '$($RequestContext.Name)'", "Add Permission [$Type - $Value]")) {
+                $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
-                Write-Output (ConvertTo-JiraFilter -InputObject $_filter -FilterPermissions $result)
+                ConvertTo-JiraFilterPermission -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext)
             }
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

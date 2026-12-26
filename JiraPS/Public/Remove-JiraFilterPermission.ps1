@@ -1,6 +1,6 @@
 ﻿function Remove-JiraFilterPermission {
     # .ExternalHelp ..\JiraPS-help.xml
-    [CmdletBinding( ConfirmImpact = 'Medium', SupportsShouldProcess )]
+    [CmdletBinding( ConfirmImpact = 'Medium', SupportsShouldProcess, DefaultParameterSetName = 'Permission' )]
     param(
         [Parameter( Position = 0, Mandatory, ValueFromPipeline )]
         [ValidateNotNull()]
@@ -9,44 +9,56 @@
         [AtlassianPS.JiraPS.Filter]
         $Filter,
 
-        [Parameter( Position = 1 )]
+        [Parameter( Mandatory, Position = 1, ParameterSetName = 'Permission' )]
         [ValidateNotNullOrEmpty()]
         [Alias('PermissionId')]
         [AtlassianPS.JiraPS.FilterPermissionTransformation()]
         [AtlassianPS.JiraPS.FilterPermission[]]
         $Permission,
 
+        [Parameter( Mandatory, ParameterSetName = 'All' )]
+        [Switch]
+        $All,
+
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+
+        foreach ($item in @($Filter) + $Permission) {
+            if ($item) { Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext }
+        }
 
         $filterObject = if ($Filter.RestUrl) { $Filter }
         else {
-            Get-JiraFilter -Id $Filter.Id -Credential $Credential -ErrorAction Stop
+            Get-JiraFilter -Id $Filter.Id -Connection $RequestContext -ErrorAction Stop
         }
 
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing [$filterObject]"
-        Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$filterObject [$filterObject]"
+        Write-AtlassianVerboseMessage "Processing [$filterObject]"
 
-        $permissions = if ($PSBoundParameters.ContainsKey('Permission')) { $Permission }
-        else { $filterObject.FilterPermissions }
+        if ($PSCmdlet.ParameterSetName -eq 'All' -and -not $All) { throw 'Supply -All to remove every filter permission.' }
+        $permissions = if ($PSCmdlet.ParameterSetName -eq 'Permission') { $Permission }
+        else {
+            $permissionResponse = Invoke-JiraRequest -RequestContext $RequestContext -Uri "$($filterObject.RestUrl)/permission" -Method Get -ErrorAction Stop
+            @(ConvertTo-JiraFilterPermission -InputObject $permissionResponse)
+        }
 
         if (-not $permissions) {
             ThrowError -ExceptionType 'System.ArgumentException' `
                 -ErrorId 'ParameterValue.FilterWithoutPermission' `
                 -Category InvalidArgument `
                 -TargetObject $Filter `
-                -Message 'The Filter has no permissions to remove. Supply Permission or retrieve it with Get-JiraFilterPermission first.'
+                -Message 'The filter has no permissions to remove.'
         }
 
         foreach ($permissionToRemove in $permissions) {
@@ -60,21 +72,18 @@
         }
 
         foreach ($permissionToRemove in $permissions) {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Processing permission [$($permissionToRemove.Id)]"
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Processing `$permissionToRemove [$permissionToRemove]"
+            Write-AtlassianVerboseMessage "Processing permission [$($permissionToRemove.Id)]"
 
             $parameter = @{
-                URI        = "{0}/permission/{1}" -f $filterObject.RestUrl, $permissionToRemove.Id
-                Method     = 'DELETE'
-                Credential = $Credential
+                URI    = "{0}/permission/{1}" -f $filterObject.RestUrl, $permissionToRemove.Id
+                Method = 'DELETE'
             }
 
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($filterObject.Name, "Remove permission $($permissionToRemove.Id)")) { Invoke-JiraMethod @parameter }
+            if ($PSCmdlet.ShouldProcess("$($filterObject.Name) on connection '$($RequestContext.Name)'", "Remove permission $($permissionToRemove.Id)")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

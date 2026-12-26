@@ -1,4 +1,8 @@
 ﻿function Resolve-JiraIssueObject {
+    <#
+    .SYNOPSIS
+        Use a complete typed issue or retrieve its exact key or numeric ID.
+    #>
     [CmdletBinding()]
     [OutputType( [AtlassianPS.JiraPS.Issue] )]
     param(
@@ -6,19 +10,19 @@
         [AtlassianPS.JiraPS.Issue]
         $InputObject,
 
-        [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [Parameter( Mandatory )]
+        [AtlassianPS.Connection]
+        $RequestContext
     )
 
     process {
         if ($InputObject.RestURL) {
-            Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] Using `$InputObject as object"
+            # The caller uses this issue without another request, so it must come from the selected site.
+            Confirm-JiraObjectOrigin -InputObject $InputObject -RequestContext $RequestContext
             return $InputObject
         }
 
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] Resolve Issue '$($InputObject.Key)' to object"
-        Get-JiraIssue -Key $InputObject.Key -Credential $Credential -ErrorAction Stop
+        Write-AtlassianDebugMessage "Resolve Issue '$($InputObject.Key)' to object"
+        Get-JiraIssue -Issue $InputObject -Connection $RequestContext -ErrorAction Stop
     }
 }

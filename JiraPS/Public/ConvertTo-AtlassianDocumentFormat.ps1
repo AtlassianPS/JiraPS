@@ -26,27 +26,25 @@ function ConvertTo-AtlassianDocumentFormat {
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Markdown)
 
         if ([string]::IsNullOrWhiteSpace($Markdown)) {
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Input is empty or whitespace — returning empty ADF doc"
             return @{ version = 1; type = 'doc'; content = @() }
         }
 
         $lines = @($Markdown -split "`r?`n")
-        Write-Debug "[$($MyInvocation.MyCommand.Name)] Parsing $($lines.Count) line(s) of Markdown"
+        Write-AtlassianDebugMessage "Parsing $($lines.Count) line(s) of Markdown"
         $content = @(ConvertTo-AdfContent -Lines $lines)
 
-        Write-Debug "[$($MyInvocation.MyCommand.Name)] Produced $($content.Count) top-level ADF node(s)"
         @{ version = 1; type = 'doc'; content = $content }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }
 

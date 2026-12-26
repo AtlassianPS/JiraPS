@@ -89,6 +89,22 @@ InModuleScope JiraPS {
                 }
             }
 
+            Context "Repeated keys" {
+                It "repeats the key for each array element" {
+                    ConvertTo-GetParameter @{ expand = @('names', 'schema&x', $null) } | Should -Be '?expand=names&expand=schema%26x&expand='
+                }
+
+                It "returns an empty string when the only value is an empty array" {
+                    ConvertTo-GetParameter @{ expand = @() } | Should -Be ''
+                }
+            }
+
+            Context "Parameter named Keys" {
+                It "encodes it as a parameter instead of reading the hashtable's key list" {
+                    ConvertTo-GetParameter @{ Keys = 'yellow' } | Should -Be '?Keys=yellow'
+                }
+            }
+
             Context "Pipeline support" {
                 It "accepts the hashtable from the pipeline" {
                     @{ key = 'value' } | ConvertTo-GetParameter | Should -Be '?key=value'

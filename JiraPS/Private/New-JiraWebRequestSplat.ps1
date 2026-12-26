@@ -1,33 +1,40 @@
 ﻿function New-JiraWebRequestSplat {
+    <#
+    .SYNOPSIS
+        Build an authenticated web request and encode structured JSON or raw payloads.
+    .DESCRIPTION
+        Strings use UTF-8 and byte arrays are sent unchanged.
+        Explicit null bodies use the JSON null literal on every supported PowerShell edition.
+        File transfers retain the module's private multipart upload support.
+    #>
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
         'PSUseShouldProcessForStateChangingFunctions',
         '',
-        Justification = 'Private helper used internally by Invoke-JiraMethod; it does not perform an external side-effectful action itself.'
+        Justification = 'Private helper used internally by Invoke-JiraRequest; it does not perform an external side-effectful action itself.'
     )]
     param(
-        [Parameter(Mandatory)]
+        [Parameter( Mandatory )]
         [Uri]
         $Uri,
 
-        [Parameter(Mandatory)]
+        [Parameter( Mandatory )]
         [Microsoft.PowerShell.Commands.WebRequestMethod]
         $Method,
 
-        [Parameter(Mandatory)]
+        [Parameter( Mandatory )]
         [Hashtable]
         $Headers,
 
-        [String]
+        [Parameter( Mandatory )]
+        [AtlassianPS.Connection]
+        $RequestContext,
+
+        [Object]
         $Body,
 
-        [Switch]
-        $RawBody,
-
-        [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty,
+        [String]
+        $ContentType,
 
         [ValidateRange(0, [int]::MaxValue)]
         [Int]
@@ -39,54 +46,55 @@
         [String]
         $OutFile,
 
-        [Switch]
-        $StoreSession,
-
         [ValidateNotNullOrEmpty()]
         [String]
         $DefaultContentType = "application/json; charset=utf-8"
     )
 
-    $splatParameters = @{
-        Uri             = $Uri
-        Method          = $Method
-        Headers         = $Headers
-        UseBasicParsing = $true
-        Credential      = $Credential
-        ErrorAction     = "Stop"
-        Verbose         = $false
+    $requestHeaders = $Headers.Clone()
+    if ($requestHeaders.ContainsKey('Content-Type')) {
+        if ($ContentType) { throw 'Supply ContentType or the Content-Type header, not both.' }
+        $ContentType = $requestHeaders['Content-Type']
+        $requestHeaders.Remove('Content-Type')
     }
+    $authorization = $RequestContext.GetAuthorizationHeader()
+    if ($authorization) { $requestHeaders['Authorization'] = $authorization }
 
+    $splatParameters = @{
+        Uri                = $Uri
+        Method             = $Method
+        Headers            = $requestHeaders
+        WebSession         = $RequestContext.GetWebSession()
+        UseBasicParsing    = $true
+        MaximumRedirection = 0
+        ErrorAction        = "Stop"
+        Verbose            = $false
+        Debug              = $false
+    }
     if ($TimeoutSec -gt 0) { $splatParameters["TimeoutSec"] = $TimeoutSec }
 
-    if ($Headers.ContainsKey("Content-Type")) {
-        $splatParameters["ContentType"] = $Headers["Content-Type"]
-        $splatParameters["Headers"].Remove("Content-Type")
-        $Headers.Remove("Content-Type")
-    }
-    elseif ($Body) { $splatParameters["ContentType"] = $DefaultContentType }
+    if ($PSBoundParameters.ContainsKey('Body')) {
+        if (-not $ContentType) { $ContentType = $DefaultContentType }
 
-    if ($Body) {
-        if ($RawBody) { $splatParameters["Body"] = $Body }
+        # Older PowerShell versions encode a string Body as ISO-8859-1, so text is sent as UTF-8 bytes.
+        if ($Body -is [Byte[]]) { $splatParameters['Body'] = $Body }
         else {
-            # Encode Body to preserve special chars
-            # http://stackoverflow.com/questions/15290185/invoke-webrequest-issue-with-special-characters-in-json
-            $splatParameters["Body"] = [System.Text.Encoding]::UTF8.GetBytes($Body)
+            $text = if ($Body -is [String]) { $Body }
+            elseif ($ContentType -notmatch '^application/(?:json|[\w.+-]+\+json)(?:\s*;|$)') {
+                throw 'Structured Body values require a JSON ContentType. Supply a string or byte array for other formats.'
+            }
+            elseif ($null -eq $Body) { 'null' }
+            else { ConvertTo-Json -InputObject $Body -Depth 100 -Compress -ErrorAction Stop }
+            $splatParameters['Body'] = [Text.Encoding]::UTF8.GetBytes($text)
         }
     }
-
-    if ((-not $Credential) -or ($Credential -eq [System.Management.Automation.PSCredential]::Empty)) {
-        $splatParameters.Remove("Credential")
-        if ($session = Get-JiraSession -ErrorAction SilentlyContinue) { $splatParameters["WebSession"] = $session.WebSession }
-    }
-
-    if ($StoreSession) {
-        $splatParameters["SessionVariable"] = "newSessionVar"
-        $splatParameters.Remove("WebSession")
-    }
+    if ($ContentType) { $splatParameters['ContentType'] = $ContentType }
 
     if ($InFile) { $splatParameters["InFile"] = $InFile }
-    if ($OutFile) { $splatParameters["OutFile"] = $OutFile }
+    if ($OutFile) {
+        $splatParameters['OutFile'] = $OutFile
+        $splatParameters['PassThru'] = $true
+    }
 
     $splatParameters
 }

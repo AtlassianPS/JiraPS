@@ -25,12 +25,7 @@
     }
 
     process {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Checking HTTP Response"
-
         if ($InputObject.Headers -and $InputObject.Headers[$loginReasonKey]) {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Checking response headers for authentication errors"
-            Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] Investigating `$InputObject.Headers['$loginReasonKey']"
-
             $loginReason = $InputObject.Headers[$loginReasonKey] -split ","
 
             switch ($true) {
@@ -78,8 +73,6 @@
                 503 { "Service Unavailable" }
                 default { "Recoverable Error" }
             }
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Got `"$statusCode - $statusName`". Checking retry"
-            Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] #Retry: $RetryCount / $MaxRetries"
 
             if ($RetryCount -lt $MaxRetries) {
                 $_retryAfter = if ($InputObject.Headers -and $InputObject.Headers['Retry-After']) {
@@ -101,7 +94,7 @@
                         $rateLimitInfo += "$($InputObject.Headers['X-RateLimit-FillRate']) tokens per $($InputObject.Headers['X-RateLimit-Interval-Seconds'])s"
                     }
                     if ($rateLimitInfo.Count -gt 0) {
-                        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Rate limit details: $($rateLimitInfo -join ', ')"
+                        Write-AtlassianVerboseMessage "Rate limit details: $($rateLimitInfo -join ', ')"
                     }
                 }
 

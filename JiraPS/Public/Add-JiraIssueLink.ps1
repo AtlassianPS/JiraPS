@@ -12,20 +12,21 @@
         $Comment,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        Write-AtlassianVerboseMessage "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/issueLink"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment)
 
         foreach ($typedIssueLink in $IssueLink) {
             if (-not $typedIssueLink.Type -or -not $typedIssueLink.InwardIssue -or -not $typedIssueLink.OutwardIssue) {
@@ -68,6 +69,10 @@
                     -Cmdlet $PSCmdlet
             }
 
+            foreach ($reference in @($typedIssueLink.Type, $typedIssueLink.InwardIssue, $typedIssueLink.OutwardIssue)) {
+                Confirm-JiraObjectOrigin -InputObject $reference -RequestContext $RequestContext
+            }
+
             $inwardTarget = if ($typedIssueLink.InwardIssue.Key) { $typedIssueLink.InwardIssue.Key }
             else { $typedIssueLink.InwardIssue.Id }
             $inwardField = if ($typedIssueLink.InwardIssue.Key) { "key" } else { "id" }
@@ -91,19 +96,18 @@
             if ($Comment) { $body.comment = @{ body = $Comment } }
 
             $parameter = @{
-                URI        = $resourceURi
-                Method     = "POST"
-                Body       = ConvertTo-Json -InputObject $body
-                Credential = $Credential
+                URI    = $resourceURi
+                Method = "POST"
+                Body   = ConvertTo-Json -InputObject $body
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            $typeTarget = if ($typedIssueLink.Type.Name) { $typedIssueLink.Type.Name } else { $typedIssueLink.Type.Id }
-            $whatIfTarget = "$inwardTarget -[$typeTarget]-> $outwardTarget"
-            if ($PSCmdlet.ShouldProcess($whatIfTarget)) { Invoke-JiraMethod @parameter }
+            $typeTarget = if ($typedIssueLink.Type.Name) { $typedIssueLink.Type.Name }
+            else { $typedIssueLink.Type.Id }
+            $whatIfTarget = "$inwardTarget -[$typeTarget]-> $outwardTarget on connection '$($RequestContext.Name)'"
+            if ($PSCmdlet.ShouldProcess($whatIfTarget)) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }
