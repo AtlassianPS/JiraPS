@@ -98,7 +98,7 @@ InModuleScope JiraPS {
         It 'rejects a piped profile of another product before any request: <Type>' -ForEach @(
             @{ Type = 'Confluence' }
             @{ Type = [DayOfWeek]::Monday }
-            @{ Type = 1 }
+            @{ Type = 2 } # Jira in the JSON of AtlassianPS.Configuration, whose numbering JiraPS does not know.
             @{ Type = $null }
         ) {
             $wiki = [PSCustomObject]@{ Name = 'contract-wiki'; Uri = 'https://wiki.example.com'; Type = $Type }

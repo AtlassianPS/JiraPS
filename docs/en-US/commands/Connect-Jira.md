@@ -283,7 +283,7 @@ Supports standard PowerShell common parameters.
 ### System.Object
 
 An object with Uri and Name properties.
-If it has a Type property, the value must be Jira, and the connection also uses the non-secret headers in its Headers property, a hashtable.
+If it has a Type property, the value must be the text Jira, not a number, and the connection also uses the non-secret headers in its Headers property, a hashtable.
 
 ## OUTPUTS
 

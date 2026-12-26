@@ -3,9 +3,7 @@
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
 
-    Initialize-TestEnvironment
-    $script:moduleToTest = Resolve-ModuleSource
-
+    $null = Initialize-TestEnvironment
 }
 
 InModuleScope JiraPS {

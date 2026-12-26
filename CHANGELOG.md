@@ -72,7 +72,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   `Connect-Jira` takes the URI positionally and names the connection after a piped object with `Uri` and `Name` properties or the URI host unless `-Name` is supplied.
   `Get-JiraConnection`, `Select-JiraConnection` and `Disconnect-Jira` take a connection name positionally.
 - `Connect-Jira` sends the non-secret headers of a piped object with `Uri`, `Type` and `Headers` properties with every request to that site, including Cloud site discovery.
-  Requests to the Cloud API gateway and other hosts never carry them, and `Invoke-JiraMethod -Headers` overrides them for one request.
+  Requests to a discovered Cloud API gateway and to other hosts never carry them, and `Invoke-JiraMethod -Headers` overrides them for one request.
 - `-Verbose` and `-Debug` list the headers each request sends, including discovery and retries, after merging defaults, connection headers and `Invoke-JiraMethod -Headers`.
   Only `Accept` and `Content-Type` show their values.
 - `Connect-Jira` supports Cloud API tokens through `-ApiToken` and `-EmailAddress`, and Data Center personal access tokens through `-PersonalAccessToken` (alias `-PAT`).

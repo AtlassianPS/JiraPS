@@ -120,6 +120,7 @@ Get-JiraIssue -Key PROJ-1 -Connection work
 `Connect-Jira` reads the `Uri` and `Name` properties of any piped object, so a server saved with the separate AtlassianPS.Configuration module works too.
 The name becomes the connection name unless you pass `-Name`.
 If the object has a `Type` property with a value other than `Jira`, `Connect-Jira` fails before it sends a request.
+That includes a number, which `ConvertTo-Json` writes for a server saved with AtlassianPS.Configuration; replace it with `Jira`.
 Keep authentication out of the file.
 
 ### Run a script in a CI pipeline
@@ -234,7 +235,8 @@ A connection created without a piped object has no such headers.
 Piping an object with headers together with a `-Uri` of another site fails before any request is sent.
 
 With `-ApiToken`, only site discovery carries these headers.
-Requests to the Atlassian API gateway and other hosts never carry them.
+Requests to the API gateway that discovery finds, and to other hosts, never carry them.
+If the object's `Uri` is itself a gateway URL, the gateway receives them.
 `Invoke-JiraMethod -Headers` overrides one of them for one request, as the last line shows.
 
 Use only non-secret values.
