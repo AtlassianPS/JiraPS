@@ -157,7 +157,9 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   An object from another site fails with the error ID `JiraObjectOrigin.OtherConnection`, which names the object's origin and the selected connection. (#757)
 - Commands work with a Jira Data Center whose links name another address than the connection's endpoint, such as behind a port forward, a proxy or a second DNS name.
   Requests always go to the endpoint.
+  Both addresses can share a host, such as `https://jira.example.com` and `https://jira.example.com/tracker`.
 - `Connect-Jira` accepts the custom domain of a Jira Cloud site and sends requests where Atlassian accepts API tokens.
+  Commands accept links and objects that name either the custom domain or the `atlassian.net` address of the site.
 - `Connect-Jira` names the `atlassian.net` site when the endpoint is a Jira Cloud custom domain, where Atlassian does not support API tokens.
 - JiraPS v3 imports into a process that loaded JiraPS v2, and import errors list the AtlassianPS.Configuration versions that are loaded.
 - `Get-JiraIssue` rejects other Jira object types before a piped version ID can select an unrelated issue.

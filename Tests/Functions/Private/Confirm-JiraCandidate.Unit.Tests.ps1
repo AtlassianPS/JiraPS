@@ -244,9 +244,9 @@ InModuleScope JiraPS {
         }
 
         It 'reaches a Cloud custom domain through <Endpoint>: <Mode>' -ForEach @(
-            @{ Mode = 'Anonymous'; Endpoint = 'https://acme.atlassian.net'; Authentication = @{ Anonymous = $true }; CredentialRequests = 0 }
-            @{ Mode = 'Credential'; Endpoint = 'https://acme.atlassian.net'; Authentication = @{ Credential = [PSCredential]::new('user@example.com', [Net.NetworkCredential]::new('', 'sentinel-token').SecurePassword) }; CredentialRequests = 1 }
-            @{ Mode = 'ApiToken'; Endpoint = 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'; Authentication = @{ EmailAddress = 'user@example.com'; ApiToken = 'sentinel-token' }; CredentialRequests = 0 }
+            @{ Mode = 'Anonymous'; Endpoint = 'https://acme.atlassian.net'; Authentication = @{ Anonymous = $true }; CredentialRequests = 0; SiteUri = 'https://jira.acme.example/' }
+            @{ Mode = 'Credential'; Endpoint = 'https://acme.atlassian.net'; Authentication = @{ Credential = [PSCredential]::new('user@example.com', [Net.NetworkCredential]::new('', 'sentinel-token').SecurePassword) }; CredentialRequests = 1; SiteUri = 'https://jira.acme.example/' }
+            @{ Mode = 'ApiToken'; Endpoint = 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'; Authentication = @{ EmailAddress = 'user@example.com'; ApiToken = 'sentinel-token' }; CredentialRequests = 0; SiteUri = 'https://acme.atlassian.net/' }
         ) {
             $script:metadata = '{"deploymentType":"Cloud","baseUrl":"https://acme.atlassian.net","displayUrl":"https://jira.acme.example"}'
             $script:identity = @{ accountId = 'validated-account'; self = "$Endpoint/rest/api/2/user?accountId=validated-account" } | ConvertTo-Json -Compress
@@ -258,15 +258,55 @@ InModuleScope JiraPS {
             try {
                 $connection.Name | Should -Be 'jira.acme.example'
                 $connection.BaseUri.AbsoluteUri.TrimEnd('/') | Should -Be $Endpoint
-                $connection.SiteUri.AbsoluteUri | Should -Be 'https://jira.acme.example/'
+                $connection.Uri.AbsoluteUri | Should -Be 'https://jira.acme.example/'
+                $connection.SiteUri.AbsoluteUri | Should -Be $SiteUri
                 # A credential reaches the custom domain only with the metadata request, an API token never.
                 Should -Invoke Invoke-WebRequest -Exactly $CredentialRequests -ParameterFilter { $Uri.Host -eq 'jira.acme.example' -and $Headers.Authorization }
-                foreach ($link in 'https://jira.acme.example', $Endpoint) {
+                foreach ($link in 'https://jira.acme.example', 'https://acme.atlassian.net', $Endpoint) {
                     (Resolve-JiraResourceUri -Uri "$link/rest/api/2/issue/1" -RequestContext $connection).AbsoluteUri |
                         Should -Be "$Endpoint/rest/api/2/issue/1"
+                    $field = [AtlassianPS.JiraPS.Field]@{ Id = 'summary'; SourceUri = $link }
+                    { Confirm-JiraObjectOrigin -InputObject $field -RequestContext $connection } | Should -Not -Throw
+                }
+                foreach ($link in 'https://other.atlassian.net', 'https://other.acme.example', 'https://api.atlassian.com/ex/jira/22222222-2222-2222-2222-222222222222') {
+                    { Resolve-JiraResourceUri -Uri "$link/rest/api/2/issue/1" -RequestContext $connection } | Should -Throw '*does not belong*'
                 }
             }
             finally { $connection | Disconnect-Jira }
+        }
+
+        It 'sends saved headers to the custom domain only for discovery, not to the address Jira reports' {
+            $script:metadata = '{"deploymentType":"Cloud","baseUrl":"https://acme.atlassian.net","displayUrl":"https://jira.acme.example"}'
+            $script:identity = '{"accountId":"validated-account"}'
+            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -ParameterFilter { "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' } {
+                Get-ValidationWebResponse '{"cloudId":"11111111-1111-1111-1111-111111111111"}'
+            }
+            $savedServer = [PSCustomObject]@{ Name = 'validation-headers'; Type = 'Jira'; Uri = 'https://jira.acme.example'; Headers = @{ 'X-Route' = 'blue' } }
+
+            $connection = $savedServer | Connect-Jira -EmailAddress user@example.com -ApiToken sentinel-token
+            foreach ($link in 'https://jira.acme.example', 'https://acme.atlassian.net') {
+                $null = Invoke-JiraMethod -Uri "$link/rest/api/2/project" -Connection $connection
+            }
+
+            Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter { "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' -and $Headers['X-Route'] -eq 'blue' -and -not $Headers.Authorization }
+            Should -Invoke Invoke-WebRequest -Exactly 4 -ParameterFilter { $Uri.Host -eq 'api.atlassian.com' -and -not $Headers.ContainsKey('X-Route') }
+            Should -Invoke Invoke-WebRequest -Exactly 5
+        }
+
+        It 'keeps the discovered site when the gateway reports no usable address: <BaseUrl>' -ForEach @(
+            @{ BaseUrl = $null }
+            @{ BaseUrl = 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111' }
+            @{ BaseUrl = 'http://acme.atlassian.net' }
+        ) {
+            $script:metadata = @{ deploymentType = 'Cloud'; baseUrl = $BaseUrl } | ConvertTo-Json -Compress
+            $script:identity = '{"accountId":"validated-account"}'
+            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -ParameterFilter { "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' } {
+                Get-ValidationWebResponse '{"cloudId":"11111111-1111-1111-1111-111111111111"}'
+            }
+
+            $connection = Connect-Jira -Name validation-discovered -Uri https://jira.acme.example -EmailAddress user@example.com -ApiToken sentinel-token
+
+            $connection.SiteUri.AbsoluteUri | Should -Be 'https://jira.acme.example/'
         }
 
         It 'lets Jira validate a Cloud endpoint whose metadata names no other site: <BaseUrl>' -ForEach @(
