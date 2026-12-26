@@ -80,6 +80,8 @@ InModuleScope JiraPS {
             @{ Link = 'https://jira.example/tracker/rest/api/2/issue/1' }
             @{ Link = '/tracker/rest/api/2/issue/1?fields=summary' }
             @{ Link = '/apps/tracker/rest/api/2/issue/1' }
+            @{ Link = 'https://jira.example/tracker/secure/attachment/1/report.txt' }
+            @{ Link = '/tracker/secure/attachment/1/report.txt' }
         ) {
             $connection = New-TestJiraConnection -Name uri-root -Candidate -BaseUri https://jira.example
             try {

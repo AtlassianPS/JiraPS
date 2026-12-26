@@ -66,7 +66,7 @@ InModuleScope JiraPS {
                 Mock Invoke-JiraRequest { $page }
                 $result = [Collections.Generic.List[Object]]::new()
 
-                { Invoke-PaginatedRequest -RequestContext (Get-JiraConnection -Default) -Uri "$jiraServer/rest/api/2/search" -Response $page -PageSize 1 | ForEach-Object { $result.Add($_) } } |
+                { Invoke-PaginatedRequest -RequestContext (Get-JiraConnection -Default) -Uri "$jiraServer/rest/api/2/search" -Response $page -PageSize 1 -First 3 | ForEach-Object { $result.Add($_) } } |
                     Should -Throw '*repeated a page*'
 
                 $result.key | Should -Be @('TEST-1')

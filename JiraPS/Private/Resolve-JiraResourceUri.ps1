@@ -64,7 +64,7 @@
     }
 
     # Another Jira can run below this one on the same host, such as /tracker below /, and must not receive this connection's credentials.
-    if ($resource.Split('?', 2)[0] -match '^/(?!rest/).+/rest/') { throw 'Jira resource URI does not belong to the selected connection endpoint.' }
+    if ($resource.Split('?', 2)[0] -match '^/(?!(?:rest|secure)/).+/(?:rest|secure/attachment)/') { throw 'Jira resource URI does not belong to the selected connection endpoint.' }
 
     [Uri]($base.AbsoluteUri.TrimEnd('/') + $resource)
 }
