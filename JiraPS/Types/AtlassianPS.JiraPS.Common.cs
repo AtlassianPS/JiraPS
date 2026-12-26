@@ -184,6 +184,17 @@ namespace AtlassianPS.JiraPS
             return false;
         }
 
+        // Raw REST responses and JSON carry no type name, so only the resource URL tells a version or a comment from an issue.
+        // An object without a resource URL, or with only its site, passes.
+        public static bool IsOtherResource(Uri uri, string resource)
+        {
+            if (uri == null) { return false; }
+
+            var path = uri.OriginalString.Split('?')[0];
+            return path.Contains("/rest/")
+                && !System.Text.RegularExpressions.Regex.IsMatch(path, "/rest/[^/]+/[^/]+/" + resource + "/[^/]+/?$");
+        }
+
         public static Uri SourceUri(System.Collections.IDictionary input)
         {
             return ToUri(input["RestUrl"] ?? input["Self"] ?? input["SourceUri"]);
