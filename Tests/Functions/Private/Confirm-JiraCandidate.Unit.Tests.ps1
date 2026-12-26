@@ -87,6 +87,30 @@ InModuleScope JiraPS {
             }
         }
 
+        It 'sends the API token only to the gateway when discovery is redirected' {
+            $script:metadata = '{"deploymentType":"Cloud"}'
+            $script:identity = '{"accountId":"validated-account"}'
+            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -ParameterFilter { $Uri.AbsolutePath -eq '/_edge/tenant_info' } {
+                $response = Get-ValidationWebResponse '{"cloudId":"11111111-1111-1111-1111-111111111111"}'
+                $response.BaseResponse = @{ ResponseUri = [Uri]'https://home.acme.example/_edge/tenant_info' }
+                $response
+            }
+
+            $connection = Connect-Jira -Name validation-redirect -Uri https://jira.acme.example -EmailAddress user@example.com -ApiToken sentinel-token
+            $null = Invoke-JiraMethod -Uri https://home.acme.example/rest/api/2/project -Connection $connection
+
+            $connection.Uri.Host | Should -Be 'jira.acme.example'
+            $connection.SiteUri.AbsoluteUri | Should -Be 'https://home.acme.example/'
+            { Invoke-JiraMethod -Uri https://foreign.example.com/rest/api/2/project -Connection $connection } | Should -Throw '*does not belong*'
+            Should -Invoke 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -Exactly 1 -ParameterFilter {
+                $Uri.Host -eq 'jira.acme.example' -and -not $Headers.Authorization -and -not $Credential -and -not $WebSession
+            }
+            Should -Invoke Invoke-WebRequest -Exactly 3 -ParameterFilter {
+                $Uri.Host -eq 'api.atlassian.com' -and $Headers.Authorization -and $MaximumRedirection -eq 0
+            }
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Host -ne 'api.atlassian.com' -and $Headers.Authorization }
+        }
+
         It 'uses explicit gateway resources without site metadata: <Self>' -ForEach @(
             @{ Self = $null }
             @{ Self = 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/user?accountId=validated-account' }
