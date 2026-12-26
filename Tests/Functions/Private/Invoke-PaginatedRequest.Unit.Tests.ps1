@@ -60,6 +60,20 @@ InModuleScope JiraPS {
             }
         }
 
+        Describe 'Repeated offset pages' {
+            It 'stops when Jira returns the same page again' {
+                $page = [PSCustomObject]@{ startAt = 0; maxResults = 1; total = 3; issues = @([PSCustomObject]@{ key = 'TEST-1' }) }
+                Mock Invoke-JiraRequest { $page }
+                $result = [Collections.Generic.List[Object]]::new()
+
+                { Invoke-PaginatedRequest -RequestContext (Get-JiraConnection -Default) -Uri "$jiraServer/rest/api/2/search" -Response $page -PageSize 1 | ForEach-Object { $result.Add($_) } } |
+                    Should -Throw '*repeated a page*'
+
+                $result.key | Should -Be @('TEST-1')
+                Should -Invoke Invoke-JiraRequest -Exactly 1
+            }
+        }
+
         Describe "Token pagination" {
             BeforeAll {
                 $script:tokenResponse = [PSCustomObject]@{
