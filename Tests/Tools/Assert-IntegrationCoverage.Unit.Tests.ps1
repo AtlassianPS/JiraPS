@@ -78,11 +78,17 @@ Describe 'Required integration coverage' -Tag Unit -ForEach @(
     }
 
     It 'rejects a filtered-out deployment-specific required test' {
-        $test = $fileFixture.SelectNodes('.//test-case') | Where-Object { $_.name -eq $suite[$Track][0] }
-        $null = $test.ParentNode.RemoveChild($test)
+        $requirementsPath = Join-Path $TestDrive 'deployment.psd1'
+        Set-Content -LiteralPath $requirementsPath -Value @"
+@{
+    Suites = @(
+        @{ File = 'Groups.Integration.Tests.ps1'; $Track = @('Groups.runs only on $Track') }
+    )
+}
+"@
         $report.Save($resultPath)
-        { & $assertScript -Track $Track -ResultPath $resultPath } |
-            Should -Throw -ExpectedMessage "*$($suite[$Track][0])*is absent*"
+        { & $assertScript -Track $Track -ResultPath $resultPath -RequiredSuitesPath $requirementsPath } |
+            Should -Throw -ExpectedMessage "*Groups.runs only on $Track*is absent*"
     }
 
     It 'rejects a required test with result <Result> and executed <Executed>' -ForEach @(

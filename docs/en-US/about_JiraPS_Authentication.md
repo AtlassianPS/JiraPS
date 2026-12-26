@@ -255,7 +255,7 @@ If your company's address only redirects to the site, supply the address your br
 | CloudId | Non-secret identifier returned by site discovery |
 
 The gateway route survives leading-slash resources, nested lookups, retries and pagination.
-Site REST URLs returned by Jira are translated to the same gateway.
+REST URLs that name the address you connected to, or the site address that Jira reports, are translated to the same gateway.
 Another cloudId, another product path, an unexpected origin or an encoded path escape is rejected before authentication is attached.
 JiraPS infers no token kind from its length or prefix, and never retries a request against another authentication endpoint.
 
@@ -270,6 +270,7 @@ Requests still go to the gateway.
 You can connect to Jira Data Center through a port forward, a proxy or a second DNS name, even if its links name another address.
 `Connect-Jira` reads that address from the `self` link of `myself` or, without one, from `baseUrl` in `serverInfo`.
 Commands accept objects and links with that address and send every request to the `-Uri` you connected to.
+Both addresses can be on the same host with different context paths; JiraPS then matches a link to the longer path that fits.
 
 A copy of a production Jira, such as a staging system, often still reports the address of production.
 JiraPS cannot tell most of its objects apart from those of production, so pass `-Connection` to every command when you work with both.

@@ -108,9 +108,9 @@
     }
     Write-AtlassianVerboseMessage -Message "Jira deployment $resolvedDeployment from $resolvedSource." -Verbose:$verbose
 
-    # A gateway URI names no site, but Jira's resource links name the site, by its custom domain if it has one.
+    # A gateway URI names no site, and a custom domain is not the only address of its site, so the address in Jira's own links comes from Jira.
     # The connection sends requests for site links to the gateway, so the site address never receives the credentials.
-    if ($Candidate.CloudId -and -not $Candidate.SiteUri) {
+    if ($Candidate.CloudId) {
         $siteAddress = $info.baseUrl
         if ($null -eq $siteAddress -and $identityUri -and $identityUri.Host -ne $Candidate.BaseUri.Host -and
             $identityUri.AbsolutePath.StartsWith('/rest/', [StringComparison]::Ordinal)
@@ -120,12 +120,13 @@
 
         if ($null -ne $siteAddress) {
             [Uri]$siteUri = $null
-            if (-not [Uri]::TryCreate($siteAddress, [UriKind]::Absolute, [ref]$siteUri) -or
-                $siteUri.Scheme -ne 'https' -or $siteUri.Host -eq $Candidate.BaseUri.Host -or $siteUri.PathAndQuery -ne '/' -or $siteUri.UserInfo -or $siteUri.Fragment
+            if ([Uri]::TryCreate($siteAddress, [UriKind]::Absolute, [ref]$siteUri) -and
+                $siteUri.Scheme -eq 'https' -and $siteUri.Host -ne $Candidate.BaseUri.Host -and $siteUri.PathAndQuery -eq '/' -and -not ($siteUri.UserInfo -or $siteUri.Fragment)
             ) {
-                throw 'Jira Cloud baseUrl or myself.self must identify a valid HTTPS site origin.'
+                $Candidate.SetEndpoint($Candidate.BaseUri, $siteUri, $Candidate.CloudId)
             }
-            $Candidate.SetEndpoint($Candidate.BaseUri, $siteUri, $Candidate.CloudId)
+            # Site discovery has already named the site, so only an explicit gateway depends on this address.
+            elseif (-not $Candidate.SiteUri) { throw 'Jira Cloud baseUrl or myself.self must identify a valid HTTPS site origin.' }
         }
     }
     # Behind a proxy, a port forward or a second DNS name, Data Center links name another address than the endpoint.

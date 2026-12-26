@@ -48,6 +48,24 @@ InModuleScope JiraPS {
             $thrown.Exception.Message | Should -BeLike "The AtlassianPS.JiraPS.Version was read from '$Origin', which does not belong to the selected connection endpoint 'origin-server' (https://jira.example.com/jira*). Read it again with -Connection 'origin-server', or pass its key or ID instead."
         }
 
+        It 'tells installations on one host apart when Jira at <Endpoint> names its site <Site>' -ForEach @(
+            @{ Endpoint = 'https://jira.example'; Site = 'https://jira.example/tracker' }
+            @{ Endpoint = 'https://jira.example/tracker'; Site = 'https://jira.example' }
+        ) {
+            $connection = New-TestJiraConnection -Name origin-overlap -Candidate -BaseUri $Endpoint -SiteUri $Site
+            try {
+                foreach ($address in $Endpoint, $Site) {
+                    $own = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = "$address/rest/api/2/version/10001" }
+                    { Confirm-JiraObjectOrigin -InputObject $own -RequestContext $connection } | Should -Not -Throw
+                }
+                foreach ($address in 'https://jira.example/other', 'https://jira.example/tracker-old', 'https://jira.example/tracker/other', 'https://other.example/tracker') {
+                    $foreign = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = "$address/rest/api/2/version/10001" }
+                    { Confirm-JiraObjectOrigin -InputObject $foreign -RequestContext $connection } | Should -Throw -ErrorId 'JiraObjectOrigin.OtherConnection'
+                }
+            }
+            finally { $connection.Dispose() }
+        }
+
         It 'leaves user information and query out of the message' {
             $version = [AtlassianPS.JiraPS.Version]@{ Id = '10001'; RestUrl = 'https://user:secret@other.example.com/rest/api/2/version/10001?token=secret' }
 

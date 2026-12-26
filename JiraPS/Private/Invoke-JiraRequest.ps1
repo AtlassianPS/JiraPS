@@ -162,9 +162,11 @@
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
     $webResponse = $result.WebResponse
-    $outcome = if ($webResponse) { "HTTP $([int]$webResponse.StatusCode)" } else { 'no response' }
+    # Windows PowerShell reports a redirect as an error without a response.
+    $redirected = $result.Exception.FullyQualifiedErrorId -like 'MaximumRedirectExceeded*'
+    $outcome = if ($webResponse) { "HTTP $([int]$webResponse.StatusCode)" } elseif ($redirected) { 'redirected' } else { 'no response' }
     Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path)): $outcome in $($timer.ElapsedMilliseconds) ms"
-    if ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400) {
+    if ($redirected -or ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400)) {
         throw 'Jira redirected the request. Use the final product endpoint to create a new connection.'
     }
 
