@@ -63,7 +63,6 @@ InModuleScope JiraPS {
         It 'sends a link to the endpoint when <Endpoint> and <Site> share a host: <Link>' -ForEach @(
             @{ Endpoint = 'https://jira.example'; Site = 'https://jira.example/tracker'; Link = 'https://jira.example/tracker/rest/api/2/issue/1?fields=summary'; Request = 'https://jira.example/rest/api/2/issue/1?fields=summary' }
             @{ Endpoint = 'https://jira.example'; Site = 'https://jira.example/tracker'; Link = 'https://jira.example/rest/api/2/issue/1'; Request = 'https://jira.example/rest/api/2/issue/1' }
-            @{ Endpoint = 'https://jira.example'; Site = 'https://jira.example/tracker'; Link = 'https://jira.example/tracker-old/rest/api/2/issue/1'; Request = 'https://jira.example/tracker-old/rest/api/2/issue/1' }
             @{ Endpoint = 'https://jira.example/tracker'; Site = 'https://jira.example'; Link = 'https://jira.example/rest/api/2/issue/1'; Request = 'https://jira.example/tracker/rest/api/2/issue/1' }
             @{ Endpoint = 'https://jira.example/tracker'; Site = 'https://jira.example'; Link = 'https://jira.example/tracker/rest/api/2/issue/1'; Request = 'https://jira.example/tracker/rest/api/2/issue/1' }
         ) {
@@ -73,6 +72,20 @@ InModuleScope JiraPS {
 
                 $resolved.AbsoluteUri | Should -Be $Request
                 (Resolve-JiraResourceUri -Uri $resolved -RequestContext $connection).AbsoluteUri | Should -Be $Request
+            }
+            finally { $connection.Dispose() }
+        }
+
+        It 'rejects another installation below the endpoint: <Link>' -ForEach @(
+            @{ Link = 'https://jira.example/tracker/rest/api/2/issue/1' }
+            @{ Link = '/tracker/rest/api/2/issue/1?fields=summary' }
+            @{ Link = '/apps/tracker/rest/api/2/issue/1' }
+        ) {
+            $connection = New-TestJiraConnection -Name uri-root -Candidate -BaseUri https://jira.example
+            try {
+                { Resolve-JiraResourceUri -Uri $Link -RequestContext $connection } | Should -Throw '*does not belong*'
+                (Resolve-JiraResourceUri -Uri '/secure/attachment/1/rest.txt?from=/a/rest/b' -RequestContext $connection).AbsoluteUri |
+                    Should -Be 'https://jira.example/secure/attachment/1/rest.txt?from=/a/rest/b'
             }
             finally { $connection.Dispose() }
         }
