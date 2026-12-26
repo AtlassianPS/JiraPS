@@ -410,6 +410,7 @@ Query keys and unencoded values to merge with the resource URL.
 Supplied keys override matching keys in the URL.
 Array values produce repeated query keys.
 Use explicit comma-separated strings for endpoints that require that format.
+Debug output shows the query, but redacts parameters whose names indicate credentials, such as os_password or api_key.
 
 ```yaml
 Type: Hashtable

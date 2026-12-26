@@ -56,9 +56,21 @@
         if ($traceDebug) { Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Debug }
         $previousProtocol = Set-TlsLevel -Tls12
         $timer = [Diagnostics.Stopwatch]::StartNew()
-        try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
-        finally { Set-TlsLevel -Revert $previousProtocol }
-        Write-AtlassianVerboseMessage "Get $($Uri.GetLeftPart([UriPartial]::Path)): HTTP $([int]$response.StatusCode) in $($timer.ElapsedMilliseconds) ms"
+        $outcome = 'no response'
+        try {
+            $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters
+            $outcome = "HTTP $([int]$response.StatusCode)"
+        }
+        catch {
+            if ($_.Exception.Response) { $outcome = "HTTP $([int]$_.Exception.Response.StatusCode)" }
+            # Windows PowerShell reports a redirect that it does not follow without the response.
+            elseif ($_.FullyQualifiedErrorId -like 'MaximumRedirectExceeded*') { $outcome = 'redirected' }
+            throw
+        }
+        finally {
+            Set-TlsLevel -Revert $previousProtocol
+            Write-AtlassianVerboseMessage "Get $($Uri.GetLeftPart([UriPartial]::Path)): $outcome in $($timer.ElapsedMilliseconds) ms"
+        }
         if ([int]$response.StatusCode -ne 200 -or $response.Headers['Content-Type'] -notmatch 'application/json') {
             throw 'Expected a successful JSON discovery response.'
         }
@@ -141,10 +153,9 @@
         $traceParameters = @{} + $PSBoundParameters
         $traceParameters.Remove('ContentType')
         $traceParameters['Headers'] = $sentHeaders
-        # Configuration writes a hashtable as its type name. Jira accepts os_password in the query, so values with such names are redacted here.
+        # Configuration writes a hashtable as its type name, so the query is traced as a string.
         $traceParameters.Remove('GetParameter')
-        $query = $splat.Uri.Query -replace '(?<=[?&])([^=&]*(?:password|token|secret)[^=&]*)=[^&]*', '$1=[REDACTED]'
-        $traceParameters['Query'] = [System.Web.HttpUtility]::UrlDecode($query)
+        $traceParameters['Query'] = Protect-JiraQuery -Query $splat.Uri.Query
         Write-AtlassianDebugMessage -BoundParameters $traceParameters -Debug
     }
 

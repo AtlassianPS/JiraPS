@@ -29,14 +29,16 @@ InModuleScope JiraPS {
                         catch { return }
                         $headers = @{}
                         foreach ($name in $context.Request.Headers.AllKeys) { $headers[$name] = $context.Request.Headers[$name] }
-                        $null = $Requests.Add([PSCustomObject]@{ Path = $context.Request.Url.AbsolutePath; Headers = $headers })
+                        $null = $Requests.Add([PSCustomObject]@{ Path = $context.Request.Url.AbsolutePath; Query = $context.Request.Url.Query; Headers = $headers })
 
                         $found = $context.Request.Url.AbsolutePath -notmatch 'missing|user/list'
                         $path = $context.Request.Url.AbsolutePath
                         $busy = $path -match 'busy' -and @($Requests | Where-Object Path -EQ $path).Count -eq 1
+                        $redirect = $path -match 'redirect'
                         $json = if ($found) { '{"value":"sentinel-response"}' } else { '{"errorMessages":["Not here"]}' }
                         $bytes = [Text.Encoding]::UTF8.GetBytes($json)
-                        $context.Response.StatusCode = if ($busy) { 503 } elseif ($found) { 200 } else { 404 }
+                        $context.Response.StatusCode = if ($busy) { 503 } elseif ($redirect) { 302 } elseif ($found) { 200 } else { 404 }
+                        if ($redirect) { $context.Response.Headers['Location'] = '/sentinel-location' }
                         $context.Response.ContentType = 'application/json'
                         $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
                         $context.Response.Close()
@@ -160,6 +162,30 @@ InModuleScope JiraPS {
             $output | Should -Not -Match 'sentinel'
         }
 
+        It 'keeps secret query values that Invoke-JiraMethod sends out of all message streams' {
+            $query = @{
+                jql           = "project = TEST`r`nDEBUG: forged"
+                Authorization = 'sentinel-authorization'
+                Cookie        = 'sentinel-cookie'
+                Credential    = 'sentinel-credential'
+                'x-api-key'   = @('sentinel-first', 'sentinel-second')
+            }
+            $records = Invoke-JiraMethod -Uri '/rest/api/2/first?api%5Fkey=sentinel-key&api_key=sentinel-other&expand=names' -QueryParameter $query -Connection $connection -Debug -Verbose *>&1 |
+                Where-Object { $_ -is [Management.Automation.InformationalRecord] }
+            $output = $records | Out-String
+            $trace = @($records | Where-Object { $_.Message -match 'Query: ' })
+
+            foreach ($value in 'authorization', 'cookie', 'credential', 'first', 'second', 'key', 'other') {
+                $requests[0].Query | Should -Match "=sentinel-$value(&|$)"
+            }
+            $trace.Count | Should -Be 1
+            $trace[0].Message | Should -Match 'Query: \?[^\r\n]*jql=project = TEST  DEBUG: forged'
+            $trace[0].Message | Should -Match 'Query: \?[^\r\n]*expand=names'
+            foreach ($name in 'Authorization', 'Cookie', 'Credential') { $trace[0].Message | Should -Match "[?&]$name=\[REDACTED\]" }
+            foreach ($name in 'x-api-key', 'api_key') { [Regex]::Matches($trace[0].Message, "[?&]$name=\[REDACTED\]").Count | Should -Be 2 }
+            $output | Should -Not -Match 'sentinel'
+        }
+
         It 'traces discovery without the query or header values' {
             $records = & {
                 $DebugPreference = 'Continue'
@@ -182,6 +208,29 @@ InModuleScope JiraPS {
             $output | Should -Match "Accept='application/json'"
             $output | Should -Match 'X-Route=\[REDACTED\]'
             $output | Should -Not -Match 'sentinel|payload'
+        }
+
+        It 'reports failed discovery at <Path> as <Outcome> with its duration' -ForEach @(
+            @{ Path = 'missing'; Outcome = 'HTTP 404' }
+            @{ Path = 'busy-discovery'; Outcome = 'HTTP 503' }
+            # Windows PowerShell does not expose the status of a redirect that it does not follow.
+            @{ Path = 'redirect'; Outcome = '(HTTP 302|redirected)' }
+            @{ Path = 'refused'; Outcome = 'no response' }
+        ) {
+            $script:discoveryError = $null
+            $site = if ($Path -eq 'refused') { 'http://127.0.0.1:1' } else { $baseUri }
+            $records = & {
+                $DebugPreference = 'Continue'
+                $VerbosePreference = 'Continue'
+                try { Invoke-JiraRequest -Uri "$site/$($Path)?api_key=sentinel-query" -Headers @{ 'X-Route' = 'sentinel-route' } -Discovery }
+                catch { $script:discoveryError = $_ }
+            } *>&1
+            $verbose = @($records | Where-Object { $_ -is [Management.Automation.VerboseRecord] })
+
+            $discoveryError | Should -Not -BeNullOrEmpty
+            $verbose.Count | Should -Be 1
+            $verbose[0].Message | Should -Match "Get $([Regex]::Escape("$site/$Path")): $Outcome in \d+ ms$"
+            $records | Out-String | Should -Not -Match 'sentinel'
         }
 
         It 'sends a saved header named Keys alongside the other routing headers' {
