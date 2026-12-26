@@ -197,7 +197,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-### AtlassianPS.Connection
+### AtlassianPS.JiraPS.Connection
 
 ### System.String
 
@@ -207,10 +207,8 @@ None.
 
 ## NOTES
 
-Connections belong to one runspace and are never persisted as profiles.
+Connections belong to one runspace, are never saved, and end when JiraPS is removed or re-imported.
 
 ## RELATED LINKS
-
-[Shared authentication](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html)
 
 [Jira authentication](https://atlassianps.org/docs/JiraPS/about/authentication.html)

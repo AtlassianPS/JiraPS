@@ -415,7 +415,7 @@ namespace AtlassianPS.JiraPS
             get { return defaultConnection; }
         }
 
-        // Headers are the custom, non-secret headers of a saved profile, sent only to the endpoint given here.
+        // Headers are the custom, non-secret headers of a piped server, sent only to the endpoint given here.
         public Connection NewCandidate(
             String name,
             Uri uri,

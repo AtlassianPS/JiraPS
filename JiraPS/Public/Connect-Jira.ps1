@@ -46,10 +46,10 @@
     process {
         Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
-        # A saved profile binds Uri and Name by property name; check its product before sending credentials anywhere.
+        # A piped server binds Uri and Name by property name; check its product before sending credentials anywhere.
         if ($null -ne $_ -and $_.PSObject.Properties['Type'] -and "$($_.Type)" -ne 'Jira') {
             ThrowError -ExceptionType 'System.ArgumentException' `
-                -Message "The saved server '$($_.Name)' is not a Jira server." `
+                -Message "The piped server '$($_.Name)' is not a Jira server." `
                 -ErrorId 'JiraConnection.WrongProduct' `
                 -Category InvalidArgument `
                 -TargetObject $_ `
@@ -70,13 +70,13 @@
         $token = $ApiToken
         if ($PSCmdlet.ParameterSetName -eq 'PersonalAccessToken') { $token = $PersonalAccessToken }
 
-        # Only a piped saved server supplies headers: without pipeline input, $_ may belong to a caller's ForEach-Object.
+        # Only a piped server supplies headers: without pipeline input, $_ may belong to a caller's ForEach-Object.
         $headers = $null
         if ($MyInvocation.ExpectingInput -and $null -ne $_ -and $_.PSObject.Properties['Type'] -and $_.PSObject.Properties['Headers']) {
             $headers = $_.Headers
             if ($null -ne $headers -and $headers -isnot [Hashtable]) {
                 ThrowError -ExceptionType 'System.ArgumentException' `
-                    -Message "The headers of the saved server '$($_.Name)' must be a hashtable." `
+                    -Message "The headers of the piped server '$($_.Name)' must be a hashtable." `
                     -ErrorId 'JiraConnection.InvalidHeaders' `
                     -Category InvalidArgument `
                     -Cmdlet $PSCmdlet
@@ -88,7 +88,7 @@
                 $savedUri.GetLeftPart('Authority') -ne $Uri.GetLeftPart('Authority')
             ) {
                 ThrowError -ExceptionType 'System.ArgumentException' `
-                    -Message "The headers of the saved server '$($_.Name)' apply only to its own URI." `
+                    -Message "The headers of the piped server '$($_.Name)' apply only to its own URI." `
                     -ErrorId 'JiraConnection.ForeignHeaders' `
                     -Category InvalidArgument `
                     -Cmdlet $PSCmdlet

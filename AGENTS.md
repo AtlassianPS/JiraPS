@@ -4,8 +4,7 @@ Release operators may select stable, alpha, or beta in the pinned shared workflo
 Dispatch from `master`; use `prerelease_branch` to package another branch for alpha/beta.
 Follow the Standards ReleaseBlueprint for exact candidate provisioning and recovery.
 Major-base candidates require fresh human confirmation naming this repository and major version.
-Keep stable acquisition as the default; retain temporary shared-session tooling until
-replacement integration tests and a compatible stable Configuration prerequisite pass.
+Keep stable acquisition as the default.
 
 This file is the compact, always-loaded rule set for AI coding assistants.
 Load deeper context only when the task needs it.
@@ -18,7 +17,7 @@ Load deeper context only when the task needs it.
 - User identity differs by deployment: Cloud uses `accountId`; Data Center uses `username` or `name`.
 - Cloud rich-text payloads use Atlassian Document Format; Data Center text fields generally use plain strings.
 - Route Jira REST calls through private `Invoke-JiraRequest`; do not call `Invoke-RestMethod` or `Invoke-WebRequest` directly from cmdlets.
-- AtlassianPS.Configuration is the sole authorized runtime dependency; adding another requires explicit task authorization.
+- JiraPS has no runtime dependencies; adding one requires explicit task authorization.
 - Public functions use generated external help only; do not add comment-based help to files in `JiraPS/Public/`.
 - Out-of-scope ideas go to the backlog, not into the current PR.
 

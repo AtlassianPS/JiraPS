@@ -4,7 +4,7 @@
         Apply the Jira Cloud rules to an endpoint and discover the Cloud gateway for a site API token.
     .DESCRIPTION
         The connection registry has already checked that the URI is an absolute HTTP(S) URI without user information, query or fragment.
-        Discovery sends the supplied non-secret headers, such as the routing headers of a saved server, to the site.
+        Discovery sends the supplied non-secret headers, such as the routing headers of a piped server, to the site.
         It sends no credentials and follows no redirects, so a redirecting site fails instead of choosing another host.
         API tokens exist only in Jira Cloud, so any site is asked for its cloudId; Atlassian answers on a custom domain too.
     #>

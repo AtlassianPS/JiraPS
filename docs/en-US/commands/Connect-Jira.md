@@ -40,14 +40,14 @@ Connect-Jira [-Uri] <uri> -Anonymous [-Name <string>] [-Default] [<CommonParamet
 
 ## DESCRIPTION
 
-Create and return a named AtlassianPS.Connection after validating the Jira deployment and, for authenticated connections, the current user.
+Create and return a named AtlassianPS.JiraPS.Connection after validating the Jira deployment and, for authenticated connections, the current user.
 Choose one authentication method: Credential, EmailAddress with ApiToken, PersonalAccessToken, or Anonymous.
 Without one, PowerShell prompts for a credential.
-Authentication is supplied for the new connection; it is never borrowed from an existing connection or a saved profile.
+Authentication is supplied for the new connection; it is never borrowed from an existing connection or a piped object.
 
-The connection is named after the Name parameter, a piped saved profile, or the host of Uri, in that order.
-A piped saved profile also supplies the non-secret headers saved with it, which the connection sends with every request to the profile's scheme, host and port.
-Piping a profile with headers together with a Uri of another site fails before any request is sent.
+The connection is named after the Name parameter, the Name property of a piped object, or the host of Uri, in that order.
+A piped object with Type and Headers properties also supplies non-secret headers, which the connection sends with every request to the scheme, host and port of the object's Uri.
+Piping an object with headers together with a Uri of another site fails before any request is sent.
 Names are unique within Jira without case sensitivity.
 Connecting again with the same name, address and user replaces the connection, which stays the default if it was.
 A name in use for another address or user is an error; pass another Name or disconnect the existing connection first.
@@ -90,13 +90,11 @@ Connect to Data Center using a masked PAT input and list accessible projects thr
 ### EXAMPLE 3
 
 ```powershell
-Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://work.atlassian.net'
-Get-AtlassianServerConfiguration -Name work | Connect-Jira -EmailAddress 'me@example.com' -ApiToken (Get-Secret JiraToken)
+Import-Csv sites.csv | Where-Object Name -EQ work | Connect-Jira -EmailAddress 'me@example.com' -ApiToken (Get-Secret JiraToken)
 ```
 
-Save a non-secret endpoint profile, then connect to it with a token from a secret vault.
-The connection is named after the profile.
-A profile of another product fails before any request is sent.
+Read the site from a file with the columns Name and Uri, then connect to it with a token from a secret vault.
+The connection is named after the Name column.
 Get-Secret requires Microsoft.PowerShell.SecretManagement and a configured vault; the vault module is optional.
 
 ### EXAMPLE 4
@@ -120,13 +118,13 @@ The Jira endpoint and requested operation must permit anonymous access.
 ### EXAMPLE 6
 
 ```powershell
-Add-AtlassianServerConfiguration -Name internal -Type Jira -Uri 'https://jira.example.com' -Headers @{ 'X-Route' = 'blue' }
-Get-AtlassianServerConfiguration -Name internal | Connect-Jira -PersonalAccessToken $token
+$site = [PSCustomObject]@{ Name = 'internal'; Uri = 'https://jira.example.com'; Type = 'Jira'; Headers = @{ 'X-Route' = 'blue' } }
+$site | Connect-Jira -PersonalAccessToken $token
 Invoke-JiraMethod '/rest/api/2/myself' -Connection internal -Headers @{ 'X-Route' = 'green' }
 ```
 
-Save a routing header once and reuse it for every request to the configured site.
-The last command overrides the saved header for that one request.
+Send a routing header with every request to the site.
+The last command overrides the header for that one request.
 
 ## PARAMETERS
 
@@ -137,7 +135,7 @@ For Jira Cloud, supply the address at which you open Jira: `https://<site>.atlas
 For ApiToken, site discovery resolves the API gateway automatically.
 A gateway URL such as `https://api.atlassian.com/ex/jira/<cloudId>` is accepted; without Name the connection is then named `api.atlassian.com`.
 For Data Center, include any Jira context path, such as /jira.
-Binds from the Uri property of a piped saved profile.
+Binds from the Uri property of a piped object.
 
 ```yaml
 Type: Uri
@@ -154,7 +152,7 @@ Accept wildcard characters: False
 ### -Name
 
 Connection name, unique without case sensitivity within Jira.
-Binds from the Name property of a piped saved profile.
+Binds from the Name property of a piped object.
 
 ```yaml
 Type: String
@@ -163,7 +161,7 @@ Aliases: None
 
 Required: False
 Position: Named
-Default value: The profile name, otherwise the host of Uri
+Default value: The host of Uri
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
@@ -282,20 +280,19 @@ Supports standard PowerShell common parameters.
 
 ## INPUTS
 
-### AtlassianPS.ServerData
+### System.Object
 
-A saved profile from Get-AtlassianServerConfiguration binds Uri and Name, and supplies its saved headers.
+An object with Uri and Name properties.
+If it has a Type property, the value must be Jira, and the connection also uses the non-secret headers in its Headers property, a hashtable.
 
 ## OUTPUTS
 
-### AtlassianPS.Connection
+### AtlassianPS.JiraPS.Connection
 
 ## NOTES
 
-Connections belong to one runspace and are never persisted as profiles.
+Connections belong to one runspace, are never saved, and end when JiraPS is removed or re-imported.
 
 ## RELATED LINKS
-
-[Shared authentication](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html)
 
 [Jira authentication](https://atlassianps.org/docs/JiraPS/about/authentication.html)

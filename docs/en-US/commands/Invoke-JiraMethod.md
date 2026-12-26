@@ -253,7 +253,7 @@ HelpMessage: ''
 ### -Headers
 
 Ordinary request headers.
-They override, for this request only, a header of the same name saved with the profile the connection was created from.
+They override, for this request only, a header of the same name that the connection was created with.
 Authorization, Proxy-Authorization and Cookie headers are rejected; authenticate with Connect-Jira.
 Verbose and debug output list the names of all headers sent, but show only the values of Accept and Content-Type.
 

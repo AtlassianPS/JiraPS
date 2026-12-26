@@ -68,8 +68,8 @@ Parameter names that still work as aliases, such as `Get-JiraIssue -Key` and `Ge
 
 | v2.16 | v3 |
 | ----- | -- |
-| `Set-JiraConfigServer` | `Connect-Jira`, or `Add-AtlassianServerConfiguration` to save the endpoint |
-| `Get-JiraConfigServer` | `Get-JiraConnection`, or `Get-AtlassianServerConfiguration` for saved endpoints |
+| `Set-JiraConfigServer` | `Connect-Jira`; JiraPS no longer saves the endpoint |
+| `Get-JiraConfigServer` | `Get-JiraConnection` |
 | `New-JiraSession` | `Connect-Jira` |
 | `Get-JiraSession` | `Get-JiraConnection` |
 | `Remove-JiraSession` | `Disconnect-Jira` |
@@ -104,7 +104,7 @@ Parameter names that still work as aliases, such as `Get-JiraIssue -Key` and `Ge
 | `Invoke-JiraMethod` | `-RawBody` | None; strings and byte arrays are sent without JSON conversion |
 | `Invoke-JiraMethod` | `-InFile` | `Add-JiraIssueAttachment` for uploads |
 | `Invoke-JiraMethod` | `-StoreSession` | `Connect-Jira` |
-| `New-JiraSession` | `-Headers` | `Add-AtlassianServerConfiguration -Headers`, then pipe the saved server to `Connect-Jira` |
+| `New-JiraSession` | `-Headers` | Pipe an object with `Uri`, `Name`, `Type` and `Headers` to `Connect-Jira`; see [Routing headers](https://atlassianps.org/docs/JiraPS/about/authentication.html#routing-headers) |
 | `Invoke-JiraMethod` | `-OutputType` | None; use the typed command |
 
 ### Changed defaults
@@ -142,8 +142,8 @@ Disconnect-Jira work
 Ordinary Jira commands accept `Connection`, as a connection object or its name, and otherwise use the selected Jira default.
 An unknown name or `$null` is an error and never falls back to the default.
 Authentication belongs to connection creation; the per-call `Credential` and `Session` parameters are removed.
-Use `Add-AtlassianServerConfiguration` for saved endpoints and pipe one to `Connect-Jira`, as in `Get-AtlassianServerConfiguration -Name work | Connect-Jira -Credential $credential`.
-No command imports the installed module's legacy `server_config` automatically.
+JiraPS no longer saves an endpoint, and no command reads the legacy `server_config` file, so name the endpoint in `Connect-Jira` in every session.
+`Connect-Jira` also accepts a piped object with `Uri` and `Name` properties, such as a row of a CSV file.
 `Invoke-JiraMethod` uses a connection like every other command.
 
 ### Exact selectors, search and paging
@@ -550,7 +550,7 @@ The following types were renamed:
 | `JiraPS.Filter`     | `AtlassianPS.JiraPS.Filter`      |
 | `JiraPS.Version`    | `AtlassianPS.JiraPS.Version`     |
 | `JiraPS.Comment`    | `AtlassianPS.JiraPS.Comment`     |
-| `JiraPS.Session`    | `AtlassianPS.Connection`        |
+| `JiraPS.Session`    | `AtlassianPS.JiraPS.Connection`  |
 | `JiraPS.ServerInfo` | `AtlassianPS.JiraPS.ServerInfo`  |
 
 There is no backward-compatibility alias.

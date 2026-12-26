@@ -7,7 +7,7 @@ This release focuses on Cloud and Data Center compatibility, named connections, 
 ### Highlights for users
 
 - `Connect-Jira` opens named connections to several Jira sites and identities in one session, with Cloud API tokens, Data Center personal access tokens, credentials or anonymous access.
-  AtlassianPS.Configuration holds the live connections and saved endpoint profiles, and replaces the v2 session and `server_config` commands.
+  They replace the v2 session and `server_config` commands.
 - JiraPS detects the deployment and uses the matching authentication, user identity, rich text, and REST endpoints on Jira Cloud and Jira Data Center.
 - Domain objects use real .NET types under `AtlassianPS.JiraPS.*`, with typed inputs, nested properties, and IntelliSense support.
 - Frequently requested metadata is cached per connection, and HTTP requests support timeouts and retries for throttling and transient outages.
@@ -16,7 +16,7 @@ This release focuses on Cloud and Data Center compatibility, named connections, 
 
 - Minimum supported PowerShell version is now 5.1.
 - Removed `Get/Set-JiraConfigServer` and `New/Get/Set/Remove-JiraSession`, including implicit `server_config` loading.
-  Use shared endpoint profiles and `Connect/Get/Select/Disconnect-Jira` for live connections.
+  Use `Connect/Get/Select/Disconnect-Jira` instead; JiraPS no longer saves an endpoint.
 - Ordinary Jira commands use the selected connection or explicit `-Connection`; per-call `-Credential` and the `-Session` alias are removed.
   Supply authentication to `Connect-Jira`.
   Use `Connect-Jira -Anonymous` for anonymous access.
@@ -69,11 +69,11 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - `Connect-Jira`, `Get-JiraConnection`, `Select-JiraConnection`, and `Disconnect-Jira` manage named connections for multiple Jira sites and identities.
   Pass `-Connection` with a connection or its name to target one command; omitting it uses the selected Jira default, and passing `$null` or an unknown name is an error.
   Connection names tab-complete.
-  `Connect-Jira` takes the URI positionally and names the connection after a piped saved profile or the URI host unless `-Name` is supplied.
+  `Connect-Jira` takes the URI positionally and names the connection after a piped object with `Uri` and `Name` properties or the URI host unless `-Name` is supplied.
   `Get-JiraConnection`, `Select-JiraConnection` and `Disconnect-Jira` take a connection name positionally.
-- `Connect-Jira` sends the non-secret headers of a piped saved profile, registered with `Add-AtlassianServerConfiguration -Headers`, with every request to that profile's site, including Cloud site discovery.
+- `Connect-Jira` sends the non-secret headers of a piped object with `Uri`, `Type` and `Headers` properties with every request to that site, including Cloud site discovery.
   Requests to the Cloud API gateway and other hosts never carry them, and `Invoke-JiraMethod -Headers` overrides them for one request.
-- `-Verbose` and `-Debug` list the headers each request sends, including discovery and retries, after merging defaults, saved profile headers and `Invoke-JiraMethod -Headers`.
+- `-Verbose` and `-Debug` list the headers each request sends, including discovery and retries, after merging defaults, connection headers and `Invoke-JiraMethod -Headers`.
   Only `Accept` and `Content-Type` show their values.
 - `Connect-Jira` supports Cloud API tokens through `-ApiToken` and `-EmailAddress`, and Data Center personal access tokens through `-PersonalAccessToken` (alias `-PAT`).
   Token parameters accept strings and `SecureString` values. (#576)
@@ -102,7 +102,6 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 
 ### Changed
 
-- JiraPS uses AtlassianPS.Configuration for connection state, authentication and saved endpoint settings.
 - `Invoke-JiraMethod` uses only `-Uri` positionally and selects its connection through `-Connection` like other commands.
   Existing connections retain their identity; per-call authentication overrides are rejected.
   `-GetParameter` is now `-QueryParameter`, with array values represented as repeated query keys.
@@ -111,7 +110,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - Removed `Invoke-JiraMethod -StoreSession`, `-RawBody`, `-InFile`, `-OutputType`, public cache controls, and its `-Session` alias.
   Use `Connect-Jira` for reusable authentication and `Add-JiraIssueAttachment` for multipart uploads.
   Typed commands share one private transport; caching and typed conversion stay internal, and cached paging follows the same output path as fresh responses.
-- Debug and verbose messages follow Configuration's message settings, including breadcrumbs, and redact authentication values.
+- Debug and verbose messages redact authentication values.
   Debug messages also redact comments, descriptions and rich text.
 - Core objects, leaf objects, issue history, remote links, visibility, role actors, schemas, filter subscriptions, and standard issue fields return typed .NET objects. (#681)
   Related properties contain typed objects, while custom fields and entity-property values retain the data supplied by Jira.
@@ -162,7 +161,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - `Connect-Jira` accepts the custom domain of a Jira Cloud site and sends requests where Atlassian accepts API tokens.
   Commands accept links and objects that name either the custom domain or the `atlassian.net` address of the site.
 - `Connect-Jira` names the `atlassian.net` site when the endpoint is a Jira Cloud custom domain, where Atlassian does not support API tokens.
-- JiraPS v3 imports into a process that loaded JiraPS v2, and import errors list the AtlassianPS.Configuration versions that are loaded.
+- JiraPS v3 imports into a process that loaded JiraPS v2.
 - `Get-JiraIssue` rejects other Jira object types before a piped version ID can select an unrelated issue.
 - A missing connection named in `$PSDefaultParameterValues` stops the command before it can run against the default site.
 - Confirmation prompts and `-WhatIf` identify the selected connection and the affected resource.

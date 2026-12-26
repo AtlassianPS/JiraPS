@@ -18,10 +18,7 @@ Connect to Jira Cloud or Data Center, choose which connection a command uses, an
 
 JiraPS signs in through `Connect-Jira`, which returns a named connection for the current PowerShell session.
 Commands use the default connection, or the one you pass with `-Connection`.
-AtlassianPS.Configuration holds the live connections and the saved endpoint profiles that survive a restart.
-
-This guide covers what is specific to Jira.
-The shared [authentication guide](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html) of AtlassianPS.Configuration explains how to pass secrets safely, save profiles, use several connections and send routing headers.
+Connections end with the PowerShell session, or when you remove or re-import JiraPS; JiraPS saves neither endpoints nor authentication.
 
 This Jira candidate is experimental.
 
@@ -102,25 +99,28 @@ When Jira omits the deployment type, check the [deployment JiraPS selects](#depl
 
 ## Scenarios
 
-### Reuse a site after restarting PowerShell
+### Keep a list of your sites
 
-Save the endpoint once.
+List the sites in a file, such as `sites.csv`.
 
-```powershell
-Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://work.atlassian.net'
+```text
+Name,Uri
+work,https://work.atlassian.net
+internal,https://jira.example.com/jira
 ```
 
-In each new session, supply the token again and connect with the profile.
+In each new session, pipe one of them to `Connect-Jira` and supply the token.
 
 ```powershell
 $token = Read-Host 'Jira API token' -AsSecureString
-Get-AtlassianServerConfiguration -Name work | Connect-Jira -EmailAddress 'me@example.com' -ApiToken $token
+Import-Csv sites.csv | Where-Object Name -EQ work | Connect-Jira -EmailAddress 'me@example.com' -ApiToken $token
 Get-JiraIssue -Key PROJ-1 -Connection work
 ```
 
-A profile stores endpoint settings, never authentication.
-A piped profile names the connection unless you pass `-Name`.
-A profile of another product fails before any request is sent.
+`Connect-Jira` reads the `Uri` and `Name` properties of any piped object, so a server saved with the separate AtlassianPS.Configuration module works too.
+The name becomes the connection name unless you pass `-Name`.
+If the object has a `Type` property with a value other than `Jira`, `Connect-Jira` fails before it sends a request.
+Keep authentication out of the file.
 
 ### Run a script in a CI pipeline
 
@@ -217,23 +217,28 @@ Confirmation prompts and `-WhatIf` name the selected connection and the affected
 ## Routing headers
 
 ```powershell
-Add-AtlassianServerConfiguration -Name internal -Type Jira -Uri 'https://jira.example.com' -Headers @{ 'X-Route' = 'blue' }
+$site = [PSCustomObject]@{
+    Name    = 'internal'
+    Uri     = 'https://jira.example.com'
+    Type    = 'Jira'
+    Headers = @{ 'X-Route' = 'blue' }
+}
 $token = Read-Host 'Jira PAT' -AsSecureString
-Get-AtlassianServerConfiguration -Name internal | Connect-Jira -PersonalAccessToken $token
+$site | Connect-Jira -PersonalAccessToken $token
 Invoke-JiraMethod '/rest/api/2/myself' -Connection internal -Headers @{ 'X-Route' = 'green' }
 ```
 
-Save headers that a proxy or load balancer expects with the profile.
-The connection created from the profile sends them with every request to the profile's scheme, host and port.
-A connection created without a piped profile has no saved headers.
-Piping a profile with headers together with a `-Uri` of another site fails before any request is sent.
+Pipe an object with `Type` and `Headers` when a proxy or load balancer expects certain headers.
+The connection sends them with every request to the scheme, host and port of the object's `Uri`.
+A connection created without a piped object has no such headers.
+Piping an object with headers together with a `-Uri` of another site fails before any request is sent.
 
-With `-ApiToken`, only site discovery carries the saved headers.
+With `-ApiToken`, only site discovery carries these headers.
 Requests to the Atlassian API gateway and other hosts never carry them.
-`Invoke-JiraMethod -Headers` overrides a saved header for one request, as the last line shows.
+`Invoke-JiraMethod -Headers` overrides one of them for one request, as the last line shows.
 
-Profiles store headers in plain text, so save only non-secret values.
-Configuration rejects common credential headers such as `Authorization`, `Proxy-Authorization` and `Cookie`.
+Use only non-secret values.
+`Connect-Jira` rejects common credential headers such as `Authorization`, `Proxy-Authorization` and `Cookie`.
 
 ## Jira Cloud site discovery
 
@@ -315,27 +320,24 @@ Debug output hides authentication values.
 
 | Removed interface | Replacement |
 | --- | --- |
-| `New-JiraSession` | `Connect-Jira` with an endpoint or a piped saved profile |
+| `New-JiraSession` | `Connect-Jira` |
 | `Get-JiraSession` | `Get-JiraConnection`; `-Default` returns the selected connection |
 | `Set-JiraSession` | `Select-JiraConnection` |
 | `Remove-JiraSession` | `Disconnect-Jira` |
 | `-Session` parameter | `-Connection` |
-| `Get-JiraConfigServer` | The endpoint properties of `Get-JiraConnection`, or `Get-AtlassianServerConfiguration` |
-| `Set-JiraConfigServer` | `Add-AtlassianServerConfiguration` or `Set-AtlassianServerConfiguration` for a named profile |
+| `Get-JiraConfigServer` | The `Uri` property of `Get-JiraConnection` |
+| `Set-JiraConfigServer` | None; pass the endpoint to `Connect-Jira` |
 | Per-call `-Credential` | Create a connection with authentication and pass `-Connection` |
 | `Invoke-JiraMethod -StoreSession` | `Connect-Jira` |
-| `JiraPS.Session` type | `AtlassianPS.Connection` |
+| `JiraPS.Session` type | `AtlassianPS.JiraPS.Connection` |
 
-No command imports the legacy `server_config` file automatically; save the endpoint again as a profile.
-Saved profiles and live connections remain independent.
+No command reads the legacy `server_config` file.
 The [v3 migration guide](https://atlassianps.org/docs/JiraPS/about/migration-v3.html) has before and after examples for the other changes.
 
 The published JiraAgilePS still requires JiraPS 2.16.0 and does not use v3 connections.
 Run existing JiraAgilePS or v2 scripts in a separate PowerShell process from v3 scripts.
 
 # SEE ALSO
-
-[about_AtlassianPS_Authentication](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html)
 
 [about_JiraPS_MigrationV3](https://atlassianps.org/docs/JiraPS/about/migration-v3.html)
 
@@ -346,5 +348,3 @@ Run existing JiraAgilePS or v2 scripts in a separate PowerShell process from v3 
 [Select-JiraConnection](https://atlassianps.org/docs/JiraPS/commands/Select-JiraConnection/)
 
 [Disconnect-Jira](https://atlassianps.org/docs/JiraPS/commands/Disconnect-Jira/)
-
-[Add-AtlassianServerConfiguration](https://atlassianps.org/docs/AtlassianPS.Configuration/commands/Add-ServerConfiguration/)

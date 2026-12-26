@@ -47,7 +47,7 @@ Get-JiraIssue -Key PROJ-1 -Connection $internal
 
 Passing Connection chooses that connection for one operation and leaves the default unchanged.
 JiraPS detects the deployment during connection validation and adapts its API calls accordingly.
-See [about_JiraPS_Authentication](about/authentication.html) for username/password, anonymous access, saved profiles, multiple connections and v2 migration examples.
+See [about_JiraPS_Authentication](about/authentication.html) for username/password, anonymous access, routing headers, multiple connections and v2 migration examples.
 
 ## DISCOVERING YOUR ENVIRONMENT
 
