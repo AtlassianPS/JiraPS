@@ -42,7 +42,7 @@ InModuleScope JiraPS {
                 It "retrieves the current authenticated user via session" {
                     $connection = Get-JiraConnection -Default
 
-                    $connection | Should -BeOfType [AtlassianPS.Connection]
+                    $connection | Should -BeOfType [AtlassianPS.JiraPS.Connection]
                     $connection.State | Should -Be 'Active'
                     $connection.InstanceId | Should -Be $session.InstanceId
 

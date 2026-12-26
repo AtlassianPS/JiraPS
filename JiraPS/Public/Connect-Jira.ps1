@@ -1,10 +1,10 @@
 ﻿function Connect-Jira {
     # .ExternalHelp ..\JiraPS-help.xml
     [CmdletBinding( DefaultParameterSetName = 'Credential' )]
-    [OutputType( [AtlassianPS.Connection] )]
+    [OutputType( [AtlassianPS.JiraPS.Connection] )]
     param(
         [Parameter( Mandatory, Position = 0, ValueFromPipelineByPropertyName )]
-        [AtlassianPS.EndpointTransformation()]
+        [AtlassianPS.JiraPS.EndpointTransformation()]
         [Uri]
         $Uri,
 
@@ -47,8 +47,7 @@
         Write-DebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         # A saved profile binds Uri and Name by property name; check its product before sending credentials anywhere.
-        # Check the Type property, not the .NET type, so profiles from Select-Object, CLIXML or JSON are checked too.
-        if ($null -ne $_ -and $_.PSObject.Properties['Type'] -and ($_.Type -as [AtlassianPS.ServerType]) -ne 'Jira') {
+        if ($null -ne $_ -and $_.PSObject.Properties['Type'] -and "$($_.Type)" -ne 'Jira') {
             ThrowError -ExceptionType 'System.ArgumentException' `
                 -Message "The saved server '$($_.Name)' is not a Jira server." `
                 -ErrorId 'JiraConnection.WrongProduct' `

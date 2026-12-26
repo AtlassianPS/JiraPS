@@ -11,7 +11,7 @@
     param(
         [Parameter(Mandatory)]
         [ValidateNotNull()]
-        [AtlassianPS.Connection]$RequestContext,
+        [AtlassianPS.JiraPS.Connection]$RequestContext,
         [String]$CacheKey,
         [TimeSpan]$CacheExpiry = [TimeSpan]::FromHours(1),
         [Switch]$BypassCache,

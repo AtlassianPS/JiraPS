@@ -11,7 +11,7 @@
         $InputObject,
 
         [Parameter( Mandatory )]
-        [AtlassianPS.Connection]
+        [AtlassianPS.JiraPS.Connection]
         $RequestContext
     )
 

@@ -1,7 +1,7 @@
 ﻿function Get-JiraConnection {
     # .ExternalHelp ..\JiraPS-help.xml
     [CmdletBinding( DefaultParameterSetName = 'All' )]
-    [OutputType( [AtlassianPS.Connection] )]
+    [OutputType( [AtlassianPS.JiraPS.Connection] )]
     param(
         [Parameter( Mandatory, Position = 0, ParameterSetName = 'Name' )]
         [ValidateNotNullOrEmpty()]
@@ -28,7 +28,7 @@
             }
         }
         'Default' {
-            if ($Default) { (AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira).Default }
+            if ($Default) { $script:ConnectionRegistry.Default }
         }
         default { Invoke-JiraConnectionRegistry -Method List }
     }

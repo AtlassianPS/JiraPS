@@ -93,10 +93,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $canParallel = $PSVersionTable.PSVersion.Major -ge 7
-$moduleManifest = Join-Path (Split-Path -Parent $PSScriptRoot) 'JiraPS/JiraPS.psd1'
-Import-Module $moduleManifest -ErrorAction Stop
-$configurationModule = Get-Module AtlassianPS.Configuration -All | Select-Object -First 1
-$configurationManifest = Join-Path $configurationModule.ModuleBase 'AtlassianPS.Configuration.psd1'
+# Compile the JiraPS types once, before several runspaces import the module at the same time.
+Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'JiraPS/JiraPS.psd1') -ErrorAction Stop
 
 if (-not $canParallel) { Write-Warning "PowerShell 5.1 detected: running tests sequentially. Use PowerShell 7+ for parallel execution." }
 
@@ -145,7 +143,7 @@ $generateXml = [bool]$OutputPath
 $helpersPath = Join-Path $PSScriptRoot 'Helpers/IntegrationTestTools.ps1'
 
 $runTestBodyText = @'
-param($testFile, $projectRoot, $tagFilter, $excludeTagFilter, $outputVerbosity, $tempResultsDir, $generateXml, $helpersPath, $configurationManifest, $pesterVersion)
+param($testFile, $projectRoot, $tagFilter, $excludeTagFilter, $outputVerbosity, $tempResultsDir, $generateXml, $helpersPath, $pesterVersion)
 
 try {
     function Get-PesterTestInBlock {
@@ -165,7 +163,6 @@ try {
         Read-DotEnvFile -Path (Join-Path $projectRoot '.env') -ExcludeName (Get-DotEnvExcludedName)
     }
 
-    Import-Module $configurationManifest -Global -ErrorAction Stop
     Import-Module Pester -RequiredVersion $pesterVersion -Force -ErrorAction Stop
     Set-Location $projectRoot
 
@@ -289,7 +286,7 @@ if ($canParallel) {
         # Receive-Job replays the buffered output after each file completes.
         $job = Start-ThreadJob `
             -ScriptBlock ([scriptblock]::Create($runTestBodyText)) `
-            -ArgumentList @($testFile, $projectRoot, $Tag, $ExcludeTag, $Output, $tempResultsDir, $generateXml, $helpersPath, $configurationManifest, $pesterVersion) `
+            -ArgumentList @($testFile, $projectRoot, $Tag, $ExcludeTag, $Output, $tempResultsDir, $generateXml, $helpersPath, $pesterVersion) `
             -ThrottleLimit $ThrottleLimit `
             -Name "Pester:$($testFile.BaseName)"
         $jobInfos.Add(@{ File = $testFile; Job = $job })
@@ -363,7 +360,7 @@ if ($canParallel) {
 else {
     $runTestFile = [scriptblock]::Create($runTestBodyText)
     foreach ($testFile in $testFiles) {
-        $results += & $runTestFile $testFile $projectRoot $Tag $ExcludeTag $Output $tempResultsDir $generateXml $helpersPath $configurationManifest $pesterVersion
+        $results += & $runTestFile $testFile $projectRoot $Tag $ExcludeTag $Output $tempResultsDir $generateXml $helpersPath $pesterVersion
     }
 }
 

@@ -6,7 +6,6 @@ BeforeDiscovery {
     Initialize-TestEnvironment
     $script:moduleToTest = Resolve-ModuleSource
 
-    Import-Module $script:moduleToTest -Force -ErrorAction Stop
 }
 
 InModuleScope JiraPS {

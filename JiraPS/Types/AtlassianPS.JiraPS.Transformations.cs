@@ -964,7 +964,7 @@ namespace AtlassianPS.JiraPS
         {
             var prefix = (wordToComplete ?? string.Empty).Trim('\'', '"');
             var results = new System.Collections.Generic.List<System.Management.Automation.CompletionResult>();
-            var list = System.Management.Automation.ScriptBlock.Create("(AtlassianPS.Configuration\\Get-AtlassianConnectionRegistry -Product Jira).List()");
+            var list = System.Management.Automation.ScriptBlock.Create("& (Get-Module JiraPS) { $script:ConnectionRegistry.List() }");
             foreach (var connection in list.Invoke())
             {
                 var name = connection.Properties["Name"].Value as string;

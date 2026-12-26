@@ -9,13 +9,6 @@ InModuleScope JiraPS {
     Describe "Diagnostic traces" -Tag Unit {
         BeforeAll {
             . "$PSScriptRoot/../../Helpers/TestTools.ps1"
-
-            $script:originalStyle = & (Get-Module AtlassianPS.Configuration) { $script:Configuration['Message'] }
-            & (Get-Module AtlassianPS.Configuration) { $script:Configuration['Message'] = [AtlassianPS.MessageStyle]::new(0, $false, $false, $true) }
-        }
-
-        AfterAll {
-            & (Get-Module AtlassianPS.Configuration) { param($Style) $script:Configuration['Message'] = $Style } $script:originalStyle
         }
 
         It "redacts comments, descriptions and rich text on <Deployment>" -ForEach @(

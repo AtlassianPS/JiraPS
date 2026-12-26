@@ -13,25 +13,35 @@ Describe 'Product module lifecycle' -Tag Unit {
         $script:moduleToTest = Initialize-TestEnvironment
     }
 
-    It 'preserves shared connections when Jira unloads and imports again' {
-        $jira = New-TestJiraConnection -Name lifecycle-jira
-        $otherRegistry = Get-AtlassianConnectionRegistry -Product TestProduct
-        $other = $otherRegistry.NewCandidate('lifecycle-other', 'https://other.example.com', 'Anonymous', $null, $null, $null)
-        $other.SetValidationResult('Server', $null)
-        $null = $otherRegistry.Register($other, $false)
+    It 'disconnects every connection when Jira is removed' {
+        # A separate runspace, because the other test files use the module of this one.
+        $powerShell = [PowerShell]::Create()
         try {
-            Remove-Module JiraPS -Force
+            $null = $powerShell.AddScript({
+                    param($modulePath)
 
-            $jira.State | Should -Be 'Active'
-            $other.State | Should -Be 'Active'
-            Import-Module $moduleToTest -Global
+                    Import-Module $modulePath
+                    $registry = & (Get-Module JiraPS) { $script:ConnectionRegistry }
+                    $connection = $registry.NewCandidate('lifecycle', 'https://jira.example.com', 'Anonymous', $null, $null, $null, $null)
+                    $connection.SetValidationResult('Server', $null)
+                    $null = $registry.Register($connection, $true)
 
-            (Get-JiraConnection -Name lifecycle-jira).InstanceId | Should -Be $jira.InstanceId
-            (Get-AtlassianConnectionRegistry -Product TestProduct).Default.InstanceId | Should -Be $other.InstanceId
+                    Remove-Module JiraPS
+                    $connection.State
+                    try { $registry.Resolve($null) } catch { $_.Exception.Message }
+
+                    Import-Module $modulePath
+                    @(Get-JiraConnection).Count
+                    try { Get-JiraIssue -Key TEST-1 -Connection $connection } catch { $_.Exception.Message }
+                }).AddArgument($moduleToTest)
+            $result = $powerShell.Invoke()
         }
-        finally {
-            $jira.Dispose()
-            $other.Dispose()
-        }
+        finally { $powerShell.Dispose() }
+
+        $result.Count | Should -Be 4
+        $result[0] | Should -Be 'Disconnected'
+        $result[1] | Should -BeLike '*was removed or reimported*'
+        $result[2] | Should -Be 0
+        $result[3] | Should -BeLike '*another PowerShell runspace or an earlier import*'
     }
 }

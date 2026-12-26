@@ -1,7 +1,7 @@
 ﻿function Select-JiraConnection {
     # .ExternalHelp ..\JiraPS-help.xml
     [CmdletBinding( DefaultParameterSetName = 'Name' )]
-    [OutputType( [AtlassianPS.Connection] )]
+    [OutputType( [AtlassianPS.JiraPS.Connection] )]
     param(
         [Parameter( Mandatory, Position = 0, ParameterSetName = 'Name' )]
         [ValidateNotNullOrEmpty()]

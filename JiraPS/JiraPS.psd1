@@ -43,9 +43,7 @@
     # ProcessorArchitecture = ''
 
     # Modules that must be imported into the global environment prior to importing this module
-    RequiredModules      = @(
-        @{ ModuleName = 'AtlassianPS.Configuration'; ModuleVersion = '0.3.0'; MaximumVersion = '0.*' }
-    )
+    RequiredModules      = @()
 
     # Assemblies that must be loaded prior to importing this module
     # RequiredAssemblies = @()

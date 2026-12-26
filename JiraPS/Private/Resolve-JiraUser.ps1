@@ -12,7 +12,7 @@
         [AtlassianPS.JiraPS.User]$InputObject,
 
         [Parameter(Mandatory)]
-        [AtlassianPS.Connection]$RequestContext
+        [AtlassianPS.JiraPS.Connection]$RequestContext
     )
 
     process {

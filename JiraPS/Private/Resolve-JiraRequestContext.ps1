@@ -13,7 +13,7 @@
         $Uri,
 
         [Parameter( Mandatory )]
-        [AtlassianPS.Connection]
+        [AtlassianPS.JiraPS.Connection]
         $RequestContext,
 
         [Hashtable]

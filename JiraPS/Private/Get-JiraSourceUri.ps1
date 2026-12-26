@@ -11,7 +11,7 @@
     [OutputType( [Uri] )]
     param(
         [Parameter( Mandatory )]
-        [AtlassianPS.Connection]
+        [AtlassianPS.JiraPS.Connection]
         $RequestContext
     )
 

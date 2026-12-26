@@ -30,7 +30,7 @@
         [Int]$TimeoutSec = 100,
         [Parameter(Mandatory, ParameterSetName = 'Authenticated')]
         [ValidateNotNull()]
-        [AtlassianPS.Connection]$RequestContext,
+        [AtlassianPS.JiraPS.Connection]$RequestContext,
         [System.Management.Automation.PSCmdlet]$Cmdlet = $PSCmdlet,
         [Int]$_RetryCount = 0,
         [Parameter(Mandatory, ParameterSetName = 'Discovery')]

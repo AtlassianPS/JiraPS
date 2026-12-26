@@ -13,7 +13,7 @@
         Returns the connection the calling command should use.
     #>
     [CmdletBinding()]
-    [OutputType( [AtlassianPS.Connection] )]
+    [OutputType( [AtlassianPS.JiraPS.Connection] )]
     param(
         [Parameter( Mandatory )]
         [System.Collections.IDictionary]
@@ -38,7 +38,7 @@
             -Cmdlet $Cmdlet
     }
 
-    if ($null -ne $connection -and $connection -isnot [AtlassianPS.Connection]) {
+    if ($null -ne $connection -and $connection -isnot [AtlassianPS.JiraPS.Connection]) {
         ThrowError -ExceptionType 'System.ArgumentException' `
             -Message 'Pass a Jira connection or its name to -Connection.' `
             -ErrorId 'JiraConnection.Invalid' `

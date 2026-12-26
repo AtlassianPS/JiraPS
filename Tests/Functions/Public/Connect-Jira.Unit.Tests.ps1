@@ -39,7 +39,7 @@ InModuleScope JiraPS {
             $first = Connect-Jira -Name contract-first -Uri https://jira.example.com -PersonalAccessToken first
             $second = Connect-Jira -Name contract-second -Uri https://jira.example.com -PersonalAccessToken second -Default
 
-            $first | Should -BeOfType ([AtlassianPS.Connection])
+            $first | Should -BeOfType ([AtlassianPS.JiraPS.Connection])
             $first.Username | Should -Be 'validated-user'
             (Get-JiraConnection -Default).InstanceId | Should -Be $second.InstanceId
             $first.GetAuthorizationHeader() | Should -Be 'Bearer first'
@@ -81,108 +81,64 @@ InModuleScope JiraPS {
         }
 
         It 'connects to piped profiles with the supplied authentication and names each connection after its profile' {
-            Add-AtlassianServerConfiguration -Name contract-saved -Type Jira -Uri https://jira.example.com/jira
-            Add-AtlassianServerConfiguration -Name contract-other -Type Jira -Uri https://other.example.com
+            $profiles = @(
+                [PSCustomObject]@{ Name = 'contract-saved'; Uri = [Uri]'https://jira.example.com/jira'; Type = 'JIRA' }
+                [PSCustomObject]@{ Name = 'contract-other'; Uri = 'https://other.example.com' }
+            )
 
-            try {
-                $connections = @(Get-AtlassianServerConfiguration -Name contract-saved, contract-other | Connect-Jira -PersonalAccessToken supplied-token)
+            $connections = @($profiles | Connect-Jira -PersonalAccessToken supplied-token)
 
-                $connections.Name | Should -Be @('contract-saved', 'contract-other')
-                $connections[0].BaseUri.AbsoluteUri | Should -Be 'https://jira.example.com/jira'
-                $connections[1].BaseUri.AbsoluteUri | Should -Be 'https://other.example.com/'
-                $connections[0].GetAuthorizationHeader() | Should -Be 'Bearer supplied-token'
-                $connections[0].Username | Should -Be 'validated-user'
-            }
-            finally {
-                Remove-AtlassianServerConfiguration -Name contract-saved, contract-other -Confirm:$false
-            }
+            $connections.Name | Should -Be @('contract-saved', 'contract-other')
+            $connections[0].BaseUri.AbsoluteUri | Should -Be 'https://jira.example.com/jira'
+            $connections[1].BaseUri.AbsoluteUri | Should -Be 'https://other.example.com/'
+            $connections[0].GetAuthorizationHeader() | Should -Be 'Bearer supplied-token'
+            $connections[0].Username | Should -Be 'validated-user'
         }
 
-        It 'rejects a piped profile of another product before any request' {
-            Add-AtlassianServerConfiguration -Name contract-wiki -Type Confluence -Uri https://wiki.example.com
-
-            try {
-                { Get-AtlassianServerConfiguration -Name contract-wiki | Connect-Jira -Anonymous } |
-                    Should -Throw -ExpectedMessage "*'contract-wiki' is not a Jira server*" -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
-                { Get-AtlassianServerConfiguration -Name contract-wiki | Connect-Jira -PersonalAccessToken secret } |
-                    Should -Throw -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
-                $exported = [System.Management.Automation.PSSerializer]::Serialize((Get-AtlassianServerConfiguration -Name contract-wiki))
-                { [System.Management.Automation.PSSerializer]::Deserialize($exported) | Connect-Jira -PersonalAccessToken secret } |
-                    Should -Throw -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
-                Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
-            }
-            finally {
-                Remove-AtlassianServerConfiguration -Name contract-wiki -Confirm:$false
-            }
-        }
-
-        It 'rejects a projected profile of another product before any request: <Type>' -ForEach @(
+        It 'rejects a piped profile of another product before any request: <Type>' -ForEach @(
             @{ Type = 'Confluence' }
-            @{ Type = [AtlassianPS.ServerType]::CONFLUENCE }
-            @{ Type = [Int][AtlassianPS.ServerType]::CONFLUENCE }
+            @{ Type = [DayOfWeek]::Monday }
+            @{ Type = 1 }
+            @{ Type = $null }
         ) {
-            $projected = [PSCustomObject]@{ Name = 'contract-wiki'; Uri = 'https://wiki.example.com'; Type = $Type }
+            $wiki = [PSCustomObject]@{ Name = 'contract-wiki'; Uri = 'https://wiki.example.com'; Type = $Type }
 
-            { $projected | Connect-Jira -PersonalAccessToken secret } |
-                Should -Throw -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
-            { $projected | Select-Object Name, Uri, Type | Connect-Jira -PersonalAccessToken secret } |
+            { $wiki | Connect-Jira -Anonymous } |
+                Should -Throw -ExpectedMessage "*'contract-wiki' is not a Jira server*" -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
+            { $wiki | Connect-Jira -PersonalAccessToken secret } |
                 Should -Throw -ErrorId 'JiraConnection.WrongProduct,Connect-Jira'
             Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
         }
 
-        It 'accepts a projected Jira profile: <Type>' -ForEach @(
-            @{ Type = 'Jira' }
-            @{ Type = [AtlassianPS.ServerType]::JIRA }
-            @{ Type = [Int][AtlassianPS.ServerType]::JIRA }
-        ) {
-            $projected = [PSCustomObject]@{ Name = 'contract-projected'; Uri = 'https://jira.example.com'; Type = $Type }
-
-            ($projected | Connect-Jira -PersonalAccessToken token).Name | Should -Be 'contract-projected'
-        }
-
         It 'applies the headers of a piped profile to its own connection only' {
-            Add-AtlassianServerConfiguration -Name contract-routed -Type Jira -Uri https://jira.example.com/jira -Headers @{ 'X-Route' = 'blue' }
-            $saved = Get-AtlassianServerConfiguration -Name contract-routed
+            $routed = [PSCustomObject]@{ Name = 'contract-routed'; Uri = 'https://jira.example.com/jira'; Type = 'Jira'; Headers = @{ 'X-Route' = 'blue' } }
             $plain = [PSCustomObject]@{ Name = 'contract-plain'; Uri = 'https://jira.example.com'; Type = 'Jira' }
 
-            try {
-                $connections = @($saved, $plain | Connect-Jira -PersonalAccessToken token)
-                $unpiped = $saved | ForEach-Object { Connect-Jira -Name contract-unpiped -Uri https://jira.example.com -PersonalAccessToken token }
+            $connections = @($routed, $plain | Connect-Jira -PersonalAccessToken token)
+            $unpiped = $routed | ForEach-Object { Connect-Jira -Name contract-unpiped -Uri https://jira.example.com -PersonalAccessToken token }
 
-                $connections[0].GetRequestHeaders('https://jira.example.com/jira/rest/api/2/myself')['x-route'] | Should -Be 'blue'
-                $connections[0].GetRequestHeaders('https://other.example.com/rest/api/2/myself').Count | Should -Be 0
-                $connections[1].GetRequestHeaders('https://jira.example.com/rest/api/2/myself').Count | Should -Be 0
-                $unpiped.GetRequestHeaders('https://jira.example.com/rest/api/2/myself').Count | Should -Be 0
-                Should -Invoke Invoke-JiraRequest -Times 6 -Exactly
-            }
-            finally {
-                Remove-AtlassianServerConfiguration -Name contract-routed -Confirm:$false
-            }
+            $connections[0].GetRequestHeaders('https://jira.example.com/jira/rest/api/2/myself')['x-route'] | Should -Be 'blue'
+            $connections[0].GetRequestHeaders('https://other.example.com/rest/api/2/myself').Count | Should -Be 0
+            $connections[1].GetRequestHeaders('https://jira.example.com/rest/api/2/myself').Count | Should -Be 0
+            $unpiped.GetRequestHeaders('https://jira.example.com/rest/api/2/myself').Count | Should -Be 0
+            Should -Invoke Invoke-JiraRequest -Times 6 -Exactly
         }
 
-        It 'allows a different URI for a saved profile without headers' {
-            Add-AtlassianServerConfiguration -Name contract-empty -Type Jira -Uri https://jira.example.com
-            try {
-                $connection = Get-AtlassianServerConfiguration -Name contract-empty | Connect-Jira -Uri https://other.example.com -PersonalAccessToken token
-                $connection.BaseUri.Host | Should -Be 'other.example.com'
-                $connection.GetRequestHeaders($connection.BaseUri).Count | Should -Be 0
-            }
-            finally {
-                Remove-AtlassianServerConfiguration -Name contract-empty -Confirm:$false
-            }
+        It 'allows a different URI for a piped profile without headers' {
+            $empty = [PSCustomObject]@{ Name = 'contract-empty'; Uri = 'https://jira.example.com'; Type = 'Jira'; Headers = @{} }
+
+            $connection = $empty | Connect-Jira -Uri https://other.example.com -PersonalAccessToken token
+
+            $connection.BaseUri.Host | Should -Be 'other.example.com'
+            $connection.GetRequestHeaders($connection.BaseUri).Count | Should -Be 0
         }
 
         It 'rejects profile headers for another URI before any request' {
-            Add-AtlassianServerConfiguration -Name contract-routed -Type Jira -Uri https://jira.example.com -Headers @{ 'X-Route' = 'blue' }
+            $routed = [PSCustomObject]@{ Name = 'contract-routed'; Uri = 'https://jira.example.com'; Type = 'Jira'; Headers = @{ 'X-Route' = 'blue' } }
 
-            try {
-                { Get-AtlassianServerConfiguration -Name contract-routed | Connect-Jira -Uri https://other.example.com -PersonalAccessToken token } |
-                    Should -Throw -ExpectedMessage "*'contract-routed' apply only to its own URI*" -ErrorId 'JiraConnection.ForeignHeaders,Connect-Jira'
-                Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
-            }
-            finally {
-                Remove-AtlassianServerConfiguration -Name contract-routed -Confirm:$false
-            }
+            { $routed | Connect-Jira -Uri https://other.example.com -PersonalAccessToken token } |
+                Should -Throw -ExpectedMessage "*'contract-routed' apply only to its own URI*" -ErrorId 'JiraConnection.ForeignHeaders,Connect-Jira'
+            Should -Invoke Invoke-JiraRequest -Times 0 -Exactly
         }
 
         It 'names the connection after the URI host by default' {
@@ -387,22 +343,17 @@ InModuleScope JiraPS {
                     default { throw "Unexpected request: $($Uri.AbsolutePath)" }
                 }
             }
-            Add-AtlassianServerConfiguration -Name review-routed -Type Jira -Uri https://site.atlassian.net -Headers @{ 'X-Route' = 'blue' }
+            $routed = [PSCustomObject]@{ Name = 'review-routed'; Uri = 'https://site.atlassian.net'; Type = 'Jira'; Headers = @{ 'X-Route' = 'blue' } }
 
-            try {
-                $connection = Get-AtlassianServerConfiguration -Name review-routed | Connect-Jira -EmailAddress identity@example.com -ApiToken test-token
-                $null = Get-JiraIssue -Key TEST-1 -Connection $connection
+            $connection = $routed | Connect-Jira -EmailAddress identity@example.com -ApiToken test-token
+            $null = Get-JiraIssue -Key TEST-1 -Connection $connection
 
-                $connection.BaseUri.Host | Should -Be 'api.atlassian.com'
-                Should -Invoke Resolve-JiraEndpoint -Exactly 1 -ParameterFilter {
-                    $ApiToken -and $Uri.Host -eq 'site.atlassian.net' -and $Headers['X-Route'] -eq 'blue'
-                }
-                Should -Invoke Invoke-WebRequest -Exactly 3
-                Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Headers.ContainsKey('X-Route') }
+            $connection.BaseUri.Host | Should -Be 'api.atlassian.com'
+            Should -Invoke Resolve-JiraEndpoint -Exactly 1 -ParameterFilter {
+                $ApiToken -and $Uri.Host -eq 'site.atlassian.net' -and $Headers['X-Route'] -eq 'blue'
             }
-            finally {
-                Remove-AtlassianServerConfiguration -Name review-routed -Confirm:$false
-            }
+            Should -Invoke Invoke-WebRequest -Exactly 3
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Headers.ContainsKey('X-Route') }
         }
 
         It 'records a custom domain from the gateway as the site and sends its links to the gateway: <Source>' -ForEach @(

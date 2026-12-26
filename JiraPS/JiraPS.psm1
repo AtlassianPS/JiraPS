@@ -1,26 +1,4 @@
 ﻿#region Dependencies
-$loadedConfiguration = @(Get-Module AtlassianPS.Configuration -All)
-$loadedConfigurationText = @(
-    $loadedConfiguration | ForEach-Object {
-        $prerelease = $_.PrivateData.PSData.Prerelease
-        "$($_.Version)$(if ($prerelease) { "-$prerelease" }) from '$($_.ModuleBase)'"
-    }
-) -join ', '
-if (-not $loadedConfigurationText) { $loadedConfigurationText = 'none' }
-# The manifest imports a compatible version next to an older one that is already loaded.
-# Both would then share one set of compiled AtlassianPS types, which Remove-Module cannot unload.
-if (-not $loadedConfiguration.Count -or @($loadedConfiguration | Where-Object { $_.Version -lt [Version]'0.3.0' -or $_.Version.Major -ne 0 }).Count) {
-    throw "JiraPS requires AtlassianPS.Configuration >=0.3.0 within major 0, and no other version in the same process. Loaded: $loadedConfigurationText. Import JiraPS in a fresh PowerShell process."
-}
-$missingConfigurationTypes = @('AtlassianPS.ConnectionRegistry', 'AtlassianPS.EndpointTransformationAttribute' | Where-Object { -not ($_ -as [Type]) })
-$connectionType = 'AtlassianPS.Connection' -as [Type]
-if (-not $connectionType -or -not $connectionType.GetMethod('GetRequestHeaders', [Type[]]@([Uri]))) {
-    $missingConfigurationTypes += 'AtlassianPS.Connection.GetRequestHeaders'
-}
-if ($missingConfigurationTypes.Count) {
-    throw "The loaded AtlassianPS.Configuration types have no $($missingConfigurationTypes -join ' or '), which JiraPS requires. Loaded: $loadedConfigurationText. Prereleases before 0.3.0-alpha0004 lack it, and a process that loaded one keeps its types. Update AtlassianPS.Configuration, then import JiraPS in a fresh PowerShell process."
-}
-
 if (!("System.Web.HttpUtility" -as [Type])) { Add-Type -AssemblyName "System.Web" }
 if (!("System.Net.Http.HttpRequestException" -as [Type])) { Add-Type -AssemblyName "System.Net.Http" }
 if (!("System.Net.Http" -as [Type])) { Add-Type -Assembly System.Net.Http }
@@ -34,7 +12,7 @@ $requiredJiraTypes = @(
     'AtlassianPS.JiraPS.Issue'
     'AtlassianPS.JiraPS.Status'
     'AtlassianPS.JiraPS.VersionTransformationAttribute'
-    'AtlassianPS.JiraPS.ConnectionNameCompleter'
+    'AtlassianPS.JiraPS.ConnectionRegistry'
 )
 
 $loadedJiraTypes = @($requiredJiraTypes | Where-Object { $_ -as [Type] })
@@ -42,7 +20,12 @@ if ($loadedJiraTypes.Count -eq 0) {
     $typesPath = Join-Path $PSScriptRoot 'Types'
     if (Test-Path -LiteralPath $typesPath) {
         $typeFiles = Get-ChildItem -Path $typesPath -Filter '*.cs' -File | Sort-Object -Property Name
-        if ($typeFiles) { Add-Type -Path $typeFiles.FullName -ErrorAction Stop }
+        # WebRequestSession is not in a default reference, and naming one reference in PowerShell 7 drops all the defaults.
+        $typeReferences = @('System.Management.Automation', 'Microsoft.PowerShell.Commands.Utility')
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            $typeReferences += 'System.Collections', 'System.Linq.Expressions', 'System.Net.Primitives', 'System.Text.RegularExpressions', 'System.Threading'
+        }
+        if ($typeFiles) { Add-Type -Path $typeFiles.FullName -ReferencedAssemblies $typeReferences -ErrorAction Stop }
     }
 }
 elseif ($loadedJiraTypes.Count -lt $requiredJiraTypes.Count) {
@@ -69,6 +52,8 @@ $script:PagingContainers = @(
     "worklogs"
 )
 
+$script:ConnectionRegistry = [AtlassianPS.JiraPS.ConnectionRegistry]::new()
+$ExecutionContext.SessionState.Module.OnRemove = { $script:ConnectionRegistry.Dispose() }
 #endregion Configuration
 
 #region LoadFunctions

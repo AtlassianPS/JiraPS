@@ -29,7 +29,7 @@ InModuleScope JiraPS {
             It 'creates an active connection with a validated identity using an API token' {
                 $session = Connect-Jira -Name 'authentication-integration' -Uri $env.CloudUrl -ApiToken $secureToken -EmailAddress $env.Username -ErrorAction Stop
 
-                $session | Should -BeOfType ([AtlassianPS.Connection])
+                $session | Should -BeOfType ([AtlassianPS.JiraPS.Connection])
                 $session.State | Should -Be 'Active'
                 $session.Username | Should -Not -BeNullOrEmpty
                 (Get-JiraUser -Connection $session -ErrorAction Stop).AccountId | Should -Be $session.Username
@@ -58,7 +58,7 @@ InModuleScope JiraPS {
                 $session = Get-JiraConnection
 
                 $session | Should -Not -BeNullOrEmpty
-                $session.PSObject.TypeNames[0] | Should -Be 'AtlassianPS.Connection'
+                $session.PSObject.TypeNames[0] | Should -Be 'AtlassianPS.JiraPS.Connection'
             }
         }
 

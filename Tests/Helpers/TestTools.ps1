@@ -13,10 +13,19 @@ Import-Module AtlassianPS.Standards -RequiredVersion $script:_StandardsRequireme
 # to the shared Standards primitives.
 
 function Initialize-TestEnvironment {
-    $env:ATLASSIANPS_CONFIGURATION_ROOT = Join-Path ([IO.Path]::GetTempPath()) ('jiraps-tests-' + $PID)
-    $manifest = Initialize-AtlassianPSModuleTestEnvironment -ModuleName 'JiraPS' -StartPath $script:_TestToolsDir -Global
+    # Pester binds InModuleScope blocks to the module loaded at discovery, and removing that module closes its connections.
+    # So all files of a run share one import, until a source file changes.
+    $manifest = Resolve-ModuleSource
+    $moduleBase = Split-Path $manifest -Parent
+    $sourceTime = (Get-ChildItem -LiteralPath $moduleBase -Recurse -File | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
+    $module = Get-Module JiraPS
+    if ($module.ModuleBase -ne $moduleBase -or $module.PrivateData.TestSourceTime -ne $sourceTime) {
+        $manifest = Initialize-AtlassianPSModuleTestEnvironment -ModuleName 'JiraPS' -StartPath $script:_TestToolsDir -Global
+        (Get-Module JiraPS).PrivateData.TestSourceTime = $sourceTime
+    }
+    Clear-JiraCache
     $integrationCall = @(Get-PSCallStack | Where-Object { $_.ScriptName -match '[\\/]Integration[\\/]' }).Count -gt 0
-    if (-not $integrationCall -and -not (AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira).Default) {
+    if (-not $integrationCall -and -not (Get-JiraConnection -Default)) {
         $null = New-TestJiraConnection -Name '__unit-fixture'
     }
     $manifest
@@ -69,7 +78,7 @@ function New-TestJiraConnection {
     else { 'Anonymous' }
     $token = if ($ApiToken) { $ApiToken } else { $PersonalAccessToken }
 
-    $registry = AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira
+    $registry = & (Get-Module JiraPS) { $script:ConnectionRegistry }
     $connection = $registry.NewCandidate($Name, $BaseUri, $mode, $EmailAddress, $Credential, $token, $Headers)
     if ($SiteUri -or $CloudId) { $connection.SetEndpoint($BaseUri, $SiteUri, $CloudId) }
     if (-not $Candidate) {

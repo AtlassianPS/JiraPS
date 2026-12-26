@@ -15,7 +15,7 @@
     [CmdletBinding()]
     param(
         [Parameter( Mandatory )]
-        [AtlassianPS.Connection]
+        [AtlassianPS.JiraPS.Connection]
         $Candidate
     )
 

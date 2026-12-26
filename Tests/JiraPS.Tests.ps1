@@ -8,13 +8,7 @@ BeforeDiscovery {
 
 Describe "General project validation" -Tag Unit {
     BeforeAll {
-        Remove-Module JiraPS -ErrorAction SilentlyContinue
-
         $script:manifest = Test-ModuleManifest -Path $moduleToTest -ErrorAction Stop -WarningAction SilentlyContinue
-    }
-
-    AfterEach {
-        Remove-Module JiraPS -ErrorAction SilentlyContinue
     }
 
     It "module uses the correct root module" {
@@ -23,6 +17,44 @@ Describe "General project validation" -Tag Unit {
 
     It "module uses the correct guid" {
         $manifest.Guid | Should -Be '4bf3eb15-037e-43b7-9e47-20a30436324f'
+    }
+
+    It "requires no other module" {
+        $manifest.RequiredModules | Should -BeNullOrEmpty
+    }
+
+    It "loads in one process with AtlassianPS.Configuration, imported <Order>" -ForEach @(
+        @{ Order = 'first'; First = 'JiraPS'; Second = 'AtlassianPS.Configuration' }
+        @{ Order = 'second'; First = 'AtlassianPS.Configuration'; Second = 'JiraPS' }
+    ) {
+        # A stand-in with the type names of the real module, which compiled types of the same name would collide with.
+        $configurationRoot = Join-Path $TestDrive 'AtlassianPS.Configuration'
+        $null = New-Item -Path $configurationRoot -ItemType Directory -Force
+        Set-Content -LiteralPath (Join-Path $configurationRoot 'AtlassianPS.Configuration.psm1') -Value @'
+Add-Type -TypeDefinition 'namespace AtlassianPS { public enum ServerType { JIRA } public class Connection { } public class ConnectionRegistry { } public class EndpointTransformationAttribute : System.Attribute { } }'
+'@
+        $runner = Join-Path $TestDrive 'import-both.ps1'
+        Set-Content -LiteralPath $runner -Value @'
+param($ModuleRoot, $JiraPS, $First, $Second)
+$ErrorActionPreference = 'Stop'
+# Only the modules that ship with PowerShell and the stand-in, so a missing dependency fails here.
+$env:PSModulePath = (Join-Path $PSHOME 'Modules') + [IO.Path]::PathSeparator + $ModuleRoot
+$path = @{ JiraPS = $JiraPS; 'AtlassianPS.Configuration' = 'AtlassianPS.Configuration' }
+Import-Module $path[$First]
+Import-Module $path[$Second]
+$registry = & (Get-Module JiraPS) { $script:ConnectionRegistry }
+$connection = $registry.NewCandidate('both', 'https://jira.example.com', 'Anonymous', $null, $null, $null, $null)
+$connection.SetValidationResult('Server', $null)
+$null = $registry.Register($connection, $true)
+if ((Get-JiraConnection -Default).GetType().FullName -ne 'AtlassianPS.JiraPS.Connection') { throw 'Wrong connection type.' }
+if ([AtlassianPS.Connection].Assembly -eq $connection.GetType().Assembly) { throw 'The modules share their types.' }
+'Loaded both'
+'@
+        $engine = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+
+        $output = & $engine -NoLogo -NoProfile -NonInteractive -File $runner $TestDrive $moduleToTest $First $Second 2>&1 | Out-String
+
+        $output.Trim() | Should -Be 'Loaded both'
     }
 
     It "does not import legacy server configuration during initialization" {

@@ -37,9 +37,6 @@ Describe 'Tools/setup.ps1' -Tag Unit {
         $null = New-Item -Path $mockModulePath -ItemType Directory -Force
 
         Copy-Item -LiteralPath (Join-Path -Path $sourceToolsPath -ChildPath 'setup.ps1') -Destination $scriptPath
-        foreach ($helper in @('configuration-candidate.psd1', 'Assert-RuntimeDependency.ps1')) {
-            Copy-Item -LiteralPath (Join-Path $sourceToolsPath $helper) -Destination $toolsPath
-        }
 
         Set-Content -LiteralPath (Join-Path -Path $toolsPath -ChildPath 'build.requirements.psd1') -Value @'
 @(
@@ -52,9 +49,7 @@ Describe 'Tools/setup.ps1' -Tag Unit {
 @{
     RootModule      = 'JiraPS.psm1'
     ModuleVersion   = '3.0'
-    RequiredModules = @(
-        @{ ModuleName = 'AtlassianPS.Configuration'; ModuleVersion = '0.3.0'; MaximumVersion = '0.*' }
-    )
+    RequiredModules = @()
 }
 '@
 
@@ -67,8 +62,8 @@ function Install-AtlassianPSDependencyRequirement {
     )
 
     [PSCustomObject]@{
-        BuildRequirementsPath   = `$BuildRequirementsPath
-        ManifestRequiredModules = @((Import-PowerShellDataFile -LiteralPath `$ManifestPath).RequiredModules).Count
+        BuildRequirementsPath = `$BuildRequirementsPath
+        ManifestPath          = `$ManifestPath
     } | ConvertTo-Json -Compress | Set-Content -LiteralPath '$escapedInstallCapturePath'
 }
 
@@ -111,7 +106,7 @@ Export-ModuleMember -Function Install-AtlassianPSDependencyRequirement
         $capturedInstall = Get-Content -LiteralPath $installCapturePath -Raw | ConvertFrom-Json
 
         $capturedInstall.BuildRequirementsPath | Should -Be (Join-Path -Path $harnessRoot -ChildPath 'Tools/build.requirements.psd1')
-        $capturedInstall.ManifestRequiredModules | Should -Be 0
+        $capturedInstall.ManifestPath | Should -Be (Join-Path -Path $harnessRoot -ChildPath 'JiraPS/JiraPS.psd1')
     }
 
     It 'installs the required standards version from build.requirements when not present locally' {
@@ -148,9 +143,6 @@ Export-ModuleMember -Function Install-AtlassianPSDependencyRequirement
         $null = New-Item -Path $mockModulePath -ItemType Directory -Force
 
         Copy-Item -LiteralPath (Join-Path -Path $sourceToolsPath -ChildPath 'setup.ps1') -Destination $scriptPath
-        foreach ($helper in @('configuration-candidate.psd1', 'Assert-RuntimeDependency.ps1')) {
-            Copy-Item -LiteralPath (Join-Path $sourceToolsPath $helper) -Destination $toolsPath
-        }
 
         Set-Content -LiteralPath (Join-Path -Path $toolsPath -ChildPath 'build.requirements.psd1') -Value @'
 @(
@@ -276,9 +268,6 @@ Set-Content -LiteralPath '$setPSRepositoryCapturePathEscaped' -Value 'called'
         $null = New-Item -Path $modulePath -ItemType Directory -Force
 
         Copy-Item -LiteralPath (Join-Path -Path $sourceToolsPath -ChildPath 'setup.ps1') -Destination $scriptPath
-        foreach ($helper in @('configuration-candidate.psd1', 'Assert-RuntimeDependency.ps1')) {
-            Copy-Item -LiteralPath (Join-Path $sourceToolsPath $helper) -Destination $toolsPath
-        }
 
         Set-Content -LiteralPath (Join-Path -Path $toolsPath -ChildPath 'build.requirements.psd1') -Value @'
 @(
@@ -337,9 +326,6 @@ Set-Content -LiteralPath '$setPSRepositoryCapturePathEscaped' -Value 'called'
         $null = New-Item -Path $mockModulePath -ItemType Directory -Force
 
         Copy-Item -LiteralPath (Join-Path -Path $sourceToolsPath -ChildPath 'setup.ps1') -Destination $scriptPath
-        foreach ($helper in @('configuration-candidate.psd1', 'Assert-RuntimeDependency.ps1')) {
-            Copy-Item -LiteralPath (Join-Path $sourceToolsPath $helper) -Destination $toolsPath
-        }
 
         Set-Content -LiteralPath (Join-Path -Path $toolsPath -ChildPath 'build.requirements.psd1') -Value @'
 @(
