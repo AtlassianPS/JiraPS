@@ -22,20 +22,22 @@
         $Favorite,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $resourceURi = "/rest/api/2/filter"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description) -Cmdlet $PSCmdlet
 
         $requestBody = @{
             name = $Name
@@ -45,20 +47,19 @@
         $requestBody["favourite"] = [Bool]$Favorite
 
         $parameter = @{
-            URI        = $resourceURi
-            Method     = "POST"
-            Body       = ConvertTo-Json -InputObject $requestBody
-            Credential = $Credential
+            URI    = $resourceURi
+            Method = "POST"
+            Body   = ConvertTo-Json -InputObject $requestBody
         }
-        Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-        if ($PSCmdlet.ShouldProcess($Name, "Creating new Filter")) {
-            $result = Invoke-JiraMethod @parameter
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+        if ($PSCmdlet.ShouldProcess("$Name on connection '$($RequestContext.Name)'", "Creating new Filter")) {
+            $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
             Write-Output (ConvertTo-JiraFilter -InputObject $result)
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

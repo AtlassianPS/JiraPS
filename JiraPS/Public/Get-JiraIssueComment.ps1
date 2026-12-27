@@ -1,6 +1,6 @@
 ﻿function Get-JiraIssueComment {
     # .ExternalHelp ..\JiraPS-help.xml
-    [CmdletBinding()]
+    [CmdletBinding(SupportsPaging)]
     param(
         [Parameter( Mandatory, ValueFromPipeline, ValueFromPipelineByPropertyName )]
         [ValidateNotNull()]
@@ -9,39 +9,48 @@
         [AtlassianPS.JiraPS.Issue]
         $Issue,
 
+        [ValidateRange(1, [int]::MaxValue)]
+        [Int]
+        $PageSize = $script:DefaultPageSize,
+
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
         # Find the proper object for the Issue
-        $issueObj = Resolve-JiraIssueObject -InputObject $Issue -Credential $Credential
+        $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
 
         $parameter = @{
-            URI          = "{0}/comment" -f $issueObj.RestURL
-            Method       = "GET"
-            GetParameter = @{
+            URI               = "{0}/comment" -f $issueObj.RestURL
+            Method            = "GET"
+            GetParameter      = @{
                 maxResults = $PageSize
             }
-            OutputType   = "JiraComment"
-            Paging       = $true
-            Credential   = $Credential
+            OutputType        = "JiraComment"
+            Paging            = $true
+            PageSize          = $PageSize
+            First             = $PSCmdlet.PagingParameters.First
+            Skip              = $PSCmdlet.PagingParameters.Skip
+            IncludeTotalCount = $PSCmdlet.PagingParameters.IncludeTotalCount
         }
 
-        Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-        Invoke-JiraMethod @parameter
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+        Invoke-JiraRequest -RequestContext $RequestContext @parameter
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

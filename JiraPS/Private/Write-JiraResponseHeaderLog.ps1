@@ -32,5 +32,5 @@ function Write-JiraResponseHeaderLog {
         $matched[$key] = $value
     }
 
-    Write-DebugMessage ($matched | Out-String)
+    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet ($matched | Out-String)
 }

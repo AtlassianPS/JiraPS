@@ -168,6 +168,13 @@ Task GenerateExternalHelp -Inputs {
         -DocsPath (Join-Path $env:BHProjectPath 'docs') `
         -ModulePath $env:BHModulePath `
         -ModuleName $env:BHProjectName
+
+    # Standards copies about topics as text. Keep the diagrams on GitHub and the website only.
+    foreach ($file in Get-ChildItem "$env:BHModulePath/*/about_JiraPS_Authentication.help.txt" -File) {
+        $content = [System.IO.File]::ReadAllText($file.FullName)
+        $content = $content -replace '(?m)^!\[[^\r\n]*\]\(diagrams/[^)\r\n]+\.svg\)\r?\n(\r?\n)?', ''
+        [System.IO.File]::WriteAllText($file.FullName, $content, [System.Text.UTF8Encoding]::new($true))
+    }
 }
 
 # Synopsis: Update the manifest of the module

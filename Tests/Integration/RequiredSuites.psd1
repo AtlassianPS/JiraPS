@@ -7,16 +7,12 @@
                 'Groups.Get-JiraGroup.Group Retrieval.returns group object with correct type'
                 'Groups.Get-JiraGroup.Group Retrieval.includes group name'
                 'Groups.Get-JiraGroup.Error Handling.fails for non-existent group'
-                'Groups.Get-JiraGroupMember.Group Members.retrieves members of a group'
-                'Groups.Get-JiraGroupMember.Group Members.returns user objects'
+                'Groups.Get-JiraGroupMember.Group Members.retrieves the same typed members by group name and resolved group'
             )
             Cloud  = @(
                 'Groups.Get-JiraGroup.Group Retrieval.exposes Id on Jira Cloud'
-                'Groups.Get-JiraGroupMember.Group Members.retrieves members for a resolved group object on Jira Cloud'
             )
-            Server = @(
-                'Groups.Get-JiraGroupMember.Group Members.retrieves members for a resolved group object on Server'
-            )
+            Server = @()
         }
         @{
             File   = 'Status.Integration.Tests.ps1'

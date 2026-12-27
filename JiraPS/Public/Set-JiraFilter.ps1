@@ -6,7 +6,7 @@
         [ValidateNotNullOrEmpty()]
         [AtlassianPS.JiraPS.FilterTransformation()]
         [AtlassianPS.JiraPS.Filter]
-        $InputObject,
+        $Filter,
 
         [Parameter()]
         [ValidateNotNullOrEmpty()]
@@ -27,22 +27,28 @@
         [Bool]
         $Favorite,
 
+        [Switch]
+        $PassThru,
+
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description) -Cmdlet $PSCmdlet
 
-        if ($InputObject -and -not $InputObject.RestUrl) {
-            $InputObject = Get-JiraFilter -Id $InputObject.Id -Credential $Credential -ErrorAction Stop
+        Confirm-JiraObjectOrigin -InputObject $Filter -RequestContext $RequestContext
+        if ($Filter -and -not $Filter.RestUrl) {
+            $Filter = Get-JiraFilter -Id $Filter.Id -Connection $RequestContext -ErrorAction Stop
         }
 
         $requestBody = @{}
@@ -53,21 +59,20 @@
 
         if ($requestBody.Keys.Count) {
             $parameter = @{
-                URI        = $InputObject.RestURL
-                Method     = "PUT"
-                Body       = ConvertTo-Json -InputObject $requestBody
-                Credential = $Credential
+                URI    = $Filter.RestURL
+                Method = "PUT"
+                Body   = ConvertTo-Json -InputObject $requestBody
             }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            if ($PSCmdlet.ShouldProcess($InputObject.Name, "Update Filter")) {
-                $result = Invoke-JiraMethod @parameter
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+            if ($PSCmdlet.ShouldProcess("$($Filter.Name) on connection '$($RequestContext.Name)'", "Update Filter")) {
+                $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
-                Write-Output (ConvertTo-JiraFilter -InputObject $result)
+                if ($PassThru) { ConvertTo-JiraFilter -InputObject $result }
             }
         }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

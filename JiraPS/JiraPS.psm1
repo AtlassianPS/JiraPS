@@ -1,4 +1,26 @@
 ﻿#region Dependencies
+$loadedConfiguration = @(Get-Module AtlassianPS.Configuration -All)
+$loadedConfigurationText = @(
+    $loadedConfiguration | ForEach-Object {
+        $prerelease = $_.PrivateData.PSData.Prerelease
+        "$($_.Version)$(if ($prerelease) { "-$prerelease" }) from '$($_.ModuleBase)'"
+    }
+) -join ', '
+if (-not $loadedConfigurationText) { $loadedConfigurationText = 'none' }
+# The manifest imports a compatible version next to an older one that is already loaded.
+# Both would then share one set of compiled AtlassianPS types, which Remove-Module cannot unload.
+if (-not $loadedConfiguration.Count -or @($loadedConfiguration | Where-Object { $_.Version -lt [Version]'0.3.0' -or $_.Version.Major -ne 0 }).Count) {
+    throw "JiraPS requires AtlassianPS.Configuration >=0.3.0 within major 0, and no other version in the same process. Loaded: $loadedConfigurationText. Import JiraPS in a fresh PowerShell process."
+}
+$missingConfigurationTypes = @('AtlassianPS.ConnectionRegistry', 'AtlassianPS.EndpointTransformationAttribute' | Where-Object { -not ($_ -as [Type]) })
+$connectionType = 'AtlassianPS.Connection' -as [Type]
+if (-not $connectionType -or -not $connectionType.GetMethod('GetRequestHeaders', [Type[]]@([Uri]))) {
+    $missingConfigurationTypes += 'AtlassianPS.Connection.GetRequestHeaders'
+}
+if ($missingConfigurationTypes.Count) {
+    throw "The loaded AtlassianPS.Configuration types have no $($missingConfigurationTypes -join ' or '), which JiraPS requires. Loaded: $loadedConfigurationText. Prereleases before 0.3.0-alpha0004 lack it, and a process that loaded one keeps its types. Update AtlassianPS.Configuration, then import JiraPS in a fresh PowerShell process."
+}
+
 if (!("System.Web.HttpUtility" -as [Type])) { Add-Type -AssemblyName "System.Web" }
 if (!("System.Net.Http.HttpRequestException" -as [Type])) { Add-Type -AssemblyName "System.Net.Http" }
 if (!("System.Net.Http" -as [Type])) { Add-Type -Assembly System.Net.Http }
@@ -12,7 +34,9 @@ $requiredJiraTypes = @(
     'AtlassianPS.JiraPS.Issue'
     'AtlassianPS.JiraPS.Status'
     'AtlassianPS.JiraPS.VersionTransformationAttribute'
+    'AtlassianPS.JiraPS.ConnectionNameCompleter'
 )
+
 $loadedJiraTypes = @($requiredJiraTypes | Where-Object { $_ -as [Type] })
 if ($loadedJiraTypes.Count -eq 0) {
     $typesPath = Join-Path $PSScriptRoot 'Types'
@@ -28,31 +52,6 @@ elseif ($loadedJiraTypes.Count -lt $requiredJiraTypes.Count) {
 #endregion Dependencies
 
 #region Configuration
-$script:serverConfig = ("{0}/AtlassianPS/JiraPS/server_config" -f [Environment]::GetFolderPath('ApplicationData', 'Create'))
-
-if (-not (Test-Path $script:serverConfig)) {
-    try {
-        $null = New-Item -Path $script:serverConfig -ItemType File -Force -ErrorAction Stop
-    }
-    catch {
-        if (-not (Test-Path $script:serverConfig)) { Write-Verbose "[$($MyInvocation.MyCommand.Name)] Failed to create config file: $_" }
-    }
-}
-
-$script:JiraServerUrl = $null
-if (Test-Path $script:serverConfig) {
-    try {
-        $serverConfigContent = Get-Content $script:serverConfig -Raw -ErrorAction Stop
-        if ($serverConfigContent) {
-            $firstLine = ($serverConfigContent -split '\r?\n')[0].Trim()
-            if ($firstLine) { $script:JiraServerUrl = [Uri]$firstLine }
-        }
-    }
-    catch {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Failed to read config file: $_"
-    }
-}
-
 $script:DefaultContentType = "application/json; charset=utf-8"
 $script:DefaultPageSize = 25
 $script:DefaultHeaders = @{
@@ -69,8 +68,7 @@ $script:PagingContainers = @(
     "values"
     "worklogs"
 )
-$script:SessionTransformationMethod = "ConvertTo-JiraSession"
-$script:JiraServerInfo = $null
+
 #endregion Configuration
 
 #region LoadFunctions

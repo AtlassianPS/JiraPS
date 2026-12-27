@@ -155,6 +155,51 @@ namespace AtlassianPS.JiraPS
             return valueType != null && string.Equals(valueType.Namespace, "AtlassianPS.JiraPS", StringComparison.Ordinal);
         }
 
+        public static Uri SourceUri(System.Management.Automation.PSObject input)
+        {
+            foreach (var name in new[] { "RestUrl", "Self", "SourceUri" })
+            {
+                var property = input.Properties[name];
+                if (property != null && property.Value != null) { return ToUri(property.Value); }
+            }
+            return null;
+        }
+
+        // Select-Object and CLIXML replace the type but keep its name behind a prefix.
+        // Without this check, the ID of a projected Version would be used as an issue ID.
+        public static bool IsOtherDomainType(System.Management.Automation.PSObject input, Type expected)
+        {
+            foreach (var typeName in input.TypeNames)
+            {
+                var name = typeName;
+                while (name.StartsWith("Selected.", StringComparison.Ordinal) || name.StartsWith("Deserialized.", StringComparison.Ordinal))
+                {
+                    name = name.Substring(name.IndexOf('.') + 1);
+                }
+                if (name.StartsWith("AtlassianPS.JiraPS.", StringComparison.Ordinal) || name.StartsWith("JiraPS.", StringComparison.Ordinal))
+                {
+                    return !name.EndsWith("." + expected.Name, StringComparison.Ordinal);
+                }
+            }
+            return false;
+        }
+
+        // Raw REST responses and JSON carry no type name, so only the resource URL tells a version or a comment from an issue.
+        // An object without a resource URL, or with only its site, passes.
+        public static bool IsOtherResource(Uri uri, string resource)
+        {
+            if (uri == null) { return false; }
+
+            var path = uri.OriginalString.Split('?')[0];
+            return path.Contains("/rest/")
+                && !System.Text.RegularExpressions.Regex.IsMatch(path, "/rest/[^/]+/[^/]+/" + resource + "/[^/]+/?$");
+        }
+
+        public static Uri SourceUri(System.Collections.IDictionary input)
+        {
+            return ToUri(input["RestUrl"] ?? input["Self"] ?? input["SourceUri"]);
+        }
+
         public static Uri ToUri(object value)
         {
             if (value == null) { return null; }

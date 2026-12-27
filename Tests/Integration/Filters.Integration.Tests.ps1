@@ -10,6 +10,7 @@ BeforeDiscovery {
     if (-not $Skip) {
         $testEnv = Initialize-IntegrationEnvironment
         $script:SkipWrite = $testEnv.ReadOnly
+        $script:IsCloud = $testEnv.IsCloud
         $script:SkipFilterTests = [string]::IsNullOrEmpty($testEnv.TestFilter)
     }
 }
@@ -28,29 +29,18 @@ InModuleScope JiraPS {
             # Reasoning:
             #   - `Find-JiraFilter -Name <seeded-name>` and `Find-JiraFilter`
             #     ("my filters")
-            #     both used to assume the authenticated account had at least one
-            #     pre-existing filter. That holds for the long-lived Cloud test
-            #     account but breaks the moment we boot a fresh Data Center
-            #     container, where the admin account starts with zero filters.
+            #     need at least one filter. Data Center has no filter search, so
+            #     only Cloud needs the seed.
             #   - We query `Find-JiraFilter` with the exact seeded name instead of
-            #     relying on fuzzy `-Name "test"` matching, because Cloud/DC
-            #     deployments can differ in how broadly filter-name search matches.
+            #     relying on fuzzy `-Name "test"` matching.
             #   - The seeded filter intentionally does NOT use the shared
             #     `JiraPS-IntTest-` prefix. Parallel runspaces call
             #     `Remove-StaleTestResource`, which removes prefixed filters
             #     immediately and can race this test's freshly seeded filter.
             #     This test tracks the seed in `$script:createdFilters` and removes
             #     it in AfterAll.
-            #   - `New-JiraFilter` is invoked with `-Favorite` so the filter is
-            #     also discoverable by the bare `Find-JiraFilter` ("my filters")
-            #     call: Jira Data Center's `/rest/api/2/filter/search` endpoint
-            #     scopes the no-arg result set to the caller's *favourited*
-            #     filters; a freshly-created-but-not-favourited private filter
-            #     does not surface there.
-            #   - The /filter/search endpoint is backed by a Lucene index and
-            #     does not always reflect a just-created filter on the very
-            #     next request (especially on the embedded H2-backed AMPS
-            #     standalone image). We poll for up to 15 s to confirm the
+            #   - The /filter/search endpoint does not always reflect a
+            #     just-created filter on the very next request. We poll for up to 15 s to confirm the
             #     seeded filter is searchable before letting the dependent
             #     tests run; if it never becomes visible in that window we
             #     null out `$script:SeededFilter` so they self-skip with a
@@ -59,13 +49,13 @@ InModuleScope JiraPS {
             #     `JIRA_TEST_READONLY=true` against a production-like Cloud
             #     account).
             $script:SeededFilter = $null
-            if (-not $env.ReadOnly -and -not [string]::IsNullOrEmpty($fixtures.TestProject)) {
+            if ($env.IsCloud -and -not $env.ReadOnly -and -not [string]::IsNullOrEmpty($fixtures.TestProject)) {
                 try {
                     $seedName = "JiraPS-FindFilterSeed-$(Get-Date -Format 'yyyyMMddHHmmss')-$([Guid]::NewGuid().ToString('N').Substring(0, 6))"
                     $script:SeededFilter = New-JiraFilter `
                         -Name $seedName `
                         -JQL "project = $($fixtures.TestProject)" `
-                        -Description "Auto-seeded by Filters.Integration.Tests.ps1 so Find-JiraFilter has data on a fresh deployment. Safe to delete." `
+                        -Description "Auto-seeded by Filters.Integration.Tests.ps1 so Find-JiraFilter has data. Safe to delete." `
                         -Favorite
                     if ($script:SeededFilter) {
                         $null = $script:createdFilters.Add($script:SeededFilter)
@@ -91,9 +81,9 @@ InModuleScope JiraPS {
 
         AfterAll {
             foreach ($filter in $script:createdFilters) {
-                Remove-JiraFilter -InputObject $filter -ErrorAction SilentlyContinue -Confirm:$false
+                Remove-JiraFilter -Filter $filter -ErrorAction SilentlyContinue -Confirm:$false
             }
-            Remove-JiraSession -ErrorAction SilentlyContinue
+            Disconnect-Jira -ErrorAction SilentlyContinue
         }
 
         Describe "Get-JiraFilter" {
@@ -140,15 +130,14 @@ InModuleScope JiraPS {
             }
         }
 
-        Describe "Find-JiraFilter" {
+        Describe "Find-JiraFilter" -Skip:(-not $IsCloud) {
             Context "Filter Search" {
                 It "searches for filters by name" {
                     if (-not $script:SeededFilter) {
                         Set-ItResult -Skipped -Because "Could not seed a baseline filter (read-only mode or missing TestProject); see BeforeAll warning."
                         return
                     }
-                    # Query by the exact seeded name so this assertion is stable
-                    # across Jira variants that apply different fuzzy-search rules.
+                    # Query by the exact seeded name, so fuzzy matching cannot affect this assertion.
                     $filters = Find-JiraFilter -Name $script:SeededFilter.Name
 
                     $filters | Should -Not -BeNullOrEmpty -Because "the BeforeAll seeded a filter and confirmed it is searchable by name"
@@ -238,7 +227,7 @@ InModuleScope JiraPS {
                     }
                     $newName = New-TestResourceName -Type "FilterUpdated"
 
-                    Set-JiraFilter -InputObject $testFilter -Name $newName
+                    Set-JiraFilter -Filter $testFilter -Name $newName
 
                     $updated = Get-JiraFilter -Id $testFilter.Id
                     $updated.Name | Should -Be $newName
@@ -251,7 +240,7 @@ InModuleScope JiraPS {
                     }
                     $newDescription = "Updated at $(Get-Date)"
 
-                    Set-JiraFilter -InputObject $testFilter -Description $newDescription
+                    Set-JiraFilter -Filter $testFilter -Description $newDescription
 
                     $updated = Get-JiraFilter -Id $testFilter.Id
                     $updated.Description | Should -Be $newDescription
@@ -264,7 +253,7 @@ InModuleScope JiraPS {
                     }
                     $newJql = "project = $($fixtures.TestProject) ORDER BY created DESC"
 
-                    Set-JiraFilter -InputObject $testFilter -JQL $newJql
+                    Set-JiraFilter -Filter $testFilter -JQL $newJql
 
                     $updated = Get-JiraFilter -Id $testFilter.Id
                     $updated.JQL | Should -Be $newJql
@@ -282,7 +271,7 @@ InModuleScope JiraPS {
                     $filterName = New-TestResourceName -Type "FilterDelete"
                     $filter = New-JiraFilter -Name $filterName -JQL "project = $($fixtures.TestProject)"
 
-                    { Remove-JiraFilter -InputObject $filter -Confirm:$false } | Should -Not -Throw
+                    { Remove-JiraFilter -Filter $filter -Confirm:$false -ErrorAction Stop } | Should -Not -Throw
 
                     { Get-JiraFilter -Id $filter.Id -ErrorAction Stop } | Should -Throw
                 }

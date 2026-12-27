@@ -26,27 +26,27 @@ function ConvertTo-AtlassianDocumentFormat {
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Markdown) -Cmdlet $PSCmdlet
 
         if ([string]::IsNullOrWhiteSpace($Markdown)) {
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Input is empty or whitespace — returning empty ADF doc"
+            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Input is empty or whitespace — returning empty ADF doc"
             return @{ version = 1; type = 'doc'; content = @() }
         }
 
         $lines = @($Markdown -split "`r?`n")
-        Write-Debug "[$($MyInvocation.MyCommand.Name)] Parsing $($lines.Count) line(s) of Markdown"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Parsing $($lines.Count) line(s) of Markdown"
         $content = @(ConvertTo-AdfContent -Lines $lines)
 
-        Write-Debug "[$($MyInvocation.MyCommand.Name)] Produced $($content.Count) top-level ADF node(s)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Produced $($content.Count) top-level ADF node(s)"
         @{ version = 1; type = 'doc'; content = $content }
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }
 

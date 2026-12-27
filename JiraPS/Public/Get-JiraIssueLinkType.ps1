@@ -1,6 +1,6 @@
 ﻿function Get-JiraIssueLinkType {
     # .ExternalHelp ..\JiraPS-help.xml
-    [CmdletBinding(DefaultParameterSetName = '_All')]
+    [CmdletBinding( DefaultParameterSetName = '_All' )]
     param(
         [Parameter( Position = 0, Mandatory, ParameterSetName = '_Search' )]
         [ValidateNotNullOrEmpty()]
@@ -9,40 +9,41 @@
         $LinkType,
 
         [Parameter()]
-        [System.Management.Automation.PSCredential]
-        [System.Management.Automation.Credential()]
-        $Credential = [System.Management.Automation.PSCredential]::Empty
+        [Switch]
+        $Refresh,
+
+        [Parameter()]
+        [ArgumentCompleter([AtlassianPS.JiraPS.ConnectionNameCompleter])]
+        [Object]
+        $Connection
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
 
-        $resourceURi = "/rest/api/2/issueLinkType{0}"
+        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
+
+        $resourceUri = "/rest/api/2/issueLinkType"
     }
 
     process {
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "[$($MyInvocation.MyCommand.Name)] PSBoundParameters: $($PSBoundParameters | Out-String)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
 
-        if ($LinkType -and $LinkType.Id) {
-            $parameter = @{
-                URI        = $resourceURi -f "/$($LinkType.Id)"
-                Method     = "GET"
-                Credential = $Credential
-            }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            $result = Invoke-JiraMethod @parameter
-
-            Write-Output (ConvertTo-JiraIssueLinkType -InputObject $result)
+        if ($LinkType) { Confirm-JiraObjectOrigin -InputObject $LinkType -RequestContext $RequestContext }
+        $byId = $LinkType -and $null -ne $LinkType.Id
+        $parameter = @{
+            URI         = if ($byId) { "$resourceUri/$($LinkType.Id)" } else { $resourceUri }
+            Method      = "GET"
+            CacheKey    = 'IssueLinkTypes'
+            CacheExpiry = [TimeSpan]::FromHours(1)
+            BypassCache = $Refresh
         }
+        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
+        $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
+
+        if ($byId) { Write-Output (ConvertTo-JiraIssueLinkType -InputObject $result) }
         else {
-            $parameter = @{
-                URI        = $resourceURi -f ""
-                Method     = "GET"
-                Credential = $Credential
-            }
-            Write-Debug "[$($MyInvocation.MyCommand.Name)] Invoking JiraMethod with `$parameter"
-            $result = Invoke-JiraMethod @parameter
             $allLinkTypes = ConvertTo-JiraIssueLinkType -InputObject $result.issueLinkTypes
 
             if ($LinkType) { Write-Output ($allLinkTypes | Where-Object { $_.Name -like $LinkType.Name }) }
@@ -51,6 +52,6 @@
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
     }
 }

@@ -8,7 +8,7 @@
     process {
         foreach ($container in $script:PagingContainers) {
             if ($InputObject -and $InputObject.PSObject.Properties[$container]) {
-                Write-DebugMessage "Extracting data from [$container] containter"
+                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Extracting data from [$container] containter"
                 $InputObject.$container
             }
         }
