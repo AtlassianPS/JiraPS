@@ -78,6 +78,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - `Connect-Jira` supports Cloud API tokens through `-ApiToken` and `-EmailAddress`, and Data Center personal access tokens through `-PersonalAccessToken` (alias `-PAT`).
   Token parameters accept strings and `SecureString` values. (#576)
   Cloud API tokens, including scoped tokens, work with the normal site URL through automatic API endpoint discovery.
+- `Connect-Jira -SaveCredential` saves the credential after Jira accepts it.
+  Later sessions connect with the same name and address and no authentication parameter.
 - `Get-JiraStatus` retrieves statuses by ID or name, or lists all statuses.
 - `Get-JiraIssue -IncludeHistory` returns issue history entries, with `-GetHistory` retained as an alias.
 - `Invoke-JiraIssueTransition -TimeSpent` records a worklog entry as part of an issue transition. (#343, [@alexsuslin])

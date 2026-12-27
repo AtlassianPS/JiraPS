@@ -185,6 +185,113 @@ InModuleScope JiraPS {
             }
         }
 
+        Context 'with a saved credential' {
+            BeforeAll {
+                $password = [SecureString]::new()
+                'secret'.ToCharArray() | ForEach-Object { $password.AppendChar($_) }
+                $script:userCredential = [PSCredential]::new('admin', $password)
+            }
+
+            BeforeEach {
+                Mock Get-Credential { throw 'Unexpected prompt.' }
+                $script:configuration = Get-Module AtlassianPS.Configuration
+                $script:originalCredentialFile = & $configuration { $script:CredentialFile }
+                & $configuration { $script:CredentialFile = $args[0] } (Join-Path $TestDrive "$([Guid]::NewGuid())/credentials.psd1")
+            }
+
+            AfterEach {
+                & $configuration { $script:CredentialFile = $args[0] } $originalCredentialFile
+            }
+
+            It 'connects again without authentication after -SaveCredential: <Mode>' -ForEach @(
+                @{ Mode = 'ApiToken'; Authentication = @{ EmailAddress = 'me@example.com'; ApiToken = 'secret' } }
+                @{ Mode = 'PersonalAccessToken'; Authentication = @{ PersonalAccessToken = 'secret' } }
+                @{ Mode = 'Credential'; Authentication = $null }
+            ) {
+                if ($Mode -eq 'Credential') { $Authentication = @{ Credential = $userCredential } }
+                Mock Resolve-JiraEndpoint { @{ SiteUri = $Uri; BaseUri = $Uri; CloudId = $null } }
+                $first = Connect-Jira https://jira.example.com/jira -Name contract-kept @Authentication -SaveCredential -WarningAction SilentlyContinue
+                $header = $first.GetAuthorizationHeader()
+                Disconnect-Jira contract-kept
+
+                $second = Connect-Jira https://jira.example.com/jira/ -Name contract-kept
+
+                $second.AuthenticationMode | Should -Be $Mode
+                $second.GetAuthorizationHeader() | Should -BeExactly $header
+            }
+
+            It 'saves nothing without -SaveCredential' {
+                $null = Connect-Jira https://jira.example.com -Name contract-plain -PersonalAccessToken secret
+
+                AtlassianPS.Configuration\Get-AtlassianSavedCredential -Name contract-plain | Should -BeNullOrEmpty
+            }
+
+            It 'saves nothing that Jira rejected' {
+                Mock Invoke-JiraRequest { throw 'Rejected.' }
+
+                { Connect-Jira https://jira.example.com -Name contract-rejected -PersonalAccessToken secret -SaveCredential } | Should -Throw 'Rejected.'
+
+                AtlassianPS.Configuration\Get-AtlassianSavedCredential -Name contract-rejected | Should -BeNullOrEmpty
+            }
+
+            It 'prompts instead of using the credential of another <Case>' -ForEach @(
+                @{ Case = 'address'; Uri = 'https://other.example.com'; Name = 'contract-kept' }
+                @{ Case = 'path on the same host'; Uri = 'https://jira.example.com/other'; Name = 'contract-kept' }
+                @{ Case = 'name'; Uri = 'https://jira.example.com/jira'; Name = 'contract-else' }
+            ) {
+                $null = Connect-Jira https://jira.example.com/jira -Name contract-kept -PersonalAccessToken secret -SaveCredential -WarningAction SilentlyContinue
+                Disconnect-Jira contract-kept
+                Mock Get-Credential { $userCredential }
+
+                $connection = Connect-Jira $Uri -Name $Name
+
+                $connection.AuthenticationMode | Should -Be 'Credential'
+                Should -Invoke Get-Credential -Exactly 1 -ParameterFilter { $Message -like "*'$Name' at $Uri*" }
+            }
+
+            It 'prefers supplied authentication over the saved credential' {
+                $null = Connect-Jira https://jira.example.com -Name contract-kept -PersonalAccessToken saved -SaveCredential -WarningAction SilentlyContinue
+
+                (Connect-Jira https://jira.example.com -Name contract-kept -PersonalAccessToken supplied).GetAuthorizationHeader() | Should -Be 'Bearer supplied'
+                (Connect-Jira https://jira.example.com -Name contract-kept).GetAuthorizationHeader() | Should -Be 'Bearer saved'
+            }
+
+            It 'does not use the saved credential for an explicit null' {
+                $null = Connect-Jira https://jira.example.com -Name contract-kept -PersonalAccessToken saved -SaveCredential -WarningAction SilentlyContinue
+
+                { Connect-Jira https://jira.example.com -Name contract-kept -Credential $null } | Should -Throw
+
+                Should -Invoke Invoke-JiraRequest -Exactly 2
+            }
+
+            It 'saves the credential before the pipeline continues' {
+                $null = Connect-Jira https://jira.example.com -Name contract-kept -PersonalAccessToken saved -SaveCredential -WarningAction SilentlyContinue | Select-Object -First 1
+                Connect-Jira https://jira.example.com -Name contract-piped -PersonalAccessToken saved -SaveCredential -WarningAction SilentlyContinue | Disconnect-Jira
+
+                (AtlassianPS.Configuration\Get-AtlassianSavedCredential).Name | Should -Be 'contract-kept', 'contract-piped'
+            }
+
+            It 'uses the credential of each piped profile' {
+                $sites = 'one', 'two' | ForEach-Object { [PSCustomObject]@{ Name = "contract-$_"; Uri = "https://$_.example.com"; Type = 'Jira' } }
+                foreach ($site in $sites) { $null = $site | Connect-Jira -PersonalAccessToken $site.Name -SaveCredential -WarningAction SilentlyContinue }
+                Get-JiraConnection | Where-Object Name -Like 'contract-*' | Disconnect-Jira
+
+                $connections = @($sites | Connect-Jira)
+
+                $connections.ForEach({ $_.GetAuthorizationHeader() }) | Should -Be 'Bearer contract-one', 'Bearer contract-two'
+            }
+
+            It 'keeps the connection open when the credential cannot be saved' {
+                $null = Connect-Jira https://jira.example.com -Name contract-kept -PersonalAccessToken secret -SaveCredential -WarningAction SilentlyContinue
+                Disconnect-Jira contract-kept
+
+                $connection = Connect-Jira https://other.example.com -Name contract-kept -PersonalAccessToken secret -SaveCredential -ErrorVariable problems -ErrorAction SilentlyContinue
+
+                $connection.State | Should -Be 'Active'
+                $problems[-1].Exception.Message | Should -BeLike '*already saved for https://jira.example.com/*'
+            }
+        }
+
         It 'names the connection after the URI host by default' {
             $connection = Connect-Jira https://contract-host.example.com -PersonalAccessToken token
 
@@ -320,6 +427,18 @@ InModuleScope JiraPS {
 
             $script:warnings | Should -BeLike '*-EmailAddress with -ApiToken*'
             Should -Invoke Invoke-WebRequest -Exactly 1 -ParameterFilter { $Uri.Host -eq 'site.atlassian.net' }
+        }
+
+        It 'says how to replace a saved credential that Jira rejects' {
+            Mock Invoke-WebRequest { New-ReviewWebResponse '{"errorMessages":["Unauthorized"]}' ([System.Net.HttpStatusCode]::Unauthorized) }
+            $secret = [SecureString]::new()
+            $secret.AppendChar('x')
+            Mock Get-AtlassianSavedCredential { [PSCustomObject]@{ AuthenticationMode = 'PersonalAccessToken'; Username = ''; Secret = $secret } }
+
+            { Connect-Jira -Name review-saved -Uri https://jira.example.com -WarningVariable script:warnings -WarningAction SilentlyContinue } |
+                Should -Throw -ErrorId 'InvalidResponse.Status401*'
+
+            $script:warnings | Should -BeLike "*saved credential of 'review-saved'*-SaveCredential*"
         }
 
         It 'uses site resource links through the Cloud gateway after metadata HTTP <Status>' -ForEach @(
