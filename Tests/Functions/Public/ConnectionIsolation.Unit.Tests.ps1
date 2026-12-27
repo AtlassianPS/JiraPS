@@ -322,6 +322,9 @@ InModuleScope JiraPS {
             @{ Shape = 'a version from the selected site'; Convert = { [AtlassianPS.JiraPS.Version]@{ Id = '1'; RestUrl = 'https://other.example.com/rest/api/2/version/1' } } }
             @{ Shape = 'a projected version'; Convert = { $foreignVersion | Select-Object Id } }
             @{ Shape = 'a CLIXML version'; Convert = { [Management.Automation.PSSerializer]::Deserialize([Management.Automation.PSSerializer]::Serialize($foreignVersion)) } }
+            @{ Shape = 'a raw version response'; Convert = { [PSCustomObject]@{ id = '1'; name = 'v1'; self = 'https://other.example.com/rest/api/2/version/1' } } }
+            @{ Shape = 'a raw comment response'; Convert = { [PSCustomObject]@{ id = '1'; self = 'https://other.example.com/rest/api/2/issue/10/comment/1' } } }
+            @{ Shape = 'a JSON version'; Convert = { [AtlassianPS.JiraPS.Version]@{ Id = '1'; RestUrl = 'https://other.example.com/rest/api/2/version/1' } | ConvertTo-Json | ConvertFrom-Json } }
             @{ Shape = 'a process'; Convert = { Get-Process -Id $PID } }
         ) {
             $converted = & $Convert

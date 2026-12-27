@@ -121,5 +121,8 @@
         if ($null -eq $Response) {
             Write-Warning "[$($MyInvocation.MyCommand.Name)] Received null response during pagination; stopping pagination with $emitted results collected"
         }
+        elseif (-not $isTokenPaged -and -not $isBareArray -and $null -ne $Response.startAt -and [long]$Response.startAt -lt $offset) {
+            throw 'Jira repeated a page instead of returning the next one. Stopped to avoid returning the same results again.'
+        }
     }
 }

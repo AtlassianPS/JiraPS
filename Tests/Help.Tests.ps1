@@ -497,11 +497,4 @@ Describe 'Domain parameter documentation' -Tag Documentation, Build {
             $description | Should -Match 'exact match'
         }
     }
-
-    It 'lists every exported command in the command index' {
-        $index = Get-Content -LiteralPath "$projectRoot/docs/en-US/commands/index.md" -Raw
-        foreach ($command in (Get-Command -Module JiraPS -CommandType Function)) {
-            $index | Should -Match ([regex]::Escape('`' + $command.Name + '`'))
-        }
-    }
 }

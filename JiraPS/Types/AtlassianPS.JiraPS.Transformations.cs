@@ -662,6 +662,7 @@ namespace AtlassianPS.JiraPS
             return base.ShouldMapLegacyObject(pso) ||
                 (AllowCollection && pso.BaseObject is System.Management.Automation.PSCustomObject &&
                     !JiraTransform.IsOtherDomainType(pso, typeof(Issue)) &&
+                    !JiraTransform.IsOtherResource(JiraTransform.SourceUri(pso), "issue") &&
                     (pso.Properties["Key"] != null || pso.Properties["Id"] != null));
         }
 

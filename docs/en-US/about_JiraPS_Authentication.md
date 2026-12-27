@@ -172,6 +172,7 @@ Get-JiraIssue -Key PROJ-1 -Connection $reader |
 
 Each command uses its own connection, so one pipeline can read with your account and write with another.
 Objects carry the site they were read from, and a command rejects objects from a different site before sending a request.
+A copy of a Data Center site is an exception if it [still names the original](#jira-data-center-behind-another-address).
 Two accounts on the same site can share objects.
 A key or ID alone carries no site, so JiraPS looks it up on the selected connection.
 To act on an item of another site, pass its key or ID on purpose rather than the object.
@@ -273,8 +274,10 @@ Commands accept objects and links with that address and send every request to th
 Both addresses can be on the same host with different context paths; JiraPS then matches a link to the longer path that fits.
 
 A copy of a production Jira, such as a staging system, often still reports the address of production.
-JiraPS cannot tell most of its objects apart from those of production, so pass `-Connection` to every command when you work with both.
-Set the base URL of the copy to its own address to avoid this.
+JiraPS cannot tell most of its objects apart from those of production, so a command could change an item on the wrong system.
+`Connect-Jira` warns when two connections with different addresses name the same site.
+Pass `-Connection` to every command when you work with both.
+To avoid this, make the copy use its own address in its links: check its base URL, and the proxy name in its Tomcat connector or reverse proxy.
 
 ## Permissions and scopes
 
