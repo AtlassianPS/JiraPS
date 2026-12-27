@@ -13,7 +13,7 @@
         [String]
         $Name,
 
-        [Parameter( Mandatory, ParameterSetName = 'Credential' )]
+        [Parameter( ParameterSetName = 'Credential' )]
         [PSCredential]
         [System.Management.Automation.Credential()]
         $Credential,
@@ -34,6 +34,12 @@
         [Parameter( Mandatory, ParameterSetName = 'Anonymous' )]
         [Switch]
         $Anonymous,
+
+        [Parameter( ParameterSetName = 'Credential' )]
+        [Parameter( ParameterSetName = 'ApiToken' )]
+        [Parameter( ParameterSetName = 'PersonalAccessToken' )]
+        [Switch]
+        $SaveCredential,
 
         [Switch]
         $Default
@@ -66,10 +72,33 @@
 
         # Read $Name, not $PSBoundParameters: PowerShell resets pipeline-bound variables per input object, but not the dictionary.
         $connectionName = if ($Name) { $Name } elseif ($Uri.IsAbsoluteUri) { $Uri.Host }
+        # Copies, because each piped profile can have its own saved credential.
+        $authenticationMode = $PSCmdlet.ParameterSetName
+        $email = $EmailAddress
+        $basicCredential = $Credential
         # Assign directly: a switch or if statement would unwrap a one-element array into a valid-looking token.
         # ApiToken is optional because PowerShell's prompt for a missing [Object] would echo the secret; NewCandidate rejects a missing token.
         $token = $ApiToken
-        if ($PSCmdlet.ParameterSetName -eq 'PersonalAccessToken') { $token = $PersonalAccessToken }
+        if ($authenticationMode -eq 'PersonalAccessToken') { $token = $PersonalAccessToken }
+
+        $savedCredential = $null
+        # An explicit null is a failed lookup of the caller, not a request for the saved credential.
+        if ($authenticationMode -eq 'Credential' -and -not $PSBoundParameters.ContainsKey('Credential')) {
+            $savedCredential = AtlassianPS.Configuration\Get-AtlassianSavedCredential -Product Jira -Name $connectionName -Uri $Uri | Where-Object Secret
+            if ($savedCredential) {
+                $authenticationMode = $savedCredential.AuthenticationMode
+                if ($authenticationMode -eq 'Credential') {
+                    $basicCredential = [PSCredential]::new($savedCredential.Username, $savedCredential.Secret)
+                }
+                else {
+                    $email = $savedCredential.Username
+                    $token = $savedCredential.Secret
+                }
+            }
+            else {
+                $basicCredential = Get-Credential -Message "No usable credential is saved for '$connectionName' at $Uri. Enter a username and password." -ErrorAction Stop
+            }
+        }
 
         # Only a piped saved server supplies headers: without pipeline input, $_ may belong to a caller's ForEach-Object.
         $headers = $null
@@ -96,10 +125,18 @@
             }
         }
 
-        $candidate = Invoke-JiraConnectionRegistry -Method NewCandidate -ArgumentList $connectionName, $Uri, $PSCmdlet.ParameterSetName, $EmailAddress, $Credential, $token, $headers
+        $candidate = Invoke-JiraConnectionRegistry -Method NewCandidate -ArgumentList $connectionName, $Uri, $authenticationMode, $email, $basicCredential, $token, $headers
         try {
             Confirm-JiraCandidate -Candidate $candidate
-            Invoke-JiraConnectionRegistry -Method Register -ArgumentList $candidate, $Default.IsPresent
+            $connection = Invoke-JiraConnectionRegistry -Method Register -ArgumentList $candidate, $Default.IsPresent
+
+            if ($SaveCredential) {
+                # The connection works without the file, so a failed save does not close it.
+                try { AtlassianPS.Configuration\Save-AtlassianCredential -Connection $candidate -Confirm:$false -WarningAction $WarningPreference -ErrorAction Stop }
+                catch { $PSCmdlet.WriteError($_) }
+            }
+            # The next command in the pipeline can disconnect it or end the pipeline, so it comes after the save.
+            $connection
 
             # A copy of a Data Center site can still name the original in its links, so the origin check accepts objects of one on the other.
             # A second route to the same site looks the same, so this cannot be an error.
@@ -112,9 +149,11 @@
             }
         }
         catch {
-            if ($PSCmdlet.ParameterSetName -eq 'Credential' -and $Uri.Host -match '\.atlassian\.net$' -and
-                $_.FullyQualifiedErrorId -match '^(InvalidResponse\.Status401|AuthenticationFailed)(,|$)'
-            ) {
+            $isRejected = $_.FullyQualifiedErrorId -match '^(InvalidResponse\.Status401|AuthenticationFailed)(,|$)'
+            if ($isRejected -and $savedCredential) {
+                Write-Warning "Jira rejected the saved credential of '$connectionName'. Connect with a new one and -SaveCredential to replace it."
+            }
+            elseif ($isRejected -and $authenticationMode -eq 'Credential' -and $Uri.Host -match '\.atlassian\.net$') {
                 Write-Warning 'Jira rejected the credential. -Credential connects to the site directly and does not support scoped API tokens. For a scoped token, use -EmailAddress with -ApiToken.'
             }
             throw

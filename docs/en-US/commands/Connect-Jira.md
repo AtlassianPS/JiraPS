@@ -17,19 +17,19 @@ Validate and open a named Jira connection.
 ### Credential (Default)
 
 ```powershell
-Connect-Jira [-Uri] <uri> -Credential <pscredential> [-Name <string>] [-Default] [<CommonParameters>]
+Connect-Jira [-Uri] <uri> [-Name <string>] [-Credential <pscredential>] [-SaveCredential] [-Default] [<CommonParameters>]
 ```
 
 ### ApiToken
 
 ```powershell
-Connect-Jira [-Uri] <uri> -EmailAddress <string> [-ApiToken <Object>] [-Name <string>] [-Default] [<CommonParameters>]
+Connect-Jira [-Uri] <uri> -EmailAddress <string> [-ApiToken <Object>] [-Name <string>] [-SaveCredential] [-Default] [<CommonParameters>]
 ```
 
 ### PersonalAccessToken
 
 ```powershell
-Connect-Jira [-Uri] <uri> -PersonalAccessToken <Object> [-Name <string>] [-Default] [<CommonParameters>]
+Connect-Jira [-Uri] <uri> -PersonalAccessToken <Object> [-Name <string>] [-SaveCredential] [-Default] [<CommonParameters>]
 ```
 
 ### Anonymous
@@ -42,8 +42,8 @@ Connect-Jira [-Uri] <uri> -Anonymous [-Name <string>] [-Default] [<CommonParamet
 
 Create and return a named AtlassianPS.Connection after validating the Jira deployment and, for authenticated connections, the current user.
 Choose one authentication method: Credential, EmailAddress with ApiToken, PersonalAccessToken, or Anonymous.
-Without one, PowerShell prompts for a credential.
-Authentication is supplied for the new connection; it is never borrowed from an existing connection or a saved profile.
+Without one, Connect-Jira uses the credential that SaveCredential saved for the same connection name and address, and otherwise prompts for a credential.
+Authentication is never borrowed from an existing connection, a saved profile or a credential saved for another address.
 
 The connection is named after the Name parameter, a piped saved profile, or the host of Uri, in that order.
 A piped saved profile also supplies the non-secret headers saved with it, which the connection sends with every request to the profile's scheme, host and port.
@@ -128,6 +128,17 @@ Invoke-JiraMethod '/rest/api/2/myself' -Connection internal -Headers @{ 'X-Route
 Save a routing header once and reuse it for every request to the configured site.
 The last command overrides the saved header for that one request.
 
+### EXAMPLE 7
+
+```powershell
+Connect-Jira 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $token -SaveCredential
+Disconnect-Jira work.atlassian.net
+Connect-Jira 'https://work.atlassian.net'
+```
+
+Save the credential once, then connect without a token.
+The last command also works in every later PowerShell session.
+
 ## PARAMETERS
 
 ### -Uri
@@ -181,9 +192,9 @@ Type: PSCredential
 Parameter Sets: Credential
 Aliases: None
 
-Required: True
+Required: False
 Position: Named
-Default value: None
+Default value: The saved credential, otherwise a prompt
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -252,6 +263,26 @@ Parameter Sets: Anonymous
 Aliases: None
 
 Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveCredential
+
+Save the credential for later sessions, after Jira accepts it.
+Connecting again with the same name and address then needs no authentication parameter.
+A credential saved before for the same name and address is replaced; a name saved for another address is an error, and the connection stays open.
+The credential is encrypted on Windows only; on Linux and macOS, only your user account can open the file.
+Use Get-AtlassianSavedCredential and Remove-AtlassianSavedCredential to list and remove saved credentials.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Credential, ApiToken, PersonalAccessToken
+Aliases: None
+
+Required: False
 Position: Named
 Default value: None
 Accept pipeline input: False

@@ -48,7 +48,7 @@ Later commands use the default until you select another one or disconnect it.
 | Endpoint that allows anonymous access | `-Anonymous` | No authentication |
 
 Token parameters accept a nonempty string or a SecureString.
-Without any authentication parameter, PowerShell prompts for a credential.
+Without any authentication parameter, `Connect-Jira` uses the [saved credential](#save-your-credential) of the connection or prompts for one.
 `Connect-Jira` never prompts for a missing API token, because the prompt would show the secret.
 
 Use HTTPS for production endpoints, because Basic authentication encodes credentials without encrypting them.
@@ -110,7 +110,7 @@ Save the endpoint once.
 Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://work.atlassian.net'
 ```
 
-In each new session, supply the token again and connect with the profile.
+In each new session, supply the token again and connect with the profile, or [save the credential](#save-your-credential).
 
 ```powershell
 $token = Read-Host 'Jira API token' -AsSecureString
@@ -121,6 +121,24 @@ Get-JiraIssue -Key PROJ-1 -Connection work
 A profile stores endpoint settings, never authentication.
 A piped profile names the connection unless you pass `-Name`.
 A profile of another product fails before any request is sent.
+
+### Save your credential
+
+```powershell
+$token = Read-Host 'Jira API token' -AsSecureString
+Connect-Jira 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $token -SaveCredential
+
+# In every later session
+Connect-Jira 'https://work.atlassian.net'
+```
+
+A saved credential belongs to the connection name and the full address.
+If you connected with a profile or `-Name`, use the same one again.
+To replace a rotated token, connect with the new one and `-SaveCredential`.
+`Disconnect-Jira` leaves the saved credential in place; remove it with `Remove-AtlassianSavedCredential -Name work.atlassian.net -Product Jira`.
+
+The secret is encrypted on Windows only.
+The [shared guide](https://atlassianps.org/docs/AtlassianPS.Configuration/about/authentication.html#save-your-credential) explains where it is saved and how it is protected.
 
 ### Run a script in a CI pipeline
 
