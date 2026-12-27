@@ -255,7 +255,7 @@ HelpMessage: ''
 Ordinary request headers.
 They override, for this request only, a header of the same name saved with the profile the connection was created from.
 Authorization, Proxy-Authorization and Cookie headers are rejected; authenticate with Connect-Jira.
-Verbose and debug output list the names of all headers sent, but show only the values of Accept and Content-Type.
+Debug output lists the names of all headers sent, but shows only the values of Accept and Content-Type.
 
 ```yaml
 Type: Hashtable

@@ -21,7 +21,7 @@ InModuleScope JiraPS {
             @{ Query = '?jql=summary~%22a%22%20AND%20%22API%20token%22%3D1'; Expected = '?jql=summary~"a" AND "API token"=1' }
             @{ Query = '?expand=names&expand=body.storage&fields=summary,status'; Expected = '?expand=names&expand=body.storage&fields=summary,status' }
             @{ Query = '?key=TEST-1&projectKeys=TEST&author=me&accountId=5b10%3Aabc'; Expected = '?key=TEST-1&projectKeys=TEST&author=me&accountId=5b10:abc' }
-            @{ Query = '?path=a&assignee=me&url=https%3A%2F%2Fexample.com%2F%40me%3Fpath%3Da'; Expected = '?path=a&assignee=me&url=https://example.com/@me?path=a' }
+            @{ Query = '?path=a&assignee=me%40example.com&url=https%3A%2F%2Fexample.com%2F%3Fpath%3Da'; Expected = '?path=a&assignee=me@example.com&url=https://example.com/?path=a' }
             @{ Query = '?query=100%2525&empty='; Expected = '?query=100%25&empty=' }
             @{ Query = '?query=%F0%9F%98%80%20%C3%BC'; Expected = "?query=$([char]::ConvertFromUtf32(0x1F600)) $([char]0xFC)" }
             @{ Query = '?'; Expected = '' }
@@ -42,6 +42,9 @@ InModuleScope JiraPS {
             @{ Query = '?globalId=https%3A%2F%2Fexample.com%2F%3Faccess_token%3Dsentinel'; Expected = '?globalId=[REDACTED]' }
             @{ Query = '?globalId=https%3A%2F%2Fexample.com%2Fdoc%3Fsv%3D1%26sig%3Dsentinel'; Expected = '?globalId=[REDACTED]' }
             @{ Query = '?globalId=https%3A%2F%2Falice%3Asentinel%40example.com%2Fdoc'; Expected = '?globalId=[REDACTED]' }
+            @{ Query = '?globalId=https%3A%2F%2Falice%3Ap%2Bsentinel%40example.com%2Fdoc'; Expected = '?globalId=[REDACTED]' }
+            @{ Query = '?globalId=https%3A%2F%2Falice%3Ap%252F%250Asentinel%40example.com%2Fdoc'; Expected = '?globalId=[REDACTED]' }
+            @{ Query = '?globalId=%2F%2Falice%3Asentinel%40example.com%2Fdoc'; Expected = '?globalId=[REDACTED]' }
             @{ Query = '?jql=project%253DTEST%2526api_key%253Dsentinel&maxResults=5'; Expected = '?jql=[REDACTED]&maxResults=5' }
         ) {
             Protect-JiraQuery -Query $Query | Should -BeExactly $Expected
