@@ -18,7 +18,7 @@ if (-not $connectionType -or -not $connectionType.GetMethod('GetSecret')) {
     $missingConfigurationTypes += 'AtlassianPS.Connection.GetSecret'
 }
 if ($missingConfigurationTypes.Count) {
-    throw "The loaded AtlassianPS.Configuration types have no $($missingConfigurationTypes -join ' or '), which JiraPS requires. Loaded: $loadedConfigurationText. Prereleases before 0.3.0-alpha0008 lack it, and a process that loaded one keeps its types. Update AtlassianPS.Configuration, then import JiraPS in a fresh PowerShell process."
+    throw "The loaded AtlassianPS.Configuration types have no $($missingConfigurationTypes -join ' or '), which JiraPS requires. Loaded: $loadedConfigurationText. Prereleases before 0.3.0-alpha0009 lack it, and a process that loaded one keeps its types. Update AtlassianPS.Configuration, then import JiraPS in a fresh PowerShell process."
 }
 
 if (!("System.Web.HttpUtility" -as [Type])) { Add-Type -AssemblyName "System.Web" }
