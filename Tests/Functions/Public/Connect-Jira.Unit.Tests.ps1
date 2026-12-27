@@ -194,10 +194,13 @@ InModuleScope JiraPS {
 
             BeforeEach {
                 Mock Get-Credential { throw 'Unexpected prompt.' }
+                $script:configuration = Get-Module AtlassianPS.Configuration
+                $script:originalCredentialFile = & $configuration { $script:CredentialFile }
+                & $configuration { $script:CredentialFile = $args[0] } (Join-Path $TestDrive "$([Guid]::NewGuid())/credentials.psd1")
             }
 
             AfterEach {
-                AtlassianPS.Configuration\Get-AtlassianSavedCredential -Product Jira | AtlassianPS.Configuration\Remove-AtlassianSavedCredential
+                & $configuration { $script:CredentialFile = $args[0] } $originalCredentialFile
             }
 
             It 'connects again without authentication after -SaveCredential: <Mode>' -ForEach @(
@@ -251,6 +254,21 @@ InModuleScope JiraPS {
 
                 (Connect-Jira https://jira.example.com -Name contract-kept -PersonalAccessToken supplied).GetAuthorizationHeader() | Should -Be 'Bearer supplied'
                 (Connect-Jira https://jira.example.com -Name contract-kept).GetAuthorizationHeader() | Should -Be 'Bearer saved'
+            }
+
+            It 'does not use the saved credential for an explicit null' {
+                $null = Connect-Jira https://jira.example.com -Name contract-kept -PersonalAccessToken saved -SaveCredential -WarningAction SilentlyContinue
+
+                { Connect-Jira https://jira.example.com -Name contract-kept -Credential $null } | Should -Throw
+
+                Should -Invoke Invoke-JiraRequest -Exactly 2
+            }
+
+            It 'saves the credential before the pipeline continues' {
+                $null = Connect-Jira https://jira.example.com -Name contract-kept -PersonalAccessToken saved -SaveCredential -WarningAction SilentlyContinue | Select-Object -First 1
+                Connect-Jira https://jira.example.com -Name contract-piped -PersonalAccessToken saved -SaveCredential -WarningAction SilentlyContinue | Disconnect-Jira
+
+                (AtlassianPS.Configuration\Get-AtlassianSavedCredential).Name | Should -Be 'contract-kept', 'contract-piped'
             }
 
             It 'uses the credential of each piped profile' {

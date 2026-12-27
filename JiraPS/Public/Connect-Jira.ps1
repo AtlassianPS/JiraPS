@@ -82,7 +82,8 @@
         if ($authenticationMode -eq 'PersonalAccessToken') { $token = $PersonalAccessToken }
 
         $savedCredential = $null
-        if ($authenticationMode -eq 'Credential' -and -not $Credential) {
+        # An explicit null is a failed lookup of the caller, not a request for the saved credential.
+        if ($authenticationMode -eq 'Credential' -and -not $PSBoundParameters.ContainsKey('Credential')) {
             $savedCredential = AtlassianPS.Configuration\Get-AtlassianSavedCredential -Product Jira -Name $connectionName -Uri $Uri | Where-Object Secret
             if ($savedCredential) {
                 $authenticationMode = $savedCredential.AuthenticationMode
@@ -127,13 +128,15 @@
         $candidate = Invoke-JiraConnectionRegistry -Method NewCandidate -ArgumentList $connectionName, $Uri, $authenticationMode, $email, $basicCredential, $token, $headers
         try {
             Confirm-JiraCandidate -Candidate $candidate
-            Invoke-JiraConnectionRegistry -Method Register -ArgumentList $candidate, $Default.IsPresent
+            $connection = Invoke-JiraConnectionRegistry -Method Register -ArgumentList $candidate, $Default.IsPresent
 
             if ($SaveCredential) {
                 # The connection works without the file, so a failed save does not close it.
                 try { AtlassianPS.Configuration\Save-AtlassianCredential -Connection $candidate -Confirm:$false -WarningAction $WarningPreference -ErrorAction Stop }
                 catch { $PSCmdlet.WriteError($_) }
             }
+            # The next command in the pipeline can disconnect it or end the pipeline, so it comes after the save.
+            $connection
 
             # A copy of a Data Center site can still name the original in its links, so the origin check accepts objects of one on the other.
             # A second route to the same site looks the same, so this cannot be an error.
