@@ -109,8 +109,8 @@ Users opt in to messages by stream, so each stream answers one question:
 | Verbose | What is the command doing? | Each input it processes, each request with status and duration, cache use, choices such as the deployment type |
 | Debug | Why did it do that? | Bound parameters, query and header names, field resolution, fallbacks |
 
-- Public commands write `Function started` in `begin` and `Complete` in `end`, so a call that did nothing is still visible, for example with an empty pipeline.
-  The exception is `ConvertFrom-AtlassianDocumentFormat`, which JiraPS calls for each returned text.
+- Keep `Function started` in `begin` and `Complete` in `end` of the public commands that write them, so a call that did nothing is still visible, for example with an empty pipeline.
+  Do not add them to `ConvertFrom-AtlassianDocumentFormat`, because JiraPS calls it for each returned text.
 - Every other message contains a runtime value or a decision.
 - Write a message to one stream, not both.
 - Write per command, input or request, never per object that Jira returns.

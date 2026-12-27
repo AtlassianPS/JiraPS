@@ -5,7 +5,7 @@
     .DESCRIPTION
         Configuration redacts parameters by name, but the query reaches it as one string.
         This helper redacts the values of the same names and of common API key names, and keeps other values, such as JQL.
-        A value that contains another query with such a name is redacted entirely.
+        A value that contains another query with such a name, or a URL with user information, is redacted entirely.
     #>
     [CmdletBinding()]
     [OutputType([String])]
@@ -19,7 +19,9 @@
 
     # The first line has the names that Protect-BoundParameter in Configuration redacts.
     $secretName = 'credential|password|token|secret|cookie|authorization|headers|body' +
-    '|(?:api|access|auth|private|subscription)[\W_]*key|passwd|passphrase|pwd|bearer|jwt|session|signature'
+    '|(?:api|access|auth|private|subscription)[\W_]*key|passwd|passphrase|pwd|bearer|jwt|session|signature' +
+    # Only as whole words, because "path" and "assign" contain them.
+    '|(?<![a-z])(?:pat|sig)(?![a-z])'
 
     # A name or value that was encoded twice must not hide a secret.
     $decodeFully = {
@@ -39,7 +41,8 @@
 
         # Lowercase with the invariant culture, because a Turkish culture does not match I with i.
         $isSecret = $name.ToLowerInvariant() -cmatch $secretName -or
-        $value.ToLowerInvariant() -cmatch "(?:^|[?&;#])[^?&;#=\s]*(?:$secretName)[^?&;#=\s]*="
+        $value.ToLowerInvariant() -cmatch "(?:^|[?&;#])[^?&;#=\s]*(?:$secretName)[^?&;#=\s]*=" -or
+        $value -match '://[^/?#\s]*@'
         $shownValue = if ($isSecret) { '[REDACTED]' } else { [System.Web.HttpUtility]::UrlDecode($encodedValue) }
         # An encoded equals sign can move a value into the name.
         "$($name.Split('=')[0])=$shownValue"
