@@ -22,5 +22,6 @@
         if ("$($InputObject.$property)") { return "$($InputObject.$property)" }
     }
 
-    "$InputObject"
+    # An object piped to a text parameter arrives as "@{Name=Value; ...}", which can contain a token.
+    if ("$InputObject" -like '@{*') { '[REDACTED]' } else { "$InputObject" }
 }

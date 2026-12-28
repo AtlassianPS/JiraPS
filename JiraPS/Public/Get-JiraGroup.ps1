@@ -32,7 +32,7 @@
         if ($null -ne $_) { Confirm-JiraObjectOrigin -InputObject $_ -RequestContext $RequestContext }
 
         foreach ($group in $GroupName) {
-            Write-AtlassianVerboseMessage "Processing [$group]"
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $group)]"
 
             if ($isCloud) {
                 $parameter = @{

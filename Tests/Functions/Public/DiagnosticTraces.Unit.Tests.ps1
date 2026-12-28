@@ -112,6 +112,17 @@ InModuleScope JiraPS {
             $output.Message | Should -Contain '[Remove-JiraIssue] Processing [10]'
         }
 
+        It "<_> names the piped issue and the watcher" -ForEach 'Add-JiraIssueWatcher', 'Remove-JiraIssueWatcher' {
+            $connection = New-TestJiraConnection -Name 'diagnostic-watcher' -DeploymentType Cloud
+            $issue = [AtlassianPS.JiraPS.Issue]@{ Key = 'TEST-1'; RestUrl = 'https://jira.example.com/rest/api/2/issue/10' }
+            $user = [AtlassianPS.JiraPS.User]@{ AccountId = 'account-1'; RestUrl = 'https://jira.example.com/rest/api/2/user?accountId=account-1' }
+            try { $output = $issue | & $_ -Watcher $user -Connection $connection -WhatIf -Verbose 4>&1 }
+            finally { $connection.Dispose() }
+
+            $output.Message | Should -Contain "[$_] Processing [TEST-1]"
+            $output.Message | Should -Contain "[$_] Processing [account-1]"
+        }
+
         It "does not show the properties of an object piped to Find-JiraFilter" {
             $connection = New-TestJiraConnection -Name 'diagnostic-object' -DeploymentType Cloud
             Mock Invoke-WebRequest -ModuleName JiraPS {
@@ -125,15 +136,18 @@ InModuleScope JiraPS {
             }
             try {
                 $output = & {
-                    [PSCustomObject]@{ AccountId = 'account-1'; ApiToken = 'sentinel-token' } | Find-JiraFilter -Connection $connection -Debug -Verbose
-                    'My filter' | Find-JiraFilter -Connection $connection -Debug -Verbose
+                    $first = [PSCustomObject]@{ AccountId = 'account-1'; ApiToken = 'sentinel-token' }
+                    $second = [PSCustomObject]@{ AccountId = 'account-2'; 'API Token' = 'sentinel-token' }
+                    $first, $second | Find-JiraFilter -Connection $connection -Debug -Verbose
+                    , @($first, $second) | Find-JiraFilter -Connection $connection -Debug -Verbose
+                    'My name' | Find-JiraFilter -Connection $connection -Debug -Verbose
                 } 4>&1 5>&1
             }
             finally { $connection.Dispose() }
 
-            Should -Invoke Invoke-WebRequest -ModuleName JiraPS -Times 2 -Exactly
-            $output.Message | Should -Contain '[Find-JiraFilter] Processing [PSCustomObject]'
-            $output.Message | Should -Contain '[Find-JiraFilter] Processing [My filter]'
+            Should -Invoke Invoke-WebRequest -ModuleName JiraPS -Times 5 -Exactly
+            $output.Message | Should -Contain '[Find-JiraFilter] Processing [[REDACTED]]'
+            $output.Message | Should -Contain '[Find-JiraFilter] Processing [My name]'
             $output.Message -join "`n" | Should -Not -Match 'sentinel'
         }
 

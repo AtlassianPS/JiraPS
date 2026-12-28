@@ -39,7 +39,7 @@ InModuleScope JiraPS {
             @{ Query = '?api_key=sentinel%26sentinel=sentinel'; Expected = '?api_key=[REDACTED]' }
             @{ Query = '?api_key=sentinel&api_key=&API_KEY=sentinel'; Expected = '?api_key=[REDACTED]&api_key=[REDACTED]&API_KEY=[REDACTED]' }
             @{ Query = '?v=api_key%3Dsentinel'; Expected = '?v=[REDACTED]' }
-            @{ Query = '?filterName=%40%7BAccountId%3Da%3B%20ApiToken%3Dsentinel%7D'; Expected = '?filterName=[REDACTED]' }
+            @{ Query = '?filterName=%40%7BAccountId%3Da%3B%20API%20Token%3Dsentinel%7D'; Expected = '?filterName=[REDACTED]' }
             @{ Query = '?globalId=https%3A%2F%2Fexample.com%2F%3Faccess_token%3Dsentinel'; Expected = '?globalId=[REDACTED]' }
             @{ Query = '?globalId=https%3A%2F%2Fexample.com%2Fdoc%3Fsv%3D1%26sig%3Dsentinel'; Expected = '?globalId=[REDACTED]' }
             @{ Query = '?globalId=https%3A%2F%2Falice%3Asentinel%40example.com%2Fdoc'; Expected = '?globalId=[REDACTED]' }

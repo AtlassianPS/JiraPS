@@ -5,7 +5,7 @@
     .DESCRIPTION
         Configuration redacts parameters by name, but the query reaches it as one string.
         This helper redacts the values of the same names and of common API key names, and keeps other values, such as JQL.
-        A value that contains another query or the text of an object with such a name, or a URL that can contain user information, is redacted entirely.
+        A value that contains another query with such a name, a URL that can contain user information, or the text of an object is redacted entirely.
     #>
     [CmdletBinding()]
     [OutputType([String])]
@@ -42,8 +42,10 @@
         # Lowercase with the invariant culture, because a Turkish culture does not match I with i.
         # Decoding can put any character into the user information of a URL, so every @ after // counts.
         $isSecret = $name.ToLowerInvariant() -cmatch $secretName -or
-        $value.ToLowerInvariant() -cmatch "(?:^|[?&;#]\s*)[^?&;#=\s]*(?:$secretName)[^?&;#=\s]*=" -or
-        $value -match '(?s)//.*@'
+        $value.ToLowerInvariant() -cmatch "(?:^|[?&;#])[^?&;#=\s]*(?:$secretName)[^?&;#=\s]*=" -or
+        $value -match '(?s)//.*@' -or
+        # The text of an object lists its properties, which can have any name.
+        $value -like '*@{*'
         $shownValue = if ($isSecret) { '[REDACTED]' } else { [System.Web.HttpUtility]::UrlDecode($encodedValue) }
         # An encoded equals sign can move a value into the name.
         "$($name.Split('=')[0])=$shownValue"

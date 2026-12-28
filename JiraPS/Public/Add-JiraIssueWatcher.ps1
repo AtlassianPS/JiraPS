@@ -36,6 +36,7 @@
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         foreach ($_watcher in $Watcher) {
             Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $_watcher)]"
