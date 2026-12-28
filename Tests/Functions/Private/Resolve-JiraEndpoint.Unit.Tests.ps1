@@ -69,6 +69,7 @@ InModuleScope JiraPS {
         It 'rejects a redirect to <Target>' -ForEach @(
             @{ Target = 'an address without HTTPS in Windows PowerShell'; ContentType = 'application/json'; BaseResponse = @{ ResponseUri = [Uri]'http://home.acme.example/_edge/tenant_info' } }
             @{ Target = 'an address without HTTPS in PowerShell 7'; ContentType = 'application/json'; BaseResponse = @{ RequestMessage = @{ RequestUri = [Uri]'http://home.acme.example/_edge/tenant_info' } } }
+            @{ Target = 'a Jira below a path of a shared host'; ContentType = 'application/json'; BaseResponse = @{ ResponseUri = [Uri]'https://shared.example.com/cloud/_edge/tenant_info' } }
             @{ Target = 'an unknown address'; ContentType = 'application/json'; BaseResponse = @{} }
             @{ Target = 'a web page'; ContentType = 'text/html'; BaseResponse = @{ ResponseUri = [Uri]'https://login.example.com/' } }
         ) {

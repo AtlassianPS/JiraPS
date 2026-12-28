@@ -44,7 +44,7 @@
             $tenant = Invoke-JiraRequest -Uri $discoveryUri -Headers $Headers -Discovery
             $site = [Uri]$tenant.ResponseUri
             $id = [Guid]::Empty
-            if ($site.Scheme -ne 'https' -or -not $tenant.cloudId -or -not [Guid]::TryParse([String]$tenant.cloudId, [ref]$id) -or $id -eq [Guid]::Empty) {
+            if ($site.Scheme -ne 'https' -or $site.AbsolutePath -ne $discoveryUri.AbsolutePath -or -not $tenant.cloudId -or -not [Guid]::TryParse([String]$tenant.cloudId, [ref]$id) -or $id -eq [Guid]::Empty) {
                 throw 'Invalid cloudId response.'
             }
         }
