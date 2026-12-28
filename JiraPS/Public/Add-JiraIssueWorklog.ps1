@@ -55,7 +55,7 @@
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
-        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)] with time spent [$TimeSpent]"
 
         if (-not $issueObj) {
             $errorMessage = @{
