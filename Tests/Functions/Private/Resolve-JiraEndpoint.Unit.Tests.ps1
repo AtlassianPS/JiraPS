@@ -62,7 +62,7 @@ InModuleScope JiraPS {
             $result.BaseUri.AbsoluteUri | Should -Be 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'
             $result.SiteUri.AbsoluteUri | Should -Be 'https://home.acme.example/'
             Should -Invoke 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -Exactly 1 -ParameterFilter {
-                "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' -and $MaximumRedirection -gt 0
+                "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' -and $MaximumRedirection -eq 1
             }
         }
 
@@ -70,6 +70,7 @@ InModuleScope JiraPS {
             @{ Target = 'an address without HTTPS in Windows PowerShell'; ContentType = 'application/json'; BaseResponse = @{ ResponseUri = [Uri]'http://home.acme.example/_edge/tenant_info' } }
             @{ Target = 'an address without HTTPS in PowerShell 7'; ContentType = 'application/json'; BaseResponse = @{ RequestMessage = @{ RequestUri = [Uri]'http://home.acme.example/_edge/tenant_info' } } }
             @{ Target = 'a Jira below a path of a shared host'; ContentType = 'application/json'; BaseResponse = @{ ResponseUri = [Uri]'https://shared.example.com/cloud/_edge/tenant_info' } }
+            @{ Target = 'a Jira that a query selects on a shared host'; ContentType = 'application/json'; BaseResponse = @{ ResponseUri = [Uri]'https://shared.example.com/_edge/tenant_info?tenant=blue' } }
             @{ Target = 'an unknown address'; ContentType = 'application/json'; BaseResponse = @{} }
             @{ Target = 'a web page'; ContentType = 'text/html'; BaseResponse = @{ ResponseUri = [Uri]'https://login.example.com/' } }
         ) {

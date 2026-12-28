@@ -38,6 +38,7 @@ InModuleScope JiraPS {
                         $bytes = [Text.Encoding]::UTF8.GetBytes($json)
                         $context.Response.StatusCode = if ($busy) { 503 } elseif ($found) { 200 } else { 404 }
                         if ($path -match '^/moved') { $context.Response.Redirect('/_edge/tenant_info') }
+                        if ($path -eq '/chained') { $context.Response.Redirect('/moved') }
                         $context.Response.ContentType = 'application/json'
                         $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
                         $context.Response.Close()
@@ -64,6 +65,12 @@ InModuleScope JiraPS {
             $result.value | Should -Be 'sentinel-response'
             $result.ResponseUri | Should -Be "$baseUri/_edge/tenant_info"
             $requests.Path | Should -Be @('/moved', '/_edge/tenant_info')
+        }
+
+        It 'does not follow a second discovery redirect' {
+            { Invoke-JiraRequest -Uri "$baseUri/chained" -Discovery } | Should -Throw
+
+            $requests.Path | Should -Be @('/chained', '/moved')
         }
 
         It 'does not take routing headers to a discovery redirect' {

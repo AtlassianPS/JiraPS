@@ -5,7 +5,7 @@
     .DESCRIPTION
         Public commands own connection selection and confirmation.
         This helper handles URI resolution, request encoding, safe retries, caching and response processing.
-        Discovery is an unauthenticated, creation-time GET, the only request that follows redirects.
+        Discovery is an unauthenticated, creation-time GET, the only request that follows a redirect.
         Its result has the address that answered in ResponseUri.
     #>
     [CmdletBinding(SupportsPaging, PositionalBinding = $false, DefaultParameterSetName = 'Authenticated')]
@@ -49,7 +49,8 @@
             Method             = 'Get'
             Headers            = (Join-Hashtable -Hashtable $script:DefaultHeaders, $Headers)
             # Invoke-WebRequest would send the supplied headers to the redirect target too.
-            MaximumRedirection = if ($Headers.PSBase.Count) { 0 } else { 5 }
+            # Without headers it follows one redirect, because Windows PowerShell would also follow a chain through plain HTTP and hide it.
+            MaximumRedirection = if ($Headers.PSBase.Count) { 0 } else { 1 }
             UseBasicParsing    = $true
             TimeoutSec         = 30
             ErrorAction        = 'Stop'

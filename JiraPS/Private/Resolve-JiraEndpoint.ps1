@@ -5,7 +5,7 @@
     .DESCRIPTION
         The connection registry has already checked that the URI is an absolute HTTP(S) URI without user information, query or fragment.
         Discovery sends the supplied non-secret headers, such as the routing headers of a saved server, to the site.
-        It sends no credentials and follows redirects to the address where Jira opens, which then names the site.
+        It sends no credentials and follows one redirect to the address where Jira opens, which then names the site.
         With saved headers it follows none, because they are only for the configured site.
         API tokens exist only in Jira Cloud, so any site is asked for its cloudId; Atlassian answers on a custom domain too.
     #>
@@ -44,7 +44,7 @@
             $tenant = Invoke-JiraRequest -Uri $discoveryUri -Headers $Headers -Discovery
             $site = [Uri]$tenant.ResponseUri
             $id = [Guid]::Empty
-            if ($site.Scheme -ne 'https' -or $site.AbsolutePath -ne $discoveryUri.AbsolutePath -or -not $tenant.cloudId -or -not [Guid]::TryParse([String]$tenant.cloudId, [ref]$id) -or $id -eq [Guid]::Empty) {
+            if ($site.Scheme -ne 'https' -or $site.PathAndQuery -cne $discoveryUri.PathAndQuery -or -not $tenant.cloudId -or -not [Guid]::TryParse([String]$tenant.cloudId, [ref]$id) -or $id -eq [Guid]::Empty) {
                 throw 'Invalid cloudId response.'
             }
         }
