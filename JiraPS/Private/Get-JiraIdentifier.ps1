@@ -18,10 +18,14 @@
     }
     else { 'Key', 'Id', 'Name' }
 
+    $identifier = "$InputObject"
     foreach ($property in $properties) {
-        if ("$($InputObject.$property)") { return "$($InputObject.$property)" }
+        if ("$($InputObject.$property)") {
+            $identifier = "$($InputObject.$property)"
+            break
+        }
     }
 
-    # An object piped to a text parameter arrives as "@{Name=Value; ...}", which can contain a token.
-    if ("$InputObject" -like '@{*') { '[REDACTED]' } else { "$InputObject" }
+    # An object given as text arrives as "@{Name=Value; ...}", which can contain a token.
+    if ($identifier -like '*@{*') { '[REDACTED]' } else { $identifier }
 }

@@ -20,6 +20,7 @@ InModuleScope JiraPS {
             @{ Case = 'a group without a name'; InputObject = [AtlassianPS.JiraPS.Group]@{ Id = 'group-id' }; Expected = 'group-id' }
             @{ Case = 'text'; InputObject = 'some text'; Expected = 'some text' }
             @{ Case = 'the text of an object'; InputObject = "$([PSCustomObject]@{ Name = 'a'; ApiToken = 'sentinel' })"; Expected = '[REDACTED]' }
+            @{ Case = 'a name that contains the text of an object'; InputObject = [AtlassianPS.JiraPS.User]@{ Name = 'a @{ApiToken=sentinel}' }; Expected = '[REDACTED]' }
             @{ Case = 'null'; InputObject = $null; Expected = '' }
         ) {
             Get-JiraIdentifier $InputObject | Should -BeExactly $Expected

@@ -38,7 +38,7 @@
     process {
         Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
 
-        Write-AtlassianVerboseMessage "Processing [$Name]"
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $Name)]"
 
         $requestBody = @{
             name = $Name
