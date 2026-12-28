@@ -22,8 +22,6 @@
     $endpoint = Resolve-JiraEndpoint -Uri $Candidate.BaseUri -ApiToken:($Candidate.AuthenticationMode -eq 'ApiToken') -Headers $Candidate.GetRequestHeaders($Candidate.BaseUri)
     $Candidate.SetEndpoint($endpoint.BaseUri, $endpoint.SiteUri, $endpoint.CloudId)
 
-    $verbose = $VerbosePreference -notin 'SilentlyContinue', 'Ignore'
-
     # Jira serves serverInfo without permissions, so it names the deployment but does not prove the credentials.
     # A blocked resource counts as metadata without any properties.
     $info = [PSCustomObject]@{}
@@ -33,7 +31,7 @@
     catch {
         # A proxy or app can block the resource; 401 rejects the credentials and other failures mean a broken endpoint.
         if ($_.FullyQualifiedErrorId -notmatch '^InvalidResponse\.Status(403|404|405)(,|$)') { throw }
-        Write-AtlassianVerboseMessage -Message 'Jira server information is unavailable.' -Verbose:$verbose
+        Write-AtlassianVerboseMessage 'Jira server information is unavailable.'
     }
 
     $metadataDeployment = if (-not [String]::IsNullOrWhiteSpace($info.deploymentType)) { $info.deploymentType }
@@ -57,7 +55,7 @@
         $reportedSite.Host -match '^[a-z0-9-]+\.atlassian\.net$'
     ) {
         $Candidate.SetEndpoint("https://$($reportedSite.Host)", $Candidate.BaseUri, $null)
-        Write-AtlassianVerboseMessage -Message "$($Candidate.SiteUri.Host) is a custom domain. Requests go to its Jira Cloud site $($reportedSite.Host)." -Verbose:$verbose
+        Write-AtlassianVerboseMessage "$($Candidate.SiteUri.Host) is a custom domain. Requests go to its Jira Cloud site $($reportedSite.Host)."
     }
 
     $username = $null
@@ -106,7 +104,7 @@
         $resolvedDeployment = 'Server'
         $resolvedSource = 'missing deployment information'
     }
-    Write-AtlassianVerboseMessage -Message "Jira deployment $resolvedDeployment from $resolvedSource." -Verbose:$verbose
+    Write-AtlassianVerboseMessage "Jira deployment $resolvedDeployment from $resolvedSource."
 
     # A gateway URI names no site, and a custom domain is not the only address of its site, so the address in Jira's own links comes from Jira.
     # The connection sends requests for site links to the gateway, so the site address never receives the credentials.
@@ -139,7 +137,7 @@
         ) {
             $Candidate.SetEndpoint($Candidate.BaseUri, $siteUri, $null)
             if ($Candidate.SiteUri -ne $Candidate.BaseUri) {
-                Write-AtlassianVerboseMessage -Message "Jira names this site $($Candidate.SiteUri) in its links. Requests go to $($Candidate.BaseUri)." -Verbose:$verbose
+                Write-AtlassianVerboseMessage "Jira names this site $($Candidate.SiteUri) in its links. Requests go to $($Candidate.BaseUri)."
             }
         }
     }

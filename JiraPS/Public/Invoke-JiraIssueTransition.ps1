@@ -85,6 +85,7 @@
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         $transitionId = $Transition.Id
         if ($null -eq $transitionId -and $Transition.Name) {

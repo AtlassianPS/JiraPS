@@ -30,6 +30,7 @@
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         $parameter = @{
             URI               = "{0}/worklog" -f $issueObj.RestURL

@@ -48,9 +48,11 @@
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         foreach ($file in $FilePath) {
             $file = Resolve-FilePath -Path $file
+            Write-AtlassianVerboseMessage "Processing [$file]"
 
             $fileName = Split-Path -Path $file -Leaf
 

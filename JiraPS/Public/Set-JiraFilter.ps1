@@ -49,6 +49,7 @@
         if ($Filter -and -not $Filter.RestUrl) {
             $Filter = Get-JiraFilter -Id $Filter.Id -Connection $RequestContext -ErrorAction Stop
         }
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $Filter)]"
 
         $requestBody = @{}
         if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Name")) { $requestBody["name"] = $Name }

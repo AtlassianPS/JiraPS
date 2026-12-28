@@ -27,10 +27,9 @@
     process {
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
-        Write-AtlassianVerboseMessage "Processing [$Issue]"
-
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         $urlAppendix = if ($LinkId) { "/$LinkId" } else { "" }
 

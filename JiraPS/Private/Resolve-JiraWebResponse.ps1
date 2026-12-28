@@ -43,7 +43,7 @@
         if ($Exception) {
             WriteError -ErrorRecord $Exception -ErrorId $Exception.FullyQualifiedErrorId -Category $Exception.CategoryInfo.Category -Cmdlet $Cmdlet
         }
-        else { Write-AtlassianVerboseMessage "No Web result object was returned from. This is unusual!" }
+        else { Write-AtlassianDebugMessage "The $Method request returned neither a response nor an error." }
         return
     }
 

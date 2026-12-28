@@ -29,7 +29,7 @@
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($_group in $Group) {
-            Write-AtlassianVerboseMessage "Processing [$_group]"
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $_group)]"
             Confirm-JiraObjectOrigin -InputObject $_group -RequestContext $RequestContext
 
             $getParameter = if ($isCloud -and $_group.Id) { @{ groupId = $_group.Id } }

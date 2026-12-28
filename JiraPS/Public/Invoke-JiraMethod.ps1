@@ -47,6 +47,10 @@
         $Connection
     )
 
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
+    }
+
     process {
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
@@ -85,5 +89,9 @@
         }
         if ($OutFile) { $request['OutFile'] = $OutFile }
         Invoke-JiraRequest @request
+    }
+
+    end {
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

@@ -29,6 +29,8 @@
     )
 
     begin {
+        Write-AtlassianVerboseMessage "Function started"
+
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
         $matches = [Collections.Generic.List[Object]]::new()
@@ -39,6 +41,8 @@
 
         if ($PSCmdlet.ParameterSetName -eq 'Version') {
             foreach ($item in $Version) {
+                Write-AtlassianVerboseMessage "Processing [$($item.Id)]"
+
                 Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                 if (-not $item.Id) { throw 'Version requires a numeric version ID. Use -Project and -Name to match version names.' }
                 $result = Invoke-JiraRequest -RequestContext $RequestContext -Uri "/rest/api/2/version/$($item.Id)" -Method Get
@@ -47,8 +51,10 @@
         }
         else {
             foreach ($item in $Project) {
-                Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                 $projectValue = if ($item.Key) { $item.Key } else { $item.Id }
+                Write-AtlassianVerboseMessage "Processing [$projectValue]"
+
+                Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                 $projectObject = Get-JiraProject -Project $projectValue -Connection $RequestContext -ErrorAction Stop
                 $parameters = @{
                     Uri          = "/rest/api/2/project/$($projectObject.Key)/version"
@@ -70,5 +76,7 @@
         $skip = [int][Math]::Min($PSCmdlet.PagingParameters.Skip, $matches.Count)
         $first = [int][Math]::Min($PSCmdlet.PagingParameters.First, $matches.Count)
         if ($first) { $matches | Select-Object -Skip $skip -First $first }
+
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

@@ -36,6 +36,8 @@
     process {
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
+        Write-AtlassianVerboseMessage "Processing [$($Version.Id)]"
+
         if (-not $Version.Id) {
             $errorItem = [System.Management.Automation.ErrorRecord]::new(
                 ([System.ArgumentException]"Version ID is required"),

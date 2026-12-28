@@ -47,7 +47,7 @@
         Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
 
         foreach ($_version in $Version) {
-            Write-AtlassianVerboseMessage "Processing [$_version]"
+            Write-AtlassianVerboseMessage "Processing [$($_version.Id)]"
 
             if (-not $_version.Id) {
                 $errorItem = [System.Management.Automation.ErrorRecord]::new(

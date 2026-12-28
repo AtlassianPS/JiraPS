@@ -3,6 +3,31 @@
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
     $script:moduleToTest = Initialize-TestEnvironment
+
+    # JiraPS calls ConvertFrom-AtlassianDocumentFormat for each returned text, so it stays silent.
+    $script:publicCommands = Get-Command -Module JiraPS -CommandType Function |
+        Where-Object Name -NE 'ConvertFrom-AtlassianDocumentFormat'
+    # The other converters receive any number of objects to convert, so they do not write a message for each one.
+    $script:pipelineCommands = $script:publicCommands | Where-Object {
+        $_.Name -notlike 'Convert*' -and
+        ($_.Parameters.Values.Attributes | Where-Object { $_.ValueFromPipeline -or $_.ValueFromPipelineByPropertyName })
+    }
+}
+
+Describe "Messages of every public command" -Tag Unit {
+    It "<Name> writes its start, parameters and end in the matching blocks" -ForEach $publicCommands {
+        $body = $_.ScriptBlock.Ast.Body
+        # A process block does not run for an empty pipeline, so commands without pipeline input work in the end block.
+        $workBlock = if ($body.ProcessBlock) { $body.ProcessBlock } else { $body.EndBlock }
+
+        [Regex]::Matches($body.BeginBlock, 'Write-AtlassianVerboseMessage "Function started"').Count | Should -Be 1
+        [Regex]::Matches($workBlock, 'Write-AtlassianDebugMessage -BoundParameters').Count | Should -Be 1
+        [Regex]::Matches($body.EndBlock, 'Write-AtlassianVerboseMessage "Complete"').Count | Should -Be 1
+    }
+
+    It "<Name> names each piped input" -ForEach $pipelineCommands {
+        "$($_.ScriptBlock.Ast.Body.ProcessBlock)" | Should -Match 'Write-AtlassianVerboseMessage "Processing \['
+    }
 }
 
 InModuleScope JiraPS {
@@ -57,6 +82,59 @@ InModuleScope JiraPS {
             $output = @() | Get-JiraIssue -Verbose 4>&1
 
             $output.Message | Should -Be @('[Get-JiraIssue] Function started', '[Get-JiraIssue] Complete')
+        }
+
+        It "runs commands without pipeline input when the pipeline is empty" {
+            $connection = New-TestJiraConnection -Name 'diagnostic-empty' -DeploymentType Server
+            $originalConfiguration = Get-JiraResponseHeaderLogConfiguration
+            try {
+                (@() | Get-JiraConnection).Name | Should -Contain 'diagnostic-empty'
+
+                Set-JiraResponseHeaderLogConfiguration -Include 'X-Test'
+                (@() | Get-JiraResponseHeaderLogConfiguration).Include | Should -Be 'X-Test'
+
+                $output = @() | Set-JiraResponseHeaderLogConfiguration -Disable -Verbose 4>&1
+                $output[-1].Message | Should -Be '[Set-JiraResponseHeaderLogConfiguration] Complete'
+                Get-JiraResponseHeaderLogConfiguration | Should -BeNullOrEmpty
+            }
+            finally {
+                $script:JiraResponseHeaderLogConfiguration = $originalConfiguration
+                $connection.Dispose()
+            }
+        }
+
+        It "names an issue that has only an ID and a URL" {
+            $connection = New-TestJiraConnection -Name 'diagnostic-id' -DeploymentType Server
+            $issue = [AtlassianPS.JiraPS.Issue]@{ Id = '10'; RestUrl = 'https://jira.example.com/rest/api/2/issue/10' }
+            try { $output = $issue | Remove-JiraIssue -Connection $connection -WhatIf -Verbose 4>&1 }
+            finally { $connection.Dispose() }
+
+            $output.Message | Should -Contain '[Remove-JiraIssue] Processing [10]'
+        }
+
+        It "does not show the properties of an object piped to Find-JiraFilter" {
+            $connection = New-TestJiraConnection -Name 'diagnostic-object' -DeploymentType Cloud
+            Mock Invoke-WebRequest -ModuleName JiraPS {
+                $json = '{"startAt":0,"maxResults":50,"total":0,"isLast":true,"values":[]}'
+                [PSCustomObject]@{
+                    StatusCode       = 200
+                    Headers          = @{}
+                    Content          = $json
+                    RawContentStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($json))
+                }
+            }
+            try {
+                $output = & {
+                    [PSCustomObject]@{ AccountId = 'account-1'; ApiToken = 'sentinel-token' } | Find-JiraFilter -Connection $connection -Debug -Verbose
+                    'My filter' | Find-JiraFilter -Connection $connection -Debug -Verbose
+                } 4>&1 5>&1
+            }
+            finally { $connection.Dispose() }
+
+            Should -Invoke Invoke-WebRequest -ModuleName JiraPS -Times 2 -Exactly
+            $output.Message | Should -Contain '[Find-JiraFilter] Processing [PSCustomObject]'
+            $output.Message | Should -Contain '[Find-JiraFilter] Processing [My filter]'
+            $output.Message -join "`n" | Should -Not -Match 'sentinel'
         }
 
         It "writes the same number of messages for one issue as for many" {

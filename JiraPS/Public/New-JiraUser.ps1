@@ -20,6 +20,10 @@
         [Object]$Connection
     )
 
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
+    }
+
     process {
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
@@ -44,5 +48,9 @@
             $result = Invoke-JiraRequest -RequestContext $requestContext -Uri "/rest/api/$apiVersion/user" -Method Post -Body $body
             ConvertTo-JiraUser -InputObject $result
         }
+    }
+
+    end {
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

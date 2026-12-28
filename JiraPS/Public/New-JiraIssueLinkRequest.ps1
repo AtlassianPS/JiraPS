@@ -31,10 +31,11 @@
 
     begin {
         Write-AtlassianVerboseMessage "Function started"
-        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
     }
 
     process {
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+
         $typeRef = [AtlassianPS.JiraPS.IssueLinkTypeRef]@{ RestUrl = $LinkType.RestUrl }
         if ($LinkType.Name) { $typeRef.Name = $LinkType.Name }
         if ($LinkType.Id) { $typeRef.Id = $LinkType.Id }

@@ -38,6 +38,8 @@
     process {
         Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
 
+        Write-AtlassianVerboseMessage "Processing [$Name]"
+
         $requestBody = @{
             name = $Name
             jql  = $JQL

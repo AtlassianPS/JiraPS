@@ -98,7 +98,7 @@
                     }
                 }
 
-                Write-Warning "[$($MyInvocation.MyCommand.Name)] $statusName (HTTP $statusCode). Retrying in $([math]::Round($_retryAfter, 1)) seconds (attempt $($RetryCount + 1) of $MaxRetries)."
+                Write-Warning "$statusName (HTTP $statusCode). Retrying in $([math]::Round($_retryAfter, 1)) seconds (attempt $($RetryCount + 1) of $MaxRetries)."
                 Start-Sleep -Seconds $_retryAfter
                 return $true
             }

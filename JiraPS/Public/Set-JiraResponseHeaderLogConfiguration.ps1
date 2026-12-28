@@ -26,36 +26,42 @@
         $Disable
     )
 
-    if ($Disable) {
-        $script:JiraResponseHeaderLogConfiguration = $null
-        return
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
     }
 
-    $config = if ($PSCmdlet.ParameterSetName -eq 'Regex') {
-        $regexOptions = [System.Text.RegularExpressions.RegexOptions]($Pattern.Options -bor [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-        [PSCustomObject]@{
-            Mode    = 'Regex'
-            Pattern = [Regex]::new($Pattern.ToString(), $regexOptions)
-        }
-    }
-    else {
-        [PSCustomObject]@{
-            Mode    = 'Wildcard'
-            Include = [String[]]$Include
-            Exclude = [String[]]$Exclude
-        }
-    }
+    end {
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
-    # X-Auth-Token is in the warn list (not the unconditional suppress list)
-    # because users may legitimately want to inspect their own custom auth-style
-    # response headers; the warning gives them a chance to add an explicit Exclude.
-    $sensitiveSamples = @($script:AlwaysSuppressedResponseHeaders) + 'X-Auth-Token'
-    foreach ($name in $sensitiveSamples) {
-        if (Test-JiraResponseHeaderMatch -Configuration $config -Name $name) {
-            Write-Warning "[$($MyInvocation.MyCommand.Name)] The configured response-header patterns may match sensitive headers. Cookie and Authorization headers are always suppressed, but review debug logs before sharing them."
-            break
+        $config = if ($Disable) { $null }
+        elseif ($PSCmdlet.ParameterSetName -eq 'Regex') {
+            $regexOptions = [System.Text.RegularExpressions.RegexOptions]($Pattern.Options -bor [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            [PSCustomObject]@{
+                Mode    = 'Regex'
+                Pattern = [Regex]::new($Pattern.ToString(), $regexOptions)
+            }
         }
-    }
+        else {
+            [PSCustomObject]@{
+                Mode    = 'Wildcard'
+                Include = [String[]]$Include
+                Exclude = [String[]]$Exclude
+            }
+        }
 
-    $script:JiraResponseHeaderLogConfiguration = $config
+        # X-Auth-Token is in the warn list (not the unconditional suppress list)
+        # because users may legitimately want to inspect their own custom auth-style
+        # response headers; the warning gives them a chance to add an explicit Exclude.
+        $sensitiveSamples = @($script:AlwaysSuppressedResponseHeaders) + 'X-Auth-Token'
+        foreach ($name in $sensitiveSamples) {
+            if ($config -and (Test-JiraResponseHeaderMatch -Configuration $config -Name $name)) {
+                Write-Warning "The configured response-header patterns may match sensitive headers. Cookie and Authorization headers are always suppressed, but review debug logs before sharing them."
+                break
+            }
+        }
+
+        $script:JiraResponseHeaderLogConfiguration = $config
+
+        Write-AtlassianVerboseMessage "Complete"
+    }
 }

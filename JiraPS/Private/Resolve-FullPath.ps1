@@ -27,7 +27,7 @@
     )
 
     process {
-        Write-AtlassianVerboseMessage "Resolving path $Path"
+        Write-AtlassianDebugMessage "Resolving path [$Path]"
         $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
     }
 }

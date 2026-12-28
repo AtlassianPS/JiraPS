@@ -46,7 +46,7 @@
         if ($PSCmdlet.ParameterSetName -eq '_All') { Write-Output $allIssueTypes }
         else {
             foreach ($_issueType in $IssueType) {
-                Write-AtlassianVerboseMessage "Processing [$_issueType]"
+                Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $_issueType)]"
 
                 $allIssueTypes | Where-Object -FilterScript {
                     if ($null -ne $_issueType.Id) { $_.Id -eq $_issueType.Id }

@@ -16,13 +16,25 @@
         $Connection
     )
 
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
+    }
+
     process {
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+
         # Get-JiraConnection reports a missing name.
         $target = if ($PSCmdlet.ParameterSetName -eq 'Name') { Get-JiraConnection -Name $Name }
         else { Resolve-JiraOperationContext -BoundParameters $PSBoundParameters }
         if (-not $target) { return }
 
+        Write-AtlassianVerboseMessage "Processing [$target]"
+
         Invoke-JiraConnectionRegistry -Method Select -ArgumentList $target
         $target
+    }
+
+    end {
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

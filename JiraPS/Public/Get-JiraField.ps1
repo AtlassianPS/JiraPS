@@ -46,7 +46,7 @@
         if ($PSCmdlet.ParameterSetName -eq '_All') { Write-Output $allFields }
         else {
             foreach ($_field in $Field) {
-                Write-AtlassianVerboseMessage "Processing [$_field]"
+                Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $_field)]"
 
                 $matchesById = @($allFields | Where-Object -FilterScript { $_field.Id -and $_.Id -eq $_field.Id })
                 if ($matchesById.Count -gt 0 -or ($_field.Id -and $_field.Name)) { Write-Output $matchesById }

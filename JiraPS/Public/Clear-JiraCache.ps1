@@ -34,6 +34,6 @@
     }
 
     end {
-        Write-AtlassianVerboseMessage "Function complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

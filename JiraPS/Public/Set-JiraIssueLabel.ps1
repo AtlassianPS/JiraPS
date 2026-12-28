@@ -49,6 +49,8 @@
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         $issueObject = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $requestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObject)]"
+
         $labels = [System.Collections.Generic.List[string]]::new(
             [string[]]@($issueObject.Labels | Where-Object { $_ })
         )

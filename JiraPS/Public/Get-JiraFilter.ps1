@@ -34,7 +34,7 @@
         switch ($PSCmdlet.ParameterSetName) {
             "ByFilter" {
                 foreach ($filter in $Filter) {
-                    Write-AtlassianVerboseMessage "Processing [$filter]"
+                    Write-AtlassianVerboseMessage "Processing [$($filter.Id)]"
                     Confirm-JiraObjectOrigin -InputObject $filter -RequestContext $RequestContext
 
                     $parameter = @{

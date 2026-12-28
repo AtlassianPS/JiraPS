@@ -22,7 +22,7 @@
             return $InputObject
         }
 
-        Write-AtlassianDebugMessage "Resolve Issue '$($InputObject.Key)' to object"
+        Write-AtlassianDebugMessage "Fetching issue [$(Get-JiraIdentifier $InputObject)], because the input has no URL"
         Get-JiraIssue -Issue $InputObject -Connection $RequestContext -ErrorAction Stop
     }
 }

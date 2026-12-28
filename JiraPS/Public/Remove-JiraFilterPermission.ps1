@@ -44,7 +44,7 @@
             Get-JiraFilter -Id $Filter.Id -Connection $RequestContext -ErrorAction Stop
         }
 
-        Write-AtlassianVerboseMessage "Processing [$filterObject]"
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $filterObject)]"
 
         if ($PSCmdlet.ParameterSetName -eq 'All' -and -not $All) { throw 'Supply -All to remove every filter permission.' }
         $permissions = if ($PSCmdlet.ParameterSetName -eq 'Permission') { $Permission }

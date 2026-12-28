@@ -47,6 +47,7 @@
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
 

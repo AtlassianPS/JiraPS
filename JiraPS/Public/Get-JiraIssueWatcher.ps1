@@ -28,6 +28,8 @@
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
 
         foreach ($issue in $issueObj) {
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issue)]"
+
             $parameter = @{
                 URI    = "{0}/watchers" -f $issue.RestURL
                 Method = "GET"

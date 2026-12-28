@@ -55,10 +55,10 @@
                 }
             }
             "byIssue" {
-                Write-AtlassianVerboseMessage "Processing [$Issue]"
-
                 # Find the proper object for the Issue
                 $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+                Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
+
                 $attachments = Get-JiraIssueAttachment -Issue $IssueObj -Connection $RequestContext -ErrorAction Stop
 
                 if ($FileName) {

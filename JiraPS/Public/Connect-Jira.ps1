@@ -72,6 +72,8 @@
 
         # Read $Name, not $PSBoundParameters: PowerShell resets pipeline-bound variables per input object, but not the dictionary.
         $connectionName = if ($Name) { $Name } elseif ($Uri.IsAbsoluteUri) { $Uri.Host }
+        Write-AtlassianVerboseMessage "Processing [$connectionName]"
+
         # Copies, because each piped profile can have its own saved credential.
         $authenticationMode = $PSCmdlet.ParameterSetName
         $email = $EmailAddress

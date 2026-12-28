@@ -39,11 +39,11 @@
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($_group in $Group) {
-            Write-AtlassianVerboseMessage "Processing [$_group]"
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $_group)]"
             Confirm-JiraObjectOrigin -InputObject $_group -RequestContext $RequestContext
 
             foreach ($_user in $User) {
-                Write-AtlassianVerboseMessage "Processing [$_user]"
+                Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $_user)]"
 
                 $userObj = Resolve-JiraUser -InputObject $_user -RequestContext $RequestContext -ErrorAction Stop
                 if (($isCloud -and -not $userObj.AccountId) -or (-not $isCloud -and -not $userObj.Name)) {

@@ -64,6 +64,8 @@
     process {
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $User)]"
+
         $userObj = Resolve-JiraUser -InputObject $User -RequestContext $RequestContext -ErrorAction Stop
 
         $requestBody = @{}

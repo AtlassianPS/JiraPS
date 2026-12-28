@@ -36,7 +36,7 @@
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
 
         foreach ($watcherValue in $Watcher) {
-            Write-AtlassianVerboseMessage "Processing [$watcherValue]"
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $watcherValue)]"
 
             $user = Resolve-JiraUser -InputObject $watcherValue -RequestContext $RequestContext -ErrorAction Stop
             $identifier = if ($isCloud) { $user.AccountId } else { $user.Name }

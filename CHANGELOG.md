@@ -74,6 +74,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 - `Connect-Jira` sends the non-secret headers of a piped saved profile, registered with `Add-AtlassianServerConfiguration -Headers`, with every request to that profile's site, including Cloud site discovery.
   Requests to the Cloud API gateway and other hosts never carry them, and `Invoke-JiraMethod -Headers` overrides them for one request.
 - `-Verbose` reports the method, address, status and duration of each request, including failures, discovery and retries.
+  Commands also report their start, their end and each piped input, and `-Debug` shows their parameters.
+  `ConvertFrom-AtlassianDocumentFormat` stays silent, and the other `Convert*` commands do not report each input.
 - `-Debug` lists the query and the headers each request sends, after merging defaults, saved profile headers and `Invoke-JiraMethod -Headers`.
   Only the headers `Accept` and `Content-Type` show their values.
   The query shows JQL and other values, but redacts parameters whose names indicate credentials, such as `os_password`, `Authorization` and `api_key`.

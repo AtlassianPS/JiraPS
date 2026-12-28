@@ -36,11 +36,10 @@
             }
             '_Search' {
                 foreach ($_project in $Project) {
-                    Write-AtlassianVerboseMessage "Processing [$_project]"
-                    Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
-
                     $projectIdentifier = if ($_project.Key) { $_project.Key }
                     else { $_project.Id }
+                    Write-AtlassianVerboseMessage "Processing [$projectIdentifier]"
+                    Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
 
                     $parameter = @{
                         URI    = $resourceURi -f "/$projectIdentifier"

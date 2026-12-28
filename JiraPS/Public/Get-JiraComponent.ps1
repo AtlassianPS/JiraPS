@@ -33,13 +33,12 @@
         switch ($PSCmdlet.ParameterSetName) {
             "ByProject" {
                 foreach ($_project in $Project) {
-                    Write-AtlassianVerboseMessage "Processing [$_project]"
-                    Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
-
                     # The /project/{projectIdOrKey}/components endpoint accepts
                     # either a project key or a numeric ID, so we forward whichever
                     # the typed parameter has populated.
                     $projectIdent = if ($_project.Key) { $_project.Key } else { $_project.ID }
+                    Write-AtlassianVerboseMessage "Processing [$projectIdent]"
+                    Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
 
                     $parameter = @{
                         URI    = $resourceURi -f "/project/$projectIdent/components"

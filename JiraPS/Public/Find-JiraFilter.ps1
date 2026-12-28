@@ -101,6 +101,10 @@
         }
         if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey('Name')) {
             foreach ($_name in $Name) {
+                # A piped object also binds to Name as text, which can contain any of its properties.
+                $shownName = if ($null -ne $_ -and $_ -isnot [String] -and "$_" -eq $_name) { $_.GetType().Name } else { $_name }
+                Write-AtlassianVerboseMessage "Processing [$shownName]"
+
                 $parameter['GetParameter']['filterName'] = $_name
 
                 Write-Output (Invoke-JiraRequest -RequestContext $RequestContext @parameter | ConvertTo-JiraFilter)

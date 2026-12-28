@@ -44,11 +44,11 @@
             }
             '_Search' {
                 foreach ($_status in $Status) {
-                    Write-AtlassianVerboseMessage "Processing [$_status]"
-                    Confirm-JiraObjectOrigin -InputObject $_status -RequestContext $RequestContext
-
                     $statusIdentifier = if ($null -ne $_status.Id) { [String] $_status.Id }
                     else { $_status.Name }
+                    Write-AtlassianVerboseMessage "Processing [$statusIdentifier]"
+                    Confirm-JiraObjectOrigin -InputObject $_status -RequestContext $RequestContext
+
                     $encodedIdentifier = ConvertTo-URLEncoded -InputString $statusIdentifier
 
                     $parameter.URI = "$resourceUri/$encodedIdentifier"

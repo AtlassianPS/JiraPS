@@ -34,6 +34,8 @@
         $linksToRemove = switch ($PSCmdlet.ParameterSetName) {
             'ByIssue' {
                 foreach ($currentIssue in $Issue) {
+                    Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $currentIssue)]"
+
                     $resolvedIssue = if ($currentIssue.IssueLinks) {
                         Confirm-JiraObjectOrigin -InputObject $currentIssue -RequestContext $RequestContext
                         $currentIssue

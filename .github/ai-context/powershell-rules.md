@@ -109,12 +109,16 @@ Users opt in to messages by stream, so each stream answers one question:
 | Verbose | What is the command doing? | Each input it processes, each request with status and duration, cache use, choices such as the deployment type |
 | Debug | Why did it do that? | Bound parameters, query and header names, field resolution, fallbacks |
 
-- Keep `Function started` in `begin` and `Complete` in `end` of the public commands that write them, so a call that did nothing is still visible, for example with an empty pipeline.
-  Do not add them to `ConvertFrom-AtlassianDocumentFormat`, because JiraPS calls it for each returned text.
+- Public commands write `Function started` in `begin` and `Complete` in `end`, so a call that did nothing is still visible, for example with an empty pipeline.
+  They trace `$PSBoundParameters` once, in `process`, or in `end` when they take no pipeline input.
+  They write `Processing [$(Get-JiraIdentifier $object)]` for each piped input, never the text of an object that can have any type.
+  `DiagnosticTraces.Unit.Tests.ps1` checks this.
+  Exceptions: `ConvertFrom-AtlassianDocumentFormat` writes none of these, because JiraPS calls it for each returned text, and the other `Convert*` commands write no `Processing`.
+- Private functions write no start or end message.
 - Every other message contains a runtime value or a decision.
 - Write a message to one stream, not both.
 - Write per command, input or request, never per object that Jira returns.
-- Public commands trace `$PSBoundParameters` once, in `process` when they have that block.
+- Warnings do not start with the function name.
 - Do not pass `-Debug:$false` or `-Verbose:$false` to nested JiraPS commands, because that hides their requests.
 - Call `Write-AtlassianDebugMessage` and `Write-AtlassianVerboseMessage` from AtlassianPS.Configuration; they add the function name and time.
   Pass `-Cmdlet` only to write in the name of another function.

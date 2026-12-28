@@ -56,6 +56,8 @@
         }
 
         foreach ($_filter in $filters) {
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $_filter)]"
+
             $parameter = @{
                 URI    = $resourceURi -f $_filter.RestURL
                 Method = "POST"

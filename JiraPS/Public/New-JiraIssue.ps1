@@ -85,6 +85,8 @@
 
         Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
 
+        Write-AtlassianVerboseMessage "Processing [$Summary]"
+
         foreach ($item in @($Project, $IssueType, $Priority, $Reporter, $Assignee) + $FixVersion + $Components) {
             if ($item) { Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext }
         }
@@ -236,7 +238,9 @@
                 Write-Output (Get-JiraIssue -Key $result.Key -Connection $RequestContext)
             }
         }
-        Write-AtlassianVerboseMessage "Complete"
     }
 
+    end {
+        Write-AtlassianVerboseMessage "Complete"
+    }
 }

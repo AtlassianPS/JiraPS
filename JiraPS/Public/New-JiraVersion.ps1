@@ -55,6 +55,8 @@
     process {
         Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
 
+        Write-AtlassianVerboseMessage "Processing [$(if ($InputObject) { $InputObject.Name } else { $Name })]"
+
         $requestBody = @{}
         switch ($PSCmdlet.ParameterSetName) {
             'byObject' {

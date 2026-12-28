@@ -26,9 +26,12 @@
     process {
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
+        $issueIdentifier = if ($Issue.Key) { $Issue.Key } else { $Issue.Id }
+        Write-AtlassianVerboseMessage "Processing [$issueIdentifier]"
+
         Confirm-JiraObjectOrigin -InputObject $Issue -RequestContext $RequestContext
         $parameter = @{
-            URI    = $resourceURi -f $(if ($Issue.Key) { $Issue.Key } else { $Issue.Id })
+            URI    = $resourceURi -f $issueIdentifier
             Method = "GET"
         }
         $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter

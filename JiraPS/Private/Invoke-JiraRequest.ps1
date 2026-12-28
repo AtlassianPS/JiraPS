@@ -53,7 +53,7 @@
             Verbose            = $false
             Debug              = $false
         }
-        if ($traceDebug) { Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Debug }
+        if ($traceDebug) { Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } }
         $previousProtocol = Set-TlsLevel -Tls12
         $timer = [Diagnostics.Stopwatch]::StartNew()
         $outcome = 'no response'
@@ -158,7 +158,7 @@
         # Configuration writes a hashtable as its type name, so the query is traced as a string.
         $traceParameters.Remove('GetParameter')
         $traceParameters['Query'] = Protect-JiraQuery -Query $splat.Uri.Query
-        Write-AtlassianDebugMessage -BoundParameters $traceParameters -Debug
+        Write-AtlassianDebugMessage -BoundParameters $traceParameters
     }
 
     $timer = [Diagnostics.Stopwatch]::StartNew()

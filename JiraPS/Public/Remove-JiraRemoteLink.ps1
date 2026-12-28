@@ -29,13 +29,12 @@
     process {
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
-        Write-AtlassianVerboseMessage "Processing [$Issue]"
-
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         foreach ($_link in $Link) {
-            Write-AtlassianVerboseMessage "Processing [$_link]"
+            Write-AtlassianVerboseMessage "Processing [$($_link.Id)]"
             Confirm-JiraObjectOrigin -InputObject $_link -RequestContext $RequestContext
 
             $parameter = @{

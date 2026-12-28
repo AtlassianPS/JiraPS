@@ -33,7 +33,7 @@
         }
 
         foreach ($filter in $filters) {
-            Write-AtlassianVerboseMessage "Processing [$filter]"
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $filter)]"
 
             $parameter = @{
                 URI    = $filter.RestURL
