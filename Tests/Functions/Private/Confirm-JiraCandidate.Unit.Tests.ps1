@@ -19,6 +19,8 @@ InModuleScope JiraPS {
                     Content          = $Json
                     RawContentStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($Json))
                     Headers          = @{ 'Content-Type' = 'application/json' }
+                    # The mocks that call this function supply the requested $Uri.
+                    BaseResponse     = @{ ResponseUri = $Uri }
                 }
             }
         }
@@ -83,6 +85,78 @@ InModuleScope JiraPS {
             Should -Invoke Invoke-WebRequest -Exactly 2 -ParameterFilter {
                 $Uri.Host -eq 'api.atlassian.com' -and $Headers.Authorization -eq 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('user@example.com:sentinel-token'))
             }
+        }
+
+        It 'sends the API token only to the gateway when discovery is redirected' {
+            $script:metadata = '{"deploymentType":"Cloud"}'
+            $script:identity = '{"accountId":"validated-account"}'
+            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -ParameterFilter { $Uri.AbsolutePath -eq '/_edge/tenant_info' } {
+                $response = Get-ValidationWebResponse '{"cloudId":"11111111-1111-1111-1111-111111111111"}'
+                $response.BaseResponse = @{ ResponseUri = [Uri]'https://home.acme.example/_edge/tenant_info' }
+                $response
+            }
+
+            $connection = Connect-Jira -Name validation-redirect -Uri https://jira.acme.example -EmailAddress user@example.com -ApiToken sentinel-token
+            $null = Invoke-JiraMethod -Uri https://home.acme.example/rest/api/2/project -Connection $connection
+
+            $connection.Uri.Host | Should -Be 'jira.acme.example'
+            $connection.SiteUri.AbsoluteUri | Should -Be 'https://home.acme.example/'
+            { Invoke-JiraMethod -Uri https://foreign.example.com/rest/api/2/project -Connection $connection } | Should -Throw '*does not belong*'
+            Should -Invoke 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -Exactly 1 -ParameterFilter {
+                $Uri.Host -eq 'jira.acme.example' -and -not $Headers.Authorization -and -not $Credential -and -not $WebSession
+            }
+            Should -Invoke Invoke-WebRequest -Exactly 3 -ParameterFilter {
+                $Uri.Host -eq 'api.atlassian.com' -and $Headers.Authorization -and $MaximumRedirection -eq 0
+            }
+            Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Host -ne 'api.atlassian.com' -and $Headers.Authorization }
+        }
+
+        It 'trusts the address that answered a redirect but not the redirecting one when Jira reports <Reported>' -ForEach @(
+            @{ Reported = 'a third address'; BaseUrl = 'https://acme.atlassian.net'; SiteUri = 'https://acme.atlassian.net/'; Trusted = 'https://home.acme.example', 'https://acme.atlassian.net'; Foreign = @('https://jira.acme.example') }
+            @{ Reported = 'no address'; BaseUrl = $null; SiteUri = 'https://home.acme.example/'; Trusted = @('https://home.acme.example'); Foreign = 'https://jira.acme.example', 'https://acme.atlassian.net' }
+        ) {
+            $script:metadata = @{ deploymentType = 'Cloud'; baseUrl = $BaseUrl } | ConvertTo-Json -Compress
+            $script:identity = '{"accountId":"validated-account"}'
+            Mock 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -ParameterFilter { "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' } {
+                $response = Get-ValidationWebResponse '{"cloudId":"11111111-1111-1111-1111-111111111111"}'
+                $response.BaseResponse = @{ ResponseUri = [Uri]'https://home.acme.example/_edge/tenant_info' }
+                $response
+            }
+            $savedServer = [PSCustomObject]@{ Name = 'validation-redirect'; Type = 'Jira'; Uri = 'https://jira.acme.example' }
+            $opened = $savedServer | Connect-Jira -EmailAddress user@example.com -ApiToken sentinel-token
+
+            # Commands get the connection from the registry, so it must keep the discovered address there and through the pipeline.
+            $listed = Get-JiraConnection | Where-Object Name -EQ 'validation-redirect'
+            $selected = Get-JiraConnection -Name validation-redirect | Select-JiraConnection
+            $listed.Uri.AbsoluteUri | Should -Be 'https://jira.acme.example/'
+            $listed.SiteUri.AbsoluteUri | Should -Be $SiteUri
+            foreach ($connection in $opened, $listed, $selected, (Get-JiraConnection -Default)) {
+                foreach ($link in $Trusted) {
+                    (Resolve-JiraResourceUri -Uri "$link/rest/api/2/project" -RequestContext $connection).AbsoluteUri |
+                        Should -Be 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111/rest/api/2/project'
+                    $objects = [AtlassianPS.JiraPS.Field]@{ Id = 'summary'; SourceUri = $link }, [AtlassianPS.JiraPS.Version]@{ Id = '1'; RestUrl = "$link/rest/api/2/version/1" }
+                    foreach ($object in $objects) { { Confirm-JiraObjectOrigin -InputObject $object -RequestContext $connection } | Should -Not -Throw }
+                }
+                foreach ($link in $Foreign) {
+                    $objects = [AtlassianPS.JiraPS.Field]@{ Id = 'summary'; SourceUri = $link }, [AtlassianPS.JiraPS.Version]@{ Id = '1'; RestUrl = "$link/rest/api/2/version/1" }
+                    foreach ($object in $objects) { { Confirm-JiraObjectOrigin -InputObject $object -RequestContext $connection } | Should -Throw -ErrorId 'JiraObjectOrigin.OtherConnection' }
+                }
+            }
+            Should -Invoke Invoke-WebRequest -Exactly 3
+
+            foreach ($link in $Foreign) {
+                { Invoke-JiraMethod -Uri "$link/rest/api/2/project" } | Should -Throw '*does not belong*'
+                { Invoke-JiraMethod -Uri "$link/rest/api/2/project" -Connection validation-redirect } | Should -Throw '*does not belong*'
+            }
+            Should -Invoke Invoke-WebRequest -Exactly 3
+            foreach ($link in $Trusted) { $null = Invoke-JiraMethod -Uri "$link/rest/api/2/project" -Connection validation-redirect }
+            Should -Invoke Invoke-WebRequest -Exactly (2 + $Trusted.Count) -ParameterFilter { $Uri.Host -eq 'api.atlassian.com' -and $Headers.Authorization }
+            Should -Invoke Invoke-WebRequest -Exactly (3 + $Trusted.Count)
+
+            # The configured address still identifies the connection, so the same user can renew it.
+            $renewed = $savedServer | Connect-Jira -EmailAddress user@example.com -ApiToken renewed-token
+            $opened.State | Should -Be 'Disconnected'
+            (Get-JiraConnection -Name validation-redirect).InstanceId | Should -Be $renewed.InstanceId
         }
 
         It 'uses explicit gateway resources without site metadata: <Self>' -ForEach @(

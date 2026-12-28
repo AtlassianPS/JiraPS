@@ -266,7 +266,8 @@ Failed discovery does not fall back to Data Center or change the existing defaul
 Atlassian [does not accept API tokens on custom domains](https://jira.atlassian.com/browse/AX-649), so JiraPS never sends requests for issues or other data there.
 With `-ApiToken`, the custom domain receives only the request for the cloudId, without credentials.
 With `-Credential`, it also receives the first request, which returns the `atlassian.net` address of the site; all later requests go to that address.
-If your company's address only redirects to the site, supply the address your browser shows after you open Jira.
+With `-ApiToken`, you can also supply an address that redirects to the site.
+If that fails, or with `-Credential` or a saved server that has headers, supply the address your browser shows after you open Jira.
 
 | Connection property | Meaning |
 | --- | --- |
@@ -274,7 +275,9 @@ If your company's address only redirects to the site, supply the address your br
 | CloudId | Non-secret identifier returned by site discovery |
 
 The gateway route survives leading-slash resources, nested lookups, retries and pagination.
-REST URLs that name the address you connected to, or the site address that Jira reports, are translated to the same gateway.
+JiraPS accepts REST links and objects from the site that answered discovery and the site address Jira reports.
+It sends requests for both through the same gateway.
+An address that only redirects to the site can belong to another Jira installation, so JiraPS rejects links and objects from that address.
 Another cloudId, another product path, an unexpected origin or an encoded path escape is rejected before authentication is attached.
 JiraPS infers no token kind from its length or prefix, and never retries a request against another authentication endpoint.
 

@@ -162,7 +162,8 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
   Both addresses can share a host, such as `https://jira.example.com` and `https://jira.example.com/tracker`.
   `Connect-Jira` warns when two connections with different addresses name the same site, because one can be a copy of the other.
 - `Connect-Jira` accepts the custom domain of a Jira Cloud site and sends requests where Atlassian accepts API tokens.
-  Commands accept links and objects that name either the custom domain or the `atlassian.net` address of the site.
+  With `-ApiToken`, it also accepts an address that redirects to the site.
+  Commands accept links and objects that name either the custom domain or the `atlassian.net` address of the site, but not an address that only redirects to it.
 - `Connect-Jira` names the `atlassian.net` site when the endpoint is a Jira Cloud custom domain, where Atlassian does not support API tokens.
 - JiraPS v3 imports into a process that loaded JiraPS v2, and import errors list the AtlassianPS.Configuration versions that are loaded.
 - `Get-JiraIssue` rejects other Jira object types before a piped version ID can select an unrelated issue.
