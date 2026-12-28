@@ -62,7 +62,8 @@ InModuleScope JiraPS {
             $result.BaseUri.AbsoluteUri | Should -Be 'https://api.atlassian.com/ex/jira/11111111-1111-1111-1111-111111111111'
             $result.SiteUri.AbsoluteUri | Should -Be 'https://home.acme.example/'
             Should -Invoke 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -Exactly 1 -ParameterFilter {
-                "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' -and $MaximumRedirection -eq 1
+                "$Uri" -eq 'https://jira.acme.example/_edge/tenant_info' -and
+                $MaximumRedirection -eq 1
             }
         }
 

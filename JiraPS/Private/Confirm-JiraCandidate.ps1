@@ -22,7 +22,10 @@
     $endpoint = Resolve-JiraEndpoint -Uri $Candidate.BaseUri -ApiToken:($Candidate.AuthenticationMode -eq 'ApiToken') -Headers $Candidate.GetRequestHeaders($Candidate.BaseUri)
     $Candidate.SetEndpoint($endpoint.BaseUri, $endpoint.SiteUri, $endpoint.CloudId)
     # The address Jira reports can replace SiteUri below, so the connection keeps the address that answered a redirect.
-    if ($endpoint.SiteUri -and $endpoint.SiteUri.GetLeftPart('Authority') -ne $Candidate.Uri.GetLeftPart('Authority')) {
+    if (
+        $endpoint.SiteUri -and
+        $endpoint.SiteUri.GetLeftPart('Authority') -ne $Candidate.Uri.GetLeftPart('Authority')
+    ) {
         $Candidate | Add-Member -NotePropertyName DiscoveredUri -NotePropertyValue $endpoint.SiteUri
     }
 

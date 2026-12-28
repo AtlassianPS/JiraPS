@@ -66,8 +66,14 @@
             throw 'Expected a successful JSON discovery response.'
         }
         # Windows PowerShell and PowerShell 7 keep the final address in different properties.
-        $responseUri = if ($response.BaseResponse.ResponseUri) { $response.BaseResponse.ResponseUri } else { $response.BaseResponse.RequestMessage.RequestUri }
-        return ($response.Content | ConvertFrom-Json -ErrorAction Stop | Add-Member -NotePropertyName ResponseUri -NotePropertyValue $responseUri -Force -PassThru)
+        $responseUri = if ($response.BaseResponse.ResponseUri) {
+            $response.BaseResponse.ResponseUri
+        }
+        else {
+            $response.BaseResponse.RequestMessage.RequestUri
+        }
+        $result = $response.Content | ConvertFrom-Json -ErrorAction Stop
+        return ($result | Add-Member -NotePropertyName ResponseUri -NotePropertyValue $responseUri -Force -PassThru)
     }
 
     # A candidate connection only proves its credentials before it is registered.

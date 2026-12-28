@@ -44,7 +44,17 @@
             $tenant = Invoke-JiraRequest -Uri $discoveryUri -Headers $Headers -Discovery
             $site = [Uri]$tenant.ResponseUri
             $id = [Guid]::Empty
-            if ($site.Scheme -ne 'https' -or $site.PathAndQuery -cne $discoveryUri.PathAndQuery -or -not $tenant.cloudId -or -not [Guid]::TryParse([String]$tenant.cloudId, [ref]$id) -or $id -eq [Guid]::Empty) {
+            if (
+                $site.Scheme -ne 'https' -or
+                $site.PathAndQuery -cne $discoveryUri.PathAndQuery
+            ) {
+                throw 'Unsupported redirect.'
+            }
+            if (
+                -not $tenant.cloudId -or
+                -not [Guid]::TryParse([String]$tenant.cloudId, [ref]$id) -or
+                $id -eq [Guid]::Empty
+            ) {
                 throw 'Invalid cloudId response.'
             }
         }

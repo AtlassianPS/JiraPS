@@ -103,10 +103,15 @@ InModuleScope JiraPS {
             $connection.SiteUri.AbsoluteUri | Should -Be 'https://home.acme.example/'
             { Invoke-JiraMethod -Uri https://foreign.example.com/rest/api/2/project -Connection $connection } | Should -Throw '*does not belong*'
             Should -Invoke 'Microsoft.PowerShell.Utility\Invoke-WebRequest' -Exactly 1 -ParameterFilter {
-                $Uri.Host -eq 'jira.acme.example' -and -not $Headers.Authorization -and -not $Credential -and -not $WebSession
+                $Uri.Host -eq 'jira.acme.example' -and
+                -not $Headers.Authorization -and
+                -not $Credential -and
+                -not $WebSession
             }
             Should -Invoke Invoke-WebRequest -Exactly 3 -ParameterFilter {
-                $Uri.Host -eq 'api.atlassian.com' -and $Headers.Authorization -and $MaximumRedirection -eq 0
+                $Uri.Host -eq 'api.atlassian.com' -and
+                $Headers.Authorization -and
+                $MaximumRedirection -eq 0
             }
             Should -Invoke Invoke-WebRequest -Exactly 0 -ParameterFilter { $Uri.Host -ne 'api.atlassian.com' -and $Headers.Authorization }
         }
