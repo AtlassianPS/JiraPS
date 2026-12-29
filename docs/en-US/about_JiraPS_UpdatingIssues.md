@@ -36,8 +36,8 @@ Set-JiraIssue TEST-1 -Assignee '5b10a2844c20165700ede21g'
 $issue = Get-JiraIssue TEST-1
 $issue | Set-JiraIssue -Summary "$($issue.Summary) (Modified by PowerShell)"
 
-# Change the issue's summary and add a comment for that change
-$issue | Set-JiraIssue -Summary "New Summary" -AddComment "Changed summary for testing"
+# Save the revised summary and reproduction notes in one edit
+Set-JiraIssue -Issue TEST-1 -Summary 'Export fails for empty reports' -AddComment 'Reproduced with zero rows in both CSV and PDF.'
 ```
 
 > **Note**: On Jira Cloud, user fields like `-Assignee` require an `accountId` instead of a username due to GDPR requirements. Use `Get-JiraUser` to find account IDs.
@@ -112,10 +112,13 @@ Get-JiraIssue TEST-1 | Add-JiraIssueComment "Current PowerShell processes:`n$com
 > The deprecated `Format-Jira` alias is removed in v3.
 > Use `ConvertTo-JiraTable`.
 
-Comments can also be added while changing other fields of issues, e.g. the assignee:
+Use `-AddComment` with `-Assignee` to explain why you're taking an issue.
+JiraPS posts the note before it changes the assignee.
+If the assignment fails, check for the note before retrying.
 
 ```powershell
-Set-JiraIssue -Issue TEST-1 -Assignee "John" -Addcomment "Dear mr. Doe, please review this issue.Thx"
+$me = Get-JiraUser
+Set-JiraIssue -Issue TEST-1 -Assignee $me -AddComment 'I can reproduce the timeout on my test server.'
 ```
 
 ## Issue Transitions

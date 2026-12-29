@@ -89,10 +89,11 @@ This example sets the assignee of Jira issue TEST-01 to the project's default as
 ### Example 5
 
 ```powershell
-Set-JiraIssue -Issue TEST-01 -Assignee 'joe' -AddComment 'Dear [~joe], please review.'
+Set-JiraIssue -Issue OPS-42 -Unassign -AddComment 'Returned to the queue for the next shift.'
 ```
 
-This example assigns the Jira issue TEST-01 to 'joe' and adds a comment at one.
+This example records the reason for returning OPS-42 to the queue and clears its assignee.
+JiraPS sends the comment and the assignee change in separate requests.
 
 ### Example 6
 
@@ -119,7 +120,7 @@ You can read more about splatting in: about_Splatting
 
 ### -AddComment
 
-Add a comment to the issue along with other changes.
+Post a comment on its own or include it in an issue edit.
 
 ```yaml
 Type: String

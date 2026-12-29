@@ -360,13 +360,18 @@ InModuleScope JiraPS {
             }
 
             Context "Comment Addition" {
-                It "Adds a comment using the -AddComment parameter" {
-                    { Set-JiraIssue -Issue "IT-3676" -AddComment "test comment" } | Should -Not -Throw
+                It "sends the summary and a plain-text comment in one Data Center request" {
+                    Set-JiraIssue -Issue 'IT-3676' -Summary 'Export failed' -AddComment 'See "export.log"'
 
-                    $regexString = '"comment\":[\s\n]*\[[\s\n]*\{[\s\n]*\"add\":[\s\n]*\{[\s\n]*\"body\":\s*\"test comment\"'
-
-                    Should -Invoke -CommandName Invoke-JiraRequest -ModuleName JiraPS -Exactly -Times 1 -ParameterFilter {
-                        $Body -match $regexString
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1 -ParameterFilter {
+                        $update = ($Body | ConvertFrom-Json).update
+                        $Method -eq 'Put' -and
+                        $URI -eq "$jiraServer/rest/api/2/issue/41701" -and
+                        $update.summary[0].set -eq 'Export failed' -and
+                        $update.comment -is [array] -and
+                        $update.comment.Count -eq 1 -and
+                        $update.comment[0].add.body -ceq 'See "export.log"'
                     }
                 }
             }
