@@ -14,22 +14,32 @@
         $Default
     )
 
-    switch ($PSCmdlet.ParameterSetName) {
-        'Name' {
-            $connection = Invoke-JiraConnectionRegistry -Method Find -ArgumentList $Name
-            if ($connection) { $connection }
-            else {
-                WriteError -ExceptionType 'System.Management.Automation.ItemNotFoundException' `
-                    -Message "No Jira connection is named '$Name'." `
-                    -ErrorId 'JiraConnection.NotFound' `
-                    -Category ObjectNotFound `
-                    -TargetObject $Name `
-                    -Cmdlet $PSCmdlet
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
+    }
+
+    end {
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+
+        switch ($PSCmdlet.ParameterSetName) {
+            'Name' {
+                $connection = Invoke-JiraConnectionRegistry -Method Find -ArgumentList $Name
+                if ($connection) { $connection }
+                else {
+                    WriteError -ExceptionType 'System.Management.Automation.ItemNotFoundException' `
+                        -Message "No Jira connection is named '$Name'." `
+                        -ErrorId 'JiraConnection.NotFound' `
+                        -Category ObjectNotFound `
+                        -TargetObject $Name `
+                        -Cmdlet $PSCmdlet
+                }
             }
+            'Default' {
+                if ($Default) { (AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira).Default }
+            }
+            default { Invoke-JiraConnectionRegistry -Method List }
         }
-        'Default' {
-            if ($Default) { (AtlassianPS.Configuration\Get-AtlassianConnectionRegistry -Product Jira).Default }
-        }
-        default { Invoke-JiraConnectionRegistry -Method List }
+
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

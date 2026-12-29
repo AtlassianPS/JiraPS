@@ -16,7 +16,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -24,8 +24,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         $filters = foreach ($item in $Filter) {
             Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
@@ -36,11 +35,12 @@
         }
 
         foreach ($_filter in $filters) {
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $_filter)]"
+
             $parameter = @{
                 URI    = $resourceURi -f $_filter.RestURL
                 Method = "GET"
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
             ConvertTo-JiraFilterPermission -InputObject $result -SourceUri (Get-JiraSourceUri -RequestContext $RequestContext)
@@ -48,6 +48,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

@@ -3,5 +3,15 @@
     [CmdletBinding()]
     param()
 
-    $script:JiraResponseHeaderLogConfiguration
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
+    }
+
+    end {
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+
+        $script:JiraResponseHeaderLogConfiguration
+
+        Write-AtlassianVerboseMessage "Complete"
+    }
 }

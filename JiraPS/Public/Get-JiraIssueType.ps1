@@ -18,8 +18,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianVerboseMessage "Function started"
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -28,8 +27,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($_issueType in $IssueType) { Confirm-JiraObjectOrigin -InputObject $_issueType -RequestContext $RequestContext }
 
@@ -41,7 +39,6 @@
                 CacheExpiry = [TimeSpan]::FromHours(1)
                 BypassCache = $Refresh
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
             $allIssueTypes = @(ConvertTo-JiraIssueType -InputObject $result)
         }
@@ -49,8 +46,7 @@
         if ($PSCmdlet.ParameterSetName -eq '_All') { Write-Output $allIssueTypes }
         else {
             foreach ($_issueType in $IssueType) {
-                AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_issueType]"
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_issueType [$_issueType]"
+                Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $_issueType)]"
 
                 $allIssueTypes | Where-Object -FilterScript {
                     if ($null -ne $_issueType.Id) { $_.Id -eq $_issueType.Id }
@@ -61,6 +57,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

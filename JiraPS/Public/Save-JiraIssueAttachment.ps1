@@ -17,6 +17,8 @@
     )
 
     begin {
+        Write-AtlassianVerboseMessage "Function started"
+
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
         $provider = $null
         $drive = $null
@@ -28,10 +30,15 @@
             throw 'The destination directory must exist.'
         }
     }
+
     process {
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+
         if (-not $isDirectory -and ($Attachment.Count -gt 1 -or $fileDestinationUsed)) { throw 'Use a directory destination when saving multiple attachments.' }
         $fileDestinationUsed = $true
         foreach ($item in $Attachment) {
+            Write-AtlassianVerboseMessage "Processing [$item]"
+
             if (-not $item.FileName -or $item.FileName -in @('.', '..') -or $item.FileName -match '[/\\]') {
                 throw 'Attachment must contain a file name without path separators.'
             }
@@ -50,5 +57,9 @@
                 Get-Item -LiteralPath $filename -ErrorAction Stop
             }
         }
+    }
+
+    end {
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

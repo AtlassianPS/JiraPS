@@ -15,12 +15,19 @@
         [Object]$Connection
     )
 
-    begin { $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters }
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
+
+        $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
+    }
+
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($item in $Issue) {
             $issueObject = Resolve-JiraIssueObject -InputObject $item -RequestContext $requestContext
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObject)]"
+
             $action = if ($IncludeSubTasks) { 'Remove issue and sub-tasks' } else { 'Remove issue' }
             if ($PSCmdlet.ShouldProcess("$($issueObject.Key) on connection '$($requestContext.Name)'", $action)) {
                 $parameters = @{
@@ -31,5 +38,9 @@
                 $null = Invoke-JiraRequest -RequestContext $requestContext @parameters
             }
         }
+    }
+
+    end {
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

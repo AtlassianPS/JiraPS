@@ -30,11 +30,12 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianVerboseMessage "Function started"
     }
 
     process {
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+
         $typeRef = [AtlassianPS.JiraPS.IssueLinkTypeRef]@{ RestUrl = $LinkType.RestUrl }
         if ($LinkType.Name) { $typeRef.Name = $LinkType.Name }
         if ($LinkType.Id) { $typeRef.Id = $LinkType.Id }
@@ -87,6 +88,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

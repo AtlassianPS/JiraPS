@@ -14,7 +14,6 @@
     process {
         foreach ($i in $InputObject) {
             if ($null -eq $i) { continue }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to URI map"
 
             $result = [System.Collections.Generic.Dictionary[string, uri]]::new()
             if ($i -is [System.Collections.IDictionary]) {

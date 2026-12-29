@@ -58,7 +58,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -78,18 +78,18 @@
         }
 
         if ($UseDefaultAssignee) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "-UseDefaultAssignee passed. Issue will be assigned to the default assignee."
+            Write-AtlassianDebugMessage "-UseDefaultAssignee passed. Issue will be assigned to the default assignee."
             $assigneeString = "-1"
             $validAssignee = $true
         }
         elseif ($Unassign) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "-Unassign passed. Issue will be unassigned."
+            Write-AtlassianDebugMessage "-Unassign passed. Issue will be unassigned."
             $assigneeString = $null
             $validAssignee = $true
         }
         elseif ($assigneeProvided) {
             if ($assigneeObj = Resolve-JiraUser -InputObject $Assignee -RequestContext $RequestContext) {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
+                Write-AtlassianDebugMessage "User found (name=[$($assigneeObj.Name)],RestUrl=[$($assigneeObj.RestUrl)])"
                 $validAssignee = $true
             }
             else {
@@ -110,14 +110,11 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description, AddComment) -Cmdlet $PSCmdlet
-
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$Issue]"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$Issue [$Issue]"
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description, AddComment)
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         $issueProps = @{
             'update' = @{}
@@ -158,9 +155,6 @@
         }
 
         if ($Fields) {
-
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Resolving `$Fields against edit metadata"
-
             # Fetch edit metadata to resolve field names/IDs in the context of this
             # specific issue. Falls back to Get-JiraField when a field is not present
             # in the scoped edit metadata (e.g. the field exists in Jira but is not
@@ -174,10 +168,10 @@
             # "only when name lookup fails" strategy would still need it for
             # Cloud deployments. The extra call is therefore accepted.
             $scopedMeta = try {
-                Get-JiraIssueEditMetadata -Issue $issueObj.Key -Connection $RequestContext -ErrorAction Stop -Debug:$false
+                Get-JiraIssueEditMetadata -Issue $issueObj.Key -Connection $RequestContext -ErrorAction Stop
             }
             catch {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Edit metadata unavailable for $($issueObj.Key): $_"
+                Write-AtlassianDebugMessage "Edit metadata unavailable for $($issueObj.Key): $_"
                 @()
             }
 
@@ -186,7 +180,7 @@
                     -ScopedMeta $scopedMeta `
                     -IsCloud $isCloud `
                     -ScopedContext 'edit metadata' `
-                    -FallbackFieldFetcher { Get-JiraField -Connection $RequestContext -ErrorAction Stop -Debug:$false }) {
+                    -FallbackFieldFetcher { Get-JiraField -Connection $RequestContext -ErrorAction Stop }) {
                 $issueProps.update[$assignment.Id] = @(@{ 'set' = $assignment.Value })
             }
         }
@@ -197,15 +191,13 @@
         $updated = $false
         $SkipNotificationParams = @{}
         if ($SkipNotification) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Skipping notification for watchers"
+            Write-AtlassianVerboseMessage "Skipping notification for watchers"
             $SkipNotificationParams = @{ notifyUsers = "false" }
         }
 
         $issueRestUrl = ConvertTo-JiraRestApiV3Url -Url $issueObj.RestUrl -IsCloud $isCloud
 
         if ( @($issueProps.update.Keys).Count -gt 0 ) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Updating issue fields"
-
             $parameter = @{
                 URI          = $issueRestUrl
                 Method       = "PUT"
@@ -213,7 +205,6 @@
 
                 GetParameter = $SkipNotificationParams
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Updating Issue")) {
                 $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
                 $updated = $true
@@ -221,7 +212,6 @@
         }
 
         if ($assigneeProps) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Updating issue assignee"
             # Jira handles assignee differently; you can't change it from the default "edit issues" screen unless
             # you customize the "Edit Issue" screen.
 
@@ -232,7 +222,6 @@
 
                 GetParameter = $SkipNotificationParams
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'", "Updating Issue [Assignee] from JIRA")) {
                 $null = Invoke-JiraRequest -RequestContext $RequestContext @parameter -ErrorAction Stop
                 $updated = $true
@@ -243,6 +232,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

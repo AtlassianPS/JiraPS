@@ -27,6 +27,8 @@
     )
 
     begin {
+        Write-AtlassianVerboseMessage "Function started"
+
         if ($PSCmdlet.ParameterSetName -in @('Self', 'User') -and @('First', 'Skip', 'IncludeTotalCount' | Where-Object { $PSBoundParameters.ContainsKey($_) }).Count) {
             throw 'User paging parameters require -Query or -All.'
         }
@@ -39,7 +41,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         switch ($PSCmdlet.ParameterSetName) {
             'Self' {
@@ -48,6 +50,8 @@
             }
             'User' {
                 foreach ($item in $User) {
+                    Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $item)]"
+
                     Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext
                     $identifier = if ($isCloud -and $item.AccountId) { $item.AccountId } else { $item.Name }
                     if (-not $identifier -or ($isCloud -and $item.RestUrl -and -not $item.AccountId)) {
@@ -90,5 +94,9 @@
                 }
             }
         }
+    }
+
+    end {
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

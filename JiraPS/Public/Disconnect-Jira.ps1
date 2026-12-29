@@ -19,8 +19,14 @@
         $All
     )
 
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
+    }
+
     # Every branch acts in process, so an empty upstream pipeline disconnects nothing.
     process {
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+
         if ($PSCmdlet.ParameterSetName -eq 'All' -and -not $All) { throw 'All must be enabled explicitly.' }
 
         $targets = switch ($PSCmdlet.ParameterSetName) {
@@ -34,6 +40,8 @@
         }
 
         foreach ($target in $targets) {
+            Write-AtlassianVerboseMessage "Processing [$target]"
+
             if ($PSCmdlet.ShouldProcess($target.ToString(), 'Disconnect Jira')) {
                 Invoke-JiraConnectionRegistry -Method Disconnect -ArgumentList $target
                 if ($script:JiraCache) {
@@ -43,5 +51,9 @@
                 }
             }
         }
+    }
+
+    end {
+        Write-AtlassianVerboseMessage "Complete"
     }
 }
