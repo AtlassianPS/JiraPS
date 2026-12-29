@@ -20,17 +20,17 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         $parameter = @{
             URI               = "{0}/comment" -f $issueObj.RestURL
@@ -46,11 +46,10 @@
             IncludeTotalCount = $PSCmdlet.PagingParameters.IncludeTotalCount
         }
 
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
         Invoke-JiraRequest -RequestContext $RequestContext @parameter
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

@@ -15,11 +15,6 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
-
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
-
         $responseBody = $null
         if ($PSVersionTable.PSEdition -eq 'Core') { $responseBody = $Exception.ErrorDetails.Message }
         elseif ($Exception.Exception.Response) {
@@ -42,12 +37,9 @@
         if ($responseBody) {
             # Clear the body in case it is not a JSON (but rather html)
             if ($responseBody -match "^[\s\t]*\<html\>") {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Content is HTML - replacing it with a generic json"
+                Write-AtlassianDebugMessage "The HTTP $([int]$StatusCode) response is HTML instead of JSON. Reporting a generic error."
                 $responseBody = '{"errorMessages": "Invalid server response. HTML returned."}'
             }
-
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Retrieved body of HTTP response for more information about the error (`$responseBody)"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Got the following error as `$responseBody"
 
             try {
                 $responseObject = ConvertFrom-Json -InputObject $responseBody -ErrorAction Stop
@@ -97,7 +89,7 @@
                 }
             }
             catch [ArgumentException] {
-                AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "`$responseBody could not be converted from JSON"
+                Write-AtlassianDebugMessage "The HTTP $([int]$StatusCode) response is not JSON. Reporting its text as the error."
                 $writeErrorSplat = @{
                     Exception    = $exception
                     ErrorId      = $errorId
@@ -121,7 +113,7 @@
             }
         }
         else {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Response had no Body. Using `$StatusCode for generic error"
+            Write-AtlassianDebugMessage "The HTTP $([int]$StatusCode) response has no body. Reporting its status as the error."
             $writeErrorSplat = @{
                 Exception = $exception
                 ErrorId   = $errorId
@@ -131,7 +123,5 @@
             }
             WriteError @writeErrorSplat
         }
-
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function ended"
     }
 }

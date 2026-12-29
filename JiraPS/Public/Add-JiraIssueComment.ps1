@@ -35,7 +35,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -43,11 +43,11 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment) -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment)
 
         # Find the proper object for the Issue
         $issueObj = Resolve-JiraIssueObject -InputObject $Issue -RequestContext $RequestContext
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $issueObj)]"
 
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
 
@@ -72,7 +72,6 @@
             Method = "POST"
             Body   = ConvertTo-Json -InputObject $requestBody -Depth 20
         }
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
         if ($PSCmdlet.ShouldProcess("$($issueObj.Key) on connection '$($RequestContext.Name)'")) {
             $rawResult = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
@@ -81,6 +80,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

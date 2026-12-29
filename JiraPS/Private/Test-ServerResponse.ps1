@@ -25,12 +25,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Checking HTTP Response"
-
         if ($InputObject.Headers -and $InputObject.Headers[$loginReasonKey]) {
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Checking response headers for authentication errors"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Investigating `$InputObject.Headers['$loginReasonKey']"
-
             $loginReason = $InputObject.Headers[$loginReasonKey] -split ","
 
             switch ($true) {
@@ -78,8 +73,6 @@
                 503 { "Service Unavailable" }
                 default { "Recoverable Error" }
             }
-            AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Got `"$statusCode - $statusName`". Checking retry"
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "#Retry: $RetryCount / $MaxRetries"
 
             if ($RetryCount -lt $MaxRetries) {
                 $_retryAfter = if ($InputObject.Headers -and $InputObject.Headers['Retry-After']) {
@@ -101,11 +94,11 @@
                         $rateLimitInfo += "$($InputObject.Headers['X-RateLimit-FillRate']) tokens per $($InputObject.Headers['X-RateLimit-Interval-Seconds'])s"
                     }
                     if ($rateLimitInfo.Count -gt 0) {
-                        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Rate limit details: $($rateLimitInfo -join ', ')"
+                        Write-AtlassianVerboseMessage "Rate limit details: $($rateLimitInfo -join ', ')"
                     }
                 }
 
-                Write-Warning "[$($MyInvocation.MyCommand.Name)] $statusName (HTTP $statusCode). Retrying in $([math]::Round($_retryAfter, 1)) seconds (attempt $($RetryCount + 1) of $MaxRetries)."
+                Write-Warning "$statusName (HTTP $statusCode). Retrying in $([math]::Round($_retryAfter, 1)) seconds (attempt $($RetryCount + 1) of $MaxRetries)."
                 Start-Sleep -Seconds $_retryAfter
                 return $true
             }

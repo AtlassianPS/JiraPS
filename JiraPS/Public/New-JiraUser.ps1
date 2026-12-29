@@ -20,8 +20,12 @@
         [Object]$Connection
     )
 
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
+    }
+
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
         $isCloud = Test-JiraCloudServer -RequestContext $requestContext
@@ -44,5 +48,9 @@
             $result = Invoke-JiraRequest -RequestContext $requestContext -Uri "/rest/api/$apiVersion/user" -Method Post -Body $body
             ConvertTo-JiraUser -InputObject $result
         }
+    }
+
+    end {
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

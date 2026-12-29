@@ -47,8 +47,12 @@
         $Connection
     )
 
+    begin {
+        Write-AtlassianVerboseMessage "Function started"
+    }
+
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         if (-not $Paging -and @('PageSize', 'First', 'Skip', 'IncludeTotalCount' | Where-Object { $PSBoundParameters.ContainsKey($_) }).Count) {
             throw 'PageSize, First, Skip and IncludeTotalCount require -Paging.'
@@ -85,5 +89,9 @@
         }
         if ($OutFile) { $request['OutFile'] = $OutFile }
         Invoke-JiraRequest @request
+    }
+
+    end {
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

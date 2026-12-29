@@ -20,7 +20,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -28,26 +28,22 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         switch ($PSCmdlet.ParameterSetName) {
             "ByProject" {
                 foreach ($_project in $Project) {
-                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_project]"
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_project [$_project]"
-                    Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
-
                     # The /project/{projectIdOrKey}/components endpoint accepts
                     # either a project key or a numeric ID, so we forward whichever
                     # the typed parameter has populated.
                     $projectIdent = if ($_project.Key) { $_project.Key } else { $_project.ID }
+                    Write-AtlassianVerboseMessage "Processing [$projectIdent]"
+                    Confirm-JiraObjectOrigin -InputObject $_project -RequestContext $RequestContext
 
                     $parameter = @{
                         URI    = $resourceURi -f "/project/$projectIdent/components"
                         Method = "GET"
                     }
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                     Write-Output (ConvertTo-JiraComponent -InputObject $result)
@@ -55,14 +51,12 @@
             }
             "ByID" {
                 foreach ($_id in $ComponentId) {
-                    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Processing [$_id]"
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Processing `$_id [$_id]"
+                    Write-AtlassianVerboseMessage "Processing [$_id]"
 
                     $parameter = @{
                         URI    = $resourceURi -f "/component/$_id"
                         Method = "GET"
                     }
-                    AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
                     $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
                     Write-Output (ConvertTo-JiraComponent -InputObject $result)
@@ -72,6 +66,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

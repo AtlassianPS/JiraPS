@@ -61,7 +61,7 @@
         catch {
             throw "Jira Cloud discovery failed at /_edge/tenant_info on $($Uri.Host). Use the address your browser shows after Jira opens. API tokens work only with Jira Cloud. For Jira Data Center, use -PersonalAccessToken."
         }
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Message "Jira Cloud site $($site.Host) uses the gateway for cloudId $id." -Cmdlet $PSCmdlet -Verbose:($VerbosePreference -notin 'SilentlyContinue', 'Ignore')
+        Write-AtlassianVerboseMessage "Jira Cloud site $($site.Host) uses the gateway for cloudId $id."
         return @{
             BaseUri = [Uri]("https://api.atlassian.com/ex/jira/$id")
             SiteUri = [Uri]$site.GetLeftPart('Authority')

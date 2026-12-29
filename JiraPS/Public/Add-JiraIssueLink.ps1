@@ -18,7 +18,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -26,8 +26,7 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment) -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Comment)
 
         foreach ($typedIssueLink in $IssueLink) {
             if (-not $typedIssueLink.Type -or -not $typedIssueLink.InwardIssue -or -not $typedIssueLink.OutwardIssue) {
@@ -101,15 +100,16 @@
                 Method = "POST"
                 Body   = ConvertTo-Json -InputObject $body
             }
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
             $typeTarget = if ($typedIssueLink.Type.Name) { $typedIssueLink.Type.Name }
             else { $typedIssueLink.Type.Id }
+            Write-AtlassianVerboseMessage "Processing [$inwardTarget -[$typeTarget]-> $outwardTarget]"
+
             $whatIfTarget = "$inwardTarget -[$typeTarget]-> $outwardTarget on connection '$($RequestContext.Name)'"
             if ($PSCmdlet.ShouldProcess($whatIfTarget)) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

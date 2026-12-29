@@ -45,7 +45,7 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-AtlassianVerboseMessage "Function started"
 
         $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
 
@@ -53,8 +53,9 @@
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description) -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
+
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $(if ($InputObject) { $InputObject.Name } else { $Name }))]"
 
         $requestBody = @{}
         switch ($PSCmdlet.ParameterSetName) {
@@ -95,7 +96,6 @@
             Method = "POST"
             Body   = ConvertTo-Json -InputObject $requestBody
         }
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Invoking JiraMethod with `$parameter"
         if ($PSCmdlet.ShouldProcess("$($requestBody['name']) on connection '$($RequestContext.Name)'", "Creating new Version on JIRA")) {
             $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
 
@@ -104,6 +104,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

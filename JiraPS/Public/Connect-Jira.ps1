@@ -46,11 +46,11 @@
     )
 
     begin {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Function started"
+        Write-AtlassianVerboseMessage "Function started"
     }
 
     process {
-        AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters -Cmdlet $PSCmdlet
+        Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
         # A saved profile binds Uri and Name by property name; check its product before sending credentials anywhere.
         # Check the Type property, not the .NET type, so profiles from Select-Object, CLIXML or JSON are checked too.
@@ -72,6 +72,8 @@
 
         # Read $Name, not $PSBoundParameters: PowerShell resets pipeline-bound variables per input object, but not the dictionary.
         $connectionName = if ($Name) { $Name } elseif ($Uri.IsAbsoluteUri) { $Uri.Host }
+        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $connectionName)]"
+
         # Copies, because each piped profile can have its own saved credential.
         $authenticationMode = $PSCmdlet.ParameterSetName
         $email = $EmailAddress
@@ -164,6 +166,6 @@
     }
 
     end {
-        AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $PSCmdlet "Complete"
+        Write-AtlassianVerboseMessage "Complete"
     }
 }

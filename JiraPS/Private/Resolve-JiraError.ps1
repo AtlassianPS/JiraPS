@@ -55,8 +55,6 @@
 
     process {
         foreach ($i in $InputObject) {
-            AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $PSCmdlet "Converting `$InputObject to custom object"
-
             $hasErrors = $false
 
             if ($i.message) {

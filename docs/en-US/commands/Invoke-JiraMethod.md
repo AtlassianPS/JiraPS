@@ -255,7 +255,7 @@ HelpMessage: ''
 Ordinary request headers.
 They override, for this request only, a header of the same name saved with the profile the connection was created from.
 Authorization, Proxy-Authorization and Cookie headers are rejected; authenticate with Connect-Jira.
-Verbose and debug output list the names of all headers sent, but show only the values of Accept and Content-Type.
+Debug output lists the names of all headers sent, but shows only the values of Accept and Content-Type.
 
 ```yaml
 Type: Hashtable
@@ -410,6 +410,7 @@ Query keys and unencoded values to merge with the resource URL.
 Supplied keys override matching keys in the URL.
 Array values produce repeated query keys.
 Use explicit comma-separated strings for endpoints that require that format.
+Debug output shows the query, but redacts parameters whose names indicate credentials, such as os_password or api_key.
 
 ```yaml
 Type: Hashtable

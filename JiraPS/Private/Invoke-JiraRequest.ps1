@@ -39,7 +39,6 @@
     )
 
     $traceDebug = $DebugPreference -notin 'SilentlyContinue', 'Ignore'
-    $traceVerbose = $VerbosePreference -notin 'SilentlyContinue', 'Ignore'
 
     if ($PSCmdlet.ParameterSetName -eq 'Discovery') {
         # No connection exists yet, so the caller's Invoke-WebRequest defaults must not add credentials or sessions.
@@ -57,11 +56,24 @@
             Verbose            = $false
             Debug              = $false
         }
-        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Debug }
-        if ($traceVerbose) { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $parameters.Headers } -Cmdlet $PSCmdlet -Verbose }
+        if ($traceDebug) { Write-AtlassianDebugMessage -BoundParameters @{ Headers = $parameters.Headers } }
         $previousProtocol = Set-TlsLevel -Tls12
-        try { $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters }
-        finally { Set-TlsLevel -Revert $previousProtocol }
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        $outcome = 'no response'
+        try {
+            $response = Microsoft.PowerShell.Utility\Invoke-WebRequest @parameters
+            $outcome = "HTTP $([int]$response.StatusCode)"
+        }
+        catch {
+            if ($_.Exception.Response) { $outcome = "HTTP $([int]$_.Exception.Response.StatusCode)" }
+            # Windows PowerShell reports a redirect that it does not follow without the response.
+            elseif ($_.FullyQualifiedErrorId -like 'MaximumRedirectExceeded*') { $outcome = 'redirected' }
+            throw
+        }
+        finally {
+            Set-TlsLevel -Revert $previousProtocol
+            Write-AtlassianVerboseMessage "Get $($Uri.GetLeftPart([UriPartial]::Path)): $outcome in $($timer.ElapsedMilliseconds) ms"
+        }
         if ([int]$response.StatusCode -ne 200 -or $response.Headers['Content-Type'] -notmatch 'application/json') {
             throw 'Expected a successful JSON discovery response.'
         }
@@ -140,7 +152,7 @@
     }
     $splat = New-JiraWebRequestSplat @request
 
-    if ($traceDebug -or $traceVerbose) {
+    if ($traceDebug) {
         # Trace the headers that are sent, including defaults, routing, authorization and content type, instead of the caller's Headers and ContentType.
         $sentHeaders = $splat.Headers.Clone()
         if ($splat.InFile) {
@@ -154,17 +166,20 @@
         $traceParameters = @{} + $PSBoundParameters
         $traceParameters.Remove('ContentType')
         $traceParameters['Headers'] = $sentHeaders
-        if ($traceDebug) { AtlassianPS.Configuration\Write-AtlassianDebugMessage -BoundParameters $traceParameters -Cmdlet $PSCmdlet -Debug }
-        if ($traceVerbose) { AtlassianPS.Configuration\Write-AtlassianVerboseMessage -BoundParameters @{ Headers = $sentHeaders } -Cmdlet $PSCmdlet -Verbose }
+        # Configuration writes a hashtable as its type name, so the query is traced as a string.
+        $traceParameters.Remove('GetParameter')
+        $traceParameters['Query'] = Protect-JiraQuery -Query $splat.Uri.Query
+        Write-AtlassianDebugMessage -BoundParameters $traceParameters
     }
 
-    AtlassianPS.Configuration\Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path))"
+    $timer = [Diagnostics.Stopwatch]::StartNew()
     $result = Invoke-JiraWebRequestSafely -SplatParameters $splat
     $webResponse = $result.WebResponse
     # Windows PowerShell reports a redirect as an error without a response.
-    if ($result.Exception.FullyQualifiedErrorId -like 'MaximumRedirectExceeded*' -or
-        ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400)
-    ) {
+    $redirected = $result.Exception.FullyQualifiedErrorId -like 'MaximumRedirectExceeded*'
+    $outcome = if ($webResponse) { "HTTP $([int]$webResponse.StatusCode)" } elseif ($redirected) { 'redirected' } else { 'no response' }
+    Write-AtlassianVerboseMessage -Cmdlet $Cmdlet "$Method $($splat.Uri.GetLeftPart([UriPartial]::Path)): $outcome in $($timer.ElapsedMilliseconds) ms"
+    if ($redirected -or ($webResponse -and [int]$webResponse.StatusCode -ge 300 -and [int]$webResponse.StatusCode -lt 400)) {
         throw 'Jira redirected the request. Use the final product endpoint to create a new connection.'
     }
 
@@ -177,7 +192,7 @@
     }
     if ($script:JiraResponseHeaderLogConfiguration) {
         try { Write-JiraResponseHeaderLog -InputObject $webResponse }
-        catch { AtlassianPS.Configuration\Write-AtlassianDebugMessage -Cmdlet $Cmdlet "Failed to log response headers: $_" }
+        catch { Write-AtlassianDebugMessage -Cmdlet $Cmdlet "Failed to log response headers: $_" }
     }
     Resolve-JiraWebResponse @responseParameters -WebResponse $webResponse -Exception $result.Exception
 }
