@@ -120,7 +120,7 @@ Users opt in to messages by stream, so each stream answers one question:
 - Write per command, input or request, never per object that Jira returns.
 - Warnings do not start with the function name.
 - Do not pass `-Debug:$false` or `-Verbose:$false` to nested JiraPS commands, because that hides their requests.
-- Call `Write-AtlassianDebugMessage` and `Write-AtlassianVerboseMessage` from AtlassianPS.Configuration; they add the function name and time.
+- Call `Write-AtlassianDebugMessage` and `Write-AtlassianVerboseMessage` from AtlassianPS.Configuration instead of `Write-Debug` and `Write-Verbose`; they add the function name and time.
   Pass `-Cmdlet` only to write in the name of another function.
 
 ```powershell
