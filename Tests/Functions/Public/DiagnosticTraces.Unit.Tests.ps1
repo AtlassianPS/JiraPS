@@ -50,8 +50,9 @@ Describe "Messages of all functions" -Tag Unit {
         $workBlock = if ($_.ScriptBlock.Ast.Body.ProcessBlock) { 'Process' } else { 'End' }
 
         ($verbose | Where-Object Text -CEQ 'Function started').Block | Should -Be 'Begin'
+        $parameters.Writer | Should -Be 'Write-AtlassianDebugMessage'
         $parameters.Block | Should -Be $workBlock
-        $parameters.Command | Should -Match '-BoundParameters (\(Protect-JiraUserContent -BoundParameters )?\$PSBoundParameters\b'
+        $parameters.Command | Should -Match '-BoundParameters\s+(\(Protect-JiraUserContent\s+-BoundParameters\s+)?\$PSBoundParameters\b'
         ($verbose | Where-Object Text -CEQ 'Complete').Block | Should -Be 'End'
     }
 
@@ -60,7 +61,9 @@ Describe "Messages of all functions" -Tag Unit {
         $processing = $messages | Where-Object { $_.Function -eq $name -and $_.Text -clike 'Processing*' }
 
         $processing | Should -Not -BeNullOrEmpty
-        $processing | Where-Object { $_.Block -ne 'Process' -or $_.Text -notmatch '\[\$' } | Should -BeNullOrEmpty
+        $processing | Where-Object {
+            $_.Writer -ne 'Write-AtlassianVerboseMessage' -or $_.Block -ne 'Process' -or $_.Command -notmatch '"Processing[^\[]*\[\$'
+        } | ForEach-Object Command | Should -BeNullOrEmpty
     }
 
     It "writes no start or end message in private functions" {
@@ -69,7 +72,7 @@ Describe "Messages of all functions" -Tag Unit {
     }
 
     It "starts no warning with the function name" {
-        $messages | Where-Object { $_.Writer -eq 'Write-Warning' -and $_.Text -match "^\W*(MyInvocation|PSCmdlet|$($_.Function))\b" } |
+        $messages | Where-Object { $_.Writer -eq 'Write-Warning' -and $_.Text -match "^\W*((PSCmdlet\.)?MyInvocation|$($_.Function))\b" } |
             ForEach-Object { "$($_.Function): $($_.Command)" } | Should -BeNullOrEmpty
     }
 
@@ -170,6 +173,19 @@ InModuleScope JiraPS {
 
             $output.Message | Should -Contain "[$_] Processing [TEST-1]"
             $output.Message | Should -Contain "[$_] Processing [account-1]"
+        }
+
+        It "names the date of each piped worklog" {
+            $connection = New-TestJiraConnection -Name 'diagnostic-worklog' -DeploymentType Server
+            $issue = [AtlassianPS.JiraPS.Issue]@{ Key = 'TEST-1'; RestUrl = 'https://jira.example.com/rest/api/2/issue/10' }
+            try {
+                $output = [DateTime]'2018-01-01', [DateTime]'2018-01-02' |
+                    Add-JiraIssueWorklog -Issue $issue -Comment 'comment' -TimeSpent 1:00 -Connection $connection -WhatIf -Verbose 4>&1
+            }
+            finally { $connection.Dispose() }
+
+            $output.Message | Should -Contain '[Add-JiraIssueWorklog] Processing [TEST-1] with time spent [01:00:00], started [2018-01-01T00:00:00]'
+            $output.Message | Should -Contain '[Add-JiraIssueWorklog] Processing [TEST-1] with time spent [01:00:00], started [2018-01-02T00:00:00]'
         }
 
         It "does not show the properties of an object piped to Find-JiraFilter" {
