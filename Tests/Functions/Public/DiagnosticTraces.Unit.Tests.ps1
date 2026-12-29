@@ -14,69 +14,68 @@ BeforeDiscovery {
     }
 }
 
-Describe "Messages of every public command" -Tag Unit {
-    BeforeAll {
-        # The syntax tree has no comments, so a message that is commented out does not count.
-        function Get-BlockCommand {
-            param($Block)
-            if ($Block) {
-                $Block.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { "$_" }
-            }
-        }
-    }
-
-    It "<_.Name> writes its start, parameters and end in the matching blocks" -ForEach $publicCommands {
-        $body = $_.ScriptBlock.Ast.Body
-        # A process block does not run for an empty pipeline, so commands without pipeline input work in the end block.
-        $workBlock = if ($body.ProcessBlock) { $body.ProcessBlock } else { $body.EndBlock }
-
-        @(Get-BlockCommand $body.BeginBlock) -like 'Write-AtlassianVerboseMessage "Function started"' | Should -HaveCount 1
-        @(Get-BlockCommand $workBlock) -like 'Write-AtlassianDebugMessage -BoundParameters *' | Should -HaveCount 1
-        @(Get-BlockCommand $body.EndBlock) -like 'Write-AtlassianVerboseMessage "Complete"' | Should -HaveCount 1
-    }
-
-    It "<_.Name> names each piped input" -ForEach $pipelineCommands {
-        @(Get-BlockCommand $_.ScriptBlock.Ast.Body.ProcessBlock) -like 'Write-AtlassianVerboseMessage "Processing `[*' | Should -Not -BeNullOrEmpty
-    }
-}
-
 Describe "Messages of all functions" -Tag Unit {
     BeforeAll {
         $module = Get-Module JiraPS
-        $script:messageCalls = foreach ($function in & $module { Get-Command -Module JiraPS -CommandType Function }) {
-            $commands = $function.ScriptBlock.Ast.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true)
+        # The syntax tree has no comments, so a message that is commented out does not count.
+        $script:messages = foreach ($function in & $module { Get-Command -Module JiraPS -CommandType Function }) {
+            $body = $function.ScriptBlock.Ast.Body
+            $commands = $body.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true)
             foreach ($command in $commands) {
                 $writer = "$($command.GetCommandName())" -replace '^.*\\'
                 if ($writer -notmatch '^Write-(Atlassian)?(Verbose|Debug|Warning)(Message)?$') { continue }
+
+                $quotedText = $command.Find({ $args[0].StringConstantType -like '*Quoted*' }, $true)
                 [PSCustomObject]@{
                     Function = $function.Name
                     IsPublic = $module.ExportedFunctions.ContainsKey($function.Name)
+                    Block    = 'Begin', 'Process', 'End' | Where-Object {
+                        $extent = $body."${_}Block".Extent
+                        $extent -and $command.Extent.StartOffset -ge $extent.StartOffset -and $command.Extent.EndOffset -le $extent.EndOffset
+                    }
                     Writer   = $writer
-                    Text     = "$command"
+                    Text     = $quotedText.Value
+                    Command  = "$command"
                 }
             }
         }
     }
 
-    It "finds the messages of public and private functions" {
-        $messageCalls.IsPublic | Should -Contain $true
-        $messageCalls.IsPublic | Should -Contain $false
-        $messageCalls.Writer | Should -Contain 'Write-Warning'
+    It "<_.Name> writes its start, parameters and end once, in the matching blocks" -ForEach $publicCommands {
+        $name = $_.Name
+        $own = $messages | Where-Object Function -EQ $name
+        $verbose = $own | Where-Object Writer -EQ 'Write-AtlassianVerboseMessage'
+        $parameters = $own | Where-Object Command -Like '*-BoundParameters*'
+        # A process block does not run for an empty pipeline, so commands without pipeline input work in the end block.
+        $workBlock = if ($_.ScriptBlock.Ast.Body.ProcessBlock) { 'Process' } else { 'End' }
+
+        ($verbose | Where-Object Text -CEQ 'Function started').Block | Should -Be 'Begin'
+        $parameters.Block | Should -Be $workBlock
+        $parameters.Command | Should -Match '-BoundParameters (\(Protect-JiraUserContent -BoundParameters )?\$PSBoundParameters\b'
+        ($verbose | Where-Object Text -CEQ 'Complete').Block | Should -Be 'End'
+    }
+
+    It "<_.Name> names each piped input" -ForEach $pipelineCommands {
+        $name = $_.Name
+        $processing = $messages | Where-Object { $_.Function -eq $name -and $_.Text -clike 'Processing*' }
+
+        $processing | Should -Not -BeNullOrEmpty
+        $processing | Where-Object { $_.Block -ne 'Process' -or $_.Text -notmatch '\[\$' } | Should -BeNullOrEmpty
     }
 
     It "writes no start or end message in private functions" {
-        $messageCalls | Where-Object { -not $_.IsPublic -and $_.Text -match '["''](Function (started|ended)|Complete)\b' } |
-            ForEach-Object { "$($_.Function): $($_.Text)" } | Should -BeNullOrEmpty
+        $messages | Where-Object { -not $_.IsPublic -and $_.Text -match '^(Function (started|ended)|Complete)\W*$' } |
+            ForEach-Object { "$($_.Function): $($_.Command)" } | Should -BeNullOrEmpty
     }
 
     It "starts no warning with the function name" {
-        $messageCalls | Where-Object { $_.Writer -eq 'Write-Warning' -and $_.Text -match "MyCommand|[`"']\[?$($_.Function)\b" } |
-            ForEach-Object { "$($_.Function): $($_.Text)" } | Should -BeNullOrEmpty
+        $messages | Where-Object { $_.Writer -eq 'Write-Warning' -and $_.Text -match "^\W*(MyInvocation|PSCmdlet|$($_.Function))\b" } |
+            ForEach-Object { "$($_.Function): $($_.Command)" } | Should -BeNullOrEmpty
     }
 
     It "uses the message functions of AtlassianPS.Configuration" {
-        $messageCalls | Where-Object Writer -In 'Write-Verbose', 'Write-Debug' |
-            ForEach-Object { "$($_.Function): $($_.Text)" } | Should -BeNullOrEmpty
+        $messages | Where-Object Writer -In 'Write-Verbose', 'Write-Debug' |
+            ForEach-Object { "$($_.Function): $($_.Command)" } | Should -BeNullOrEmpty
     }
 }
 
