@@ -42,12 +42,12 @@
         $resource = $Uri.OriginalString
     }
     else {
-        # A link can name the endpoint, the site address from Jira's responses, or the address the user connected to, such as a Cloud custom domain.
+        # A link can name any address of the connection.
         # The request always goes to the endpoint, so the other addresses never receive the credentials.
         # On a shared host one address can lie below another, such as / and /tracker, so the longest matching path decides.
         $matchedPath = $null
-        foreach ($address in @($base, $RequestContext.SiteUri, $RequestContext.Uri)) {
-            if (-not $address -or $Uri.GetLeftPart('Authority') -ne $address.GetLeftPart('Authority')) { continue }
+        foreach ($address in Get-JiraConnectionAddress -RequestContext $RequestContext) {
+            if ($Uri.GetLeftPart('Authority') -ne $address.GetLeftPart('Authority')) { continue }
 
             $addressPath = $address.AbsolutePath.TrimEnd('/')
             # The Cloud gateway serves only the site's REST API.

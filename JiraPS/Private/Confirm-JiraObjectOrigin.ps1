@@ -34,8 +34,8 @@
 
     foreach ($uri in @($InputObject.RestUrl, $InputObject.Self, $InputObject.SourceUri)) {
         if (-not $uri) { continue }
-        # A site root has no resource path. A gateway can also identify its site by the direct URL or the custom domain it was opened with.
-        if ([Uri]$uri -in @($RequestContext.BaseUri, $RequestContext.SiteUri, $RequestContext.Uri)) { continue }
+        # A site root has no resource path, so it must equal an address of the connection.
+        if ([Uri]$uri -in @(Get-JiraConnectionAddress -RequestContext $RequestContext)) { continue }
 
         $resolveError = $null
         try { $resource = Resolve-JiraResourceUri -Uri $uri -RequestContext $RequestContext }
