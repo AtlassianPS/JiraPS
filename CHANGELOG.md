@@ -202,6 +202,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 ### Internal
 
 - `Set-JiraIssueLabel` applies label changes directly through the shared transport.
+- `New-JiraIssue` uses a new implementation for priority and description fields as part of the [licensing review](https://github.com/AtlassianPS/JiraPS/issues/706).
 - Removed obsolete web-session capture code from the private transport.
 - Private helpers include comment-based help, and contributor guidance follows the current connection and transport contracts.
 - Candidate dependencies are provisioned in the OS temporary directory.

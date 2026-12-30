@@ -15,9 +15,7 @@
         node containing the literal text — Cloud rejects an empty ADF document
         for these fields, but the caller's intent (e.g. "set this field to a
         single space") is preserved as-is. `$null` and the empty string are
-        returned verbatim because ADF text nodes cannot have empty text and
-        the public cmdlets already short-circuit empty input upstream
-        (`if ($Description) { ... }`).
+        returned verbatim because ADF text nodes cannot have empty text.
 
         On Server / Data Center, the input is returned verbatim so callers
         keep the legacy plain-string / wiki-markup behaviour.
@@ -59,9 +57,6 @@
 
     if (-not $IsCloud) { return $Text }
 
-    # `$null` / empty string on Cloud: return verbatim. ADF text nodes
-    # cannot have empty text, and the public cmdlets already filter empty
-    # input upstream (e.g. `if ($Description) { ... }`).
     if ([string]::IsNullOrEmpty($Text)) { return $Text }
 
     # Whitespace-only on Cloud: trust the caller and wrap the literal
