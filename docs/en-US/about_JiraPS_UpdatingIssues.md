@@ -36,8 +36,8 @@ Set-JiraIssue TEST-1 -Assignee '5b10a2844c20165700ede21g'
 $issue = Get-JiraIssue TEST-1
 $issue | Set-JiraIssue -Summary "$($issue.Summary) (Modified by PowerShell)"
 
-# Change the issue's summary and add a comment for that change
-$issue | Set-JiraIssue -Summary "New Summary" -AddComment "Changed summary for testing"
+# Record the reproduction steps alongside the revised summary
+Set-JiraIssue -Issue TEST-1 -Summary 'Investigate CSV export timeout' -AddComment 'Export a report with over 10,000 rows.'
 ```
 
 > **Note**: On Jira Cloud, user fields like `-Assignee` require an `accountId` instead of a username due to GDPR requirements. Use `Get-JiraUser` to find account IDs.
@@ -112,10 +112,14 @@ Get-JiraIssue TEST-1 | Add-JiraIssueComment "Current PowerShell processes:`n$com
 > The deprecated `Format-Jira` alias is removed in v3.
 > Use `ConvertTo-JiraTable`.
 
-Comments can also be added while changing other fields of issues, e.g. the assignee:
+Use `Set-JiraIssue -AddComment` to leave a comment while you edit an issue.
+To take over an issue, use `Get-JiraUser` without arguments to get your user object and pass it to `-Assignee`.
+`Set-JiraIssue` saves the comment first and then assigns the issue in a separate request.
+If assignment fails after the comment is saved, retry with `-Issue` and `-Assignee` alone to avoid adding the comment twice.
 
 ```powershell
-Set-JiraIssue -Issue TEST-1 -Assignee "John" -Addcomment "Dear mr. Doe, please review this issue.Thx"
+$self = Get-JiraUser
+Set-JiraIssue -Issue TEST-1 -Assignee $self -AddComment 'I will investigate the export timeout.'
 ```
 
 ## Issue Transitions
