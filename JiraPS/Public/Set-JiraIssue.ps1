@@ -65,9 +65,10 @@
         $isCloud = Test-JiraCloudServer -RequestContext $RequestContext
 
         $fieldNames = $Fields.Keys
+        $hasComment = -not [String]::IsNullOrEmpty($AddComment)
         $assigneeProvided = $PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Assignee")
         $clearableFieldProvided = @('Description', 'Label', 'FixVersion' | Where-Object { $PSBoundParameters.ContainsKey($_) }).Count -gt 0
-        if (-not ($Summary -or $clearableFieldProvided -or $assigneeProvided -or $Unassign -or $UseDefaultAssignee -or $fieldNames -or $AddComment)) {
+        if (-not ($Summary -or $clearableFieldProvided -or $assigneeProvided -or $Unassign -or $UseDefaultAssignee -or $fieldNames -or $hasComment)) {
             $errorMessage = @{
                 Category         = "InvalidArgument"
                 CategoryActivity = "Validating Arguments"
@@ -144,14 +145,10 @@
             $issueProps.update["fixVersions"] = @( @{ set = $fixVersionSet } )
         }
 
-        if ($AddComment) {
-            $issueProps.update["comment"] = @(
-                @{
-                    'add' = @{
-                        'body' = Resolve-JiraTextFieldPayload -Text $AddComment -IsCloud $isCloud
-                    }
-                }
-            )
+        if ($hasComment) {
+            $body = Resolve-JiraTextFieldPayload -Text $AddComment -IsCloud $isCloud
+            $commentAction = @{ add = @{ body = $body } }
+            $issueProps.update['comment'] = @($commentAction)
         }
 
         if ($Fields) {

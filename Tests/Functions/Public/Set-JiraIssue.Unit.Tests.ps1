@@ -359,19 +359,54 @@ InModuleScope JiraPS {
                 }
             }
 
-            Context "Comment Addition" {
-                It "sends the summary and a plain-text comment in one Data Center request" {
-                    Set-JiraIssue -Issue 'IT-3676' -Summary 'Export failed' -AddComment 'See "export.log"'
+            Context 'Comment Updates' {
+                It 'rejects a <Case> comment as the sole edit' -ForEach @(
+                    @{ Case = 'null'; Text = $null }
+                    @{ Case = 'zero-length'; Text = '' }
+                ) {
+                    { Set-JiraIssue -Issue 'IT-3676' -AddComment $Text -ErrorAction Stop } |
+                        Should -Throw -ExpectedMessage '*do not change the Issue*'
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 0
+                }
+
+                It 'accepts a whitespace-only comment as the sole edit' {
+                    Set-JiraIssue -Issue 'IT-3676' -AddComment " `t "
 
                     Should -Invoke Invoke-JiraRequest -Exactly -Times 1
                     Should -Invoke Invoke-JiraRequest -Exactly -Times 1 -ParameterFilter {
-                        $update = ($Body | ConvertFrom-Json).update
+                        $update = (ConvertFrom-Json -InputObject $Body).update
                         $Method -eq 'Put' -and
                         $URI -eq "$jiraServer/rest/api/2/issue/41701" -and
-                        $update.summary[0].set -eq 'Export failed' -and
                         $update.comment -is [array] -and
                         $update.comment.Count -eq 1 -and
-                        $update.comment[0].add.body -ceq 'See "export.log"'
+                        $update.comment[0].add.body -ceq " `t " -and
+                        $null -eq $update.PSObject.Properties['summary']
+                    }
+                }
+
+                It 'sends the summary and verbatim comment together' {
+                    Set-JiraIssue -Issue 'IT-3676' -Summary 'Investigate export timeout' -AddComment "First line`r`n**Second line** "
+
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1 -ParameterFilter {
+                        $update = (ConvertFrom-Json -InputObject $Body).update
+                        $update.summary[0].set -ceq 'Investigate export timeout' -and
+                        $update.comment[0].add.body -ceq "First line`r`n**Second line** "
+                    }
+                }
+
+                It 'omits the comment property when AddComment is <Case>' -ForEach @(
+                    @{ Case = 'omitted'; CommentParameters = @{} }
+                    @{ Case = 'null'; CommentParameters = @{ AddComment = $null } }
+                    @{ Case = 'empty'; CommentParameters = @{ AddComment = '' } }
+                ) {
+                    Set-JiraIssue -Issue 'IT-3676' -Summary 'Investigate export timeout' @CommentParameters
+
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1 -ParameterFilter {
+                        $update = (ConvertFrom-Json -InputObject $Body).update
+                        $update.summary[0].set -ceq 'Investigate export timeout' -and
+                        $null -eq $update.PSObject.Properties['comment']
                     }
                 }
             }

@@ -36,8 +36,8 @@ Set-JiraIssue TEST-1 -Assignee '5b10a2844c20165700ede21g'
 $issue = Get-JiraIssue TEST-1
 $issue | Set-JiraIssue -Summary "$($issue.Summary) (Modified by PowerShell)"
 
-# Save the revised summary and reproduction notes in one edit
-Set-JiraIssue -Issue TEST-1 -Summary 'Export fails for empty reports' -AddComment 'Reproduced with zero rows in both CSV and PDF.'
+# Record the reproduction steps alongside the revised summary
+Set-JiraIssue -Issue TEST-1 -Summary 'Investigate CSV export timeout' -AddComment 'Export a report with over 10,000 rows.'
 ```
 
 > **Note**: On Jira Cloud, user fields like `-Assignee` require an `accountId` instead of a username due to GDPR requirements. Use `Get-JiraUser` to find account IDs.
@@ -112,13 +112,14 @@ Get-JiraIssue TEST-1 | Add-JiraIssueComment "Current PowerShell processes:`n$com
 > The deprecated `Format-Jira` alias is removed in v3.
 > Use `ConvertTo-JiraTable`.
 
-Use `-AddComment` with `-Assignee` to explain why you're taking an issue.
-JiraPS posts the note before it changes the assignee.
-If the assignment fails, check for the note before retrying.
+Use `Set-JiraIssue -AddComment` to leave a comment while you edit an issue.
+To take over an issue, use `Get-JiraUser` without arguments to get your user object and pass it to `-Assignee`.
+`Set-JiraIssue` saves the comment first and then assigns the issue in a separate request.
+If assignment fails after the comment is saved, retry with `-Issue` and `-Assignee` alone to avoid adding the comment twice.
 
 ```powershell
-$me = Get-JiraUser
-Set-JiraIssue -Issue TEST-1 -Assignee $me -AddComment 'I can reproduce the timeout on my test server.'
+$self = Get-JiraUser
+Set-JiraIssue -Issue TEST-1 -Assignee $self -AddComment 'I will investigate the export timeout.'
 ```
 
 ## Issue Transitions
