@@ -87,8 +87,11 @@
 
         Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $Summary)]"
 
-        foreach ($item in @($Project, $IssueType, $Priority, $Reporter, $Assignee) + $FixVersion + $Components) {
+        foreach ($item in @($Project, $IssueType, $Priority, $Reporter, $Assignee) + $Components) {
             if ($item) { Confirm-JiraObjectOrigin -InputObject $item -RequestContext $RequestContext }
+        }
+        if ($FixVersion) {
+            $versionReferences = @(Resolve-JiraFixVersionPayload -Version $FixVersion -RequestContext $RequestContext)
         }
 
         $ProjectObj = Get-JiraProject -Project $Project -Connection $RequestContext -ErrorAction Stop
@@ -189,13 +192,7 @@
                 })
         }
 
-        if ($FixVersion) {
-            $requestBody['fixVersions'] = [System.Collections.Generic.List[hashtable]]::new()
-            $FixVersion.ForEach({
-                    $versionValue = if ($_.Id) { @{ id = $_.Id } } else { @{ name = $_.Name } }
-                    $null = $requestBody["fixVersions"].Add($versionValue)
-                })
-        }
+        if ($FixVersion) { $requestBody['fixVersions'] = $versionReferences }
 
         if ($Fields) {
             # Fetch create metadata lazily so `-Fields` can resolve names against

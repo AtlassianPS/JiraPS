@@ -8,24 +8,31 @@
         [AtlassianPS.JiraPS.Version[]]
         $Version,
 
+        [Parameter()]
         [String]
         $Name,
 
+        [Parameter()]
         [String]
         $Description,
 
+        [Parameter()]
         [Bool]
         $Archived,
 
+        [Parameter()]
         [Bool]
         $Released,
 
+        [Parameter()]
         [DateTime]
         $ReleaseDate,
 
+        [Parameter()]
         [DateTime]
         $StartDate,
 
+        [Parameter()]
         [ValidateNotNull()]
         [AtlassianPS.JiraPS.ProjectTransformation()]
         [AtlassianPS.JiraPS.Project]
@@ -40,65 +47,36 @@
     begin {
         Write-AtlassianVerboseMessage "Function started"
 
-        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
+        $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description, Version)
 
-        foreach ($_version in $Version) {
-            Write-AtlassianVerboseMessage "Processing [$($_version.Id)]"
+        Assert-JiraVersionTarget -Version $Version -RequestContext $requestContext
 
-            if (-not $_version.Id) {
-                $errorItem = [System.Management.Automation.ErrorRecord]::new(
-                    ([System.ArgumentException]"Version ID is required"),
-                    'ParameterValue.VersionIdRequired',
-                    [System.Management.Automation.ErrorCategory]::InvalidArgument,
-                    $_version
-                )
+        $requestBody = Get-JiraVersionRequestBody -Fields $PSBoundParameters
+        if ($PSBoundParameters.ContainsKey('Project')) {
+            Confirm-JiraObjectOrigin -InputObject $Project -RequestContext $requestContext
 
-                $errorItem.ErrorDetails = "Set-JiraVersion requires a version ID. Provide a numeric version ID or an AtlassianPS.JiraPS.Version object with an ID."
-                ThrowError -ErrorRecord $errorItem
+            $requestBody.projectId = if ($Project.Id) { $Project.Id }
+            else {
+                (Get-JiraProject -Project $Project.Key -Connection $requestContext -ErrorAction Stop).Id
             }
-            Confirm-JiraObjectOrigin -InputObject $_version -RequestContext $RequestContext
-            if ($Project) { Confirm-JiraObjectOrigin -InputObject $Project -RequestContext $RequestContext }
+        }
 
-            $versionObj = Get-JiraVersion -Id $_version.Id -Connection $RequestContext -ErrorAction Stop
+        foreach ($item in $Version) {
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $item)]"
 
-            $requestBody = @{}
-
-            if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Name")) { $requestBody["name"] = $Name }
-            if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Description")) { $requestBody["description"] = $Description }
-            if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Archived")) { $requestBody["archived"] = $Archived }
-            if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Released")) { $requestBody["released"] = $Released }
-            if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Project")) {
-                if ($Project.Id) {
-                    # Caller passed a Project that already carried its numeric
-                    # ID (real object or a numeric scalar coerced by the
-                    # transformer); skip the lookup.
-                    $requestBody["projectId"] = $Project.Id
+            $currentVersion = Get-JiraVersion -Id $item.Id -Connection $requestContext -ErrorAction Stop
+            if ($PSCmdlet.ShouldProcess("$($currentVersion.Name) on connection '$($requestContext.Name)'", 'Update version')) {
+                $parameter = @{
+                    Uri    = $currentVersion.RestUrl
+                    Method = 'PUT'
+                    Body   = ConvertTo-Json -InputObject $requestBody
                 }
-                else {
-                    $projectObj = Get-JiraProject -Project $Project.Key -Connection $RequestContext -ErrorAction Stop
-                    $requestBody["projectId"] = $projectObj.Id
-                }
-            }
-            if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("ReleaseDate")) {
-                $requestBody["releaseDate"] = $ReleaseDate.ToString('yyyy-MM-dd')
-            }
-            if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("StartDate")) {
-                $requestBody["startDate"] = $StartDate.ToString('yyyy-MM-dd')
-            }
-
-            $parameter = @{
-                URI    = $versionObj.RestUrl
-                Method = "PUT"
-                Body   = ConvertTo-Json -InputObject $requestBody
-            }
-            if ($PSCmdlet.ShouldProcess("$($versionObj.Name) on connection '$($RequestContext.Name)'", "Updating Version on JIRA")) {
-                $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
-
-                Write-Output (ConvertTo-JiraVersion -InputObject $result)
+                $result = Invoke-JiraRequest -RequestContext $requestContext @parameter
+                ConvertTo-JiraVersion -InputObject $result
             }
         }
     }

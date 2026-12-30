@@ -6,11 +6,12 @@ locale: en-US
 layout: documentation
 permalink: /docs/JiraPS/commands/Set-JiraVersion/
 ---
+
 # Set-JiraVersion
 
 ## SYNOPSIS
 
-Modifies an existing version in Jira.
+Updates one or more Jira versions.
 
 ## SYNTAX
 
@@ -22,31 +23,34 @@ Set-JiraVersion [-Version] <AtlassianPS.JiraPS.Version[]> [[-Name] <string>] [[-
 
 ## DESCRIPTION
 
-This function modifies the version for an existing project in Jira.
+Looks up each target by ID before applying changes and returns the updated versions as `AtlassianPS.JiraPS.Version` objects.
+The JSON request includes only the changes you supply, including explicit false values and empty strings.
+Dates are sent in `yyyy-MM-dd` format.
 
 ## EXAMPLES
 
 ### Example 1
 
 ```powershell
-Get-JiraVersion -Project $Project -Name 'Old-Name' | Set-JiraVersion -Name 'New-Name'
+Set-JiraVersion -Version 10427 -Description '' -Archived:$false -ReleaseDate '2027-07-09'
 ```
 
-Changes the existing version's name to New-Name.
+Clears the description, unarchives the version, and sets its planned release date to July 9, 2027.
 
 ### Example 2
 
 ```powershell
-Get-JiraVersion -Id 162401 | Set-JiraVersion -Description 'Descriptive string'
+Get-JiraVersion -Project 'MAPLE' -Name 'Pilot-*' | Set-JiraVersion -Archived $true -WhatIf
 ```
 
-Changes the description of version 162401.
+Previews archiving the MAPLE versions whose names start with `Pilot-`.
 
 ## PARAMETERS
 
 ### -Archived
 
-New value for Archived.
+Whether the version is archived.
+Use `-Archived:$false` to unarchive it.
 
 ```yaml
 Type: Boolean
@@ -112,7 +116,8 @@ HelpMessage: ''
 
 ### -Description
 
-New Description of the version.
+The new description.
+Supply an empty string to clear the description.
 
 ```yaml
 Type: String
@@ -154,9 +159,8 @@ HelpMessage: ''
 
 ### -Project
 
-The new project where this version should be in.
-
-This can be the ID of the project, or the project object.
+The destination project, specified by key, numeric ID, or project object.
+Project keys are resolved to numeric IDs before the update.
 
 ```yaml
 Type: AtlassianPS.JiraPS.Project
@@ -177,7 +181,8 @@ HelpMessage: ''
 
 ### -Released
 
-New value for Released.
+Whether the version is released.
+Use `-Released:$false` to mark it as unreleased.
 
 ```yaml
 Type: Boolean
@@ -198,7 +203,7 @@ HelpMessage: ''
 
 ### -ReleaseDate
 
-New Date of the release.
+The new release date, sent to Jira in `yyyy-MM-dd` format.
 
 ```yaml
 Type: DateTime
@@ -219,7 +224,7 @@ HelpMessage: ''
 
 ### -StartDate
 
-New Date of the user release.
+The new start date, sent to Jira in `yyyy-MM-dd` format.
 
 ```yaml
 Type: DateTime
@@ -240,7 +245,9 @@ HelpMessage: ''
 
 ### -Version
 
-Version to be changed.
+One or more numeric version IDs or `AtlassianPS.JiraPS.Version` objects.
+Accepts pipeline input.
+An ID is required for every target, so a name alone is rejected.
 
 ```yaml
 Type: AtlassianPS.JiraPS.Version[]
@@ -311,6 +318,6 @@ For anonymous access, create the connection with `Connect-Jira -Anonymous`.
 
 [New-JiraVersion](../New-JiraVersion/)
 
-[Set-JiraVersion](../Set-JiraVersion/)
+[Remove-JiraVersion](../Remove-JiraVersion/)
 
 [Move-JiraVersion](../Move-JiraVersion/)

@@ -77,6 +77,10 @@
             return
         }
 
+        if ($PSBoundParameters.ContainsKey('FixVersion')) {
+            $versionReferences = @(Resolve-JiraFixVersionPayload -Version $FixVersion -RequestContext $RequestContext)
+        }
+
         if ($UseDefaultAssignee) {
             Write-AtlassianDebugMessage "-UseDefaultAssignee passed. Issue will be assigned to the default assignee."
             $assigneeString = "-1"
@@ -135,13 +139,7 @@
         }
 
         if ($PSBoundParameters.ContainsKey('FixVersion')) {
-            $fixVersionSet = [System.Collections.Generic.List[hashtable]]::new()
-            foreach ($version in $FixVersion) {
-                Confirm-JiraObjectOrigin -InputObject $version -RequestContext $RequestContext
-                $versionValue = if ($version.Id) { @{ id = $version.Id } } else { @{ name = $version.Name } }
-                $null = $fixVersionSet.Add($versionValue)
-            }
-            $issueProps.update["fixVersions"] = @( @{ set = $fixVersionSet } )
+            $issueProps.update['fixVersions'] = @(@{ set = $versionReferences })
         }
 
         if ($AddComment) {

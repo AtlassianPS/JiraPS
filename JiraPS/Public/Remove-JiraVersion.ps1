@@ -1,6 +1,6 @@
 ﻿function Remove-JiraVersion {
     # .ExternalHelp ..\JiraPS-help.xml
-    [CmdletBinding( ConfirmImpact = 'High', SupportsShouldProcess )]
+    [CmdletBinding( SupportsShouldProcess, ConfirmImpact = 'High' )]
     param(
         [Parameter( Mandatory, ValueFromPipeline )]
         [ValidateNotNull()]
@@ -17,35 +17,21 @@
     begin {
         Write-AtlassianVerboseMessage "Function started"
 
-        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
+        $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
         Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
 
-        foreach ($_version in $Version) {
-            Write-AtlassianVerboseMessage "Processing [$($_version.Id)]"
+        Assert-JiraVersionTarget -Version $Version -RequestContext $requestContext
 
-            if (-not $_version.Id) {
-                $errorItem = [System.Management.Automation.ErrorRecord]::new(
-                    ([System.ArgumentException]"Version ID is required"),
-                    'ParameterValue.VersionIdRequired',
-                    [System.Management.Automation.ErrorCategory]::InvalidArgument,
-                    $_version
-                )
+        foreach ($item in $Version) {
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $item)]"
 
-                $errorItem.ErrorDetails = "Remove-JiraVersion requires a version ID. Provide a numeric version ID or an AtlassianPS.JiraPS.Version object with an ID."
-                ThrowError -ErrorRecord $errorItem
+            $currentVersion = Get-JiraVersion -Id $item.Id -Connection $requestContext -ErrorAction Stop
+            if ($PSCmdlet.ShouldProcess("$($currentVersion.Name) on connection '$($requestContext.Name)'", 'Remove version')) {
+                $null = Invoke-JiraRequest -Uri $currentVersion.RestUrl -Method DELETE -RequestContext $requestContext
             }
-            Confirm-JiraObjectOrigin -InputObject $_version -RequestContext $RequestContext
-
-            $versionObj = Get-JiraVersion -Id $_version.Id -Connection $RequestContext -ErrorAction Stop
-
-            $parameter = @{
-                URI    = $versionObj.RestUrl
-                Method = "DELETE"
-            }
-            if ($PSCmdlet.ShouldProcess("$($versionObj.Name) on connection '$($RequestContext.Name)'", "Removing Version")) { Invoke-JiraRequest -RequestContext $RequestContext @parameter }
         }
     }
 

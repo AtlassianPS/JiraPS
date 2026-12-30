@@ -201,6 +201,7 @@ See the [authentication guide](docs/en-US/about_JiraPS_Authentication.md) for co
 
 ### Internal
 
+- Project version commands, their examples and tests, and fix version handling on issues have been rewritten for the [licensing review](https://github.com/AtlassianPS/JiraPS/issues/706).
 - `Set-JiraIssueLabel` applies label changes directly through the shared transport.
 - Removed obsolete web-session capture code from the private transport.
 - Private helpers include comment-based help, and contributor guidance follows the current connection and transport contracts.

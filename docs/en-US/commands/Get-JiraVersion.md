@@ -6,11 +6,12 @@ locale: en-US
 layout: documentation
 permalink: /docs/JiraPS/commands/Get-JiraVersion/
 ---
+
 # Get-JiraVersion
 
 ## SYNOPSIS
 
-Returns versions in a Jira project.
+Gets Jira versions by ID or lists versions in one or more projects.
 
 ## SYNTAX
 
@@ -30,35 +31,38 @@ Get-JiraVersion -Project <AtlassianPS.JiraPS.Project[]> [-Name <string[]>] [-Sor
 
 ## DESCRIPTION
 
-Retrieves exact versions or lists versions belonging to projects.
-Name patterns match any requested pattern without duplicate output.
-First and Skip apply after filtering across the input projects.
+Returns `AtlassianPS.JiraPS.Version` objects.
+Use `-Version` to look up a version by ID.
+Use `-Project` to retrieve project versions in pages and optionally filter them by name.
+Name filtering happens before `-Skip`, `-First`, and `-IncludeTotalCount` are applied across all input projects.
 
 ## EXAMPLES
 
 ### Example 1
 
 ```powershell
-Get-JiraVersion -Version 10001
+Get-JiraVersion -Version 10427
 ```
 
-Look up a version by its numeric ID.
+Gets the version with ID 10427.
 
 ### Example 2
 
 ```powershell
-Get-JiraVersion -Project PROJ -Name 'v3*', 'v4*' -Skip 1 -First 5
+Get-JiraVersion -Project 'MAPLE' -Name 'Pilot-*', '*-Preview' -Sort releaseDate
 ```
 
-Return matching project versions after applying name patterns and output limits.
+Lists versions in MAPLE whose names start with `Pilot-` or end with `-Preview`, sorted by release date.
+A version that matches both patterns appears once.
 
 ### Example 3
 
 ```powershell
-Get-JiraProject -Project PROJ | Get-JiraVersion
+Get-JiraVersion -Project 'MAPLE', 'CEDAR' -Name 'Spring-*' -PageSize 20 -Skip 2 -First 4 -IncludeTotalCount
 ```
 
-List versions for a typed project passed through the pipeline.
+Counts matches across both projects, skips the first two matches, and returns up to four of the remaining versions.
+Each request asks for up to 20 versions from Jira before name filtering.
 
 ## PARAMETERS
 
@@ -87,7 +91,7 @@ HelpMessage: ''
 
 ### -First
 
-Maximum number of matching records to return.
+The maximum number of matching versions to return across all input projects after skipping.
 
 ```yaml
 Type: UInt64
@@ -108,8 +112,7 @@ HelpMessage: ''
 
 ### -IncludeTotalCount
 
-Return total-count information before the records.
-Accuracy is unknown when Jira does not provide a total.
+Includes the count of all matching versions across the input projects before applying `-Skip` and `-First`.
 
 ```yaml
 Type: SwitchParameter
@@ -130,9 +133,9 @@ HelpMessage: ''
 
 ### -Name
 
-Wildcard name patterns for project versions.
-A version matching any pattern is returned once.
-First and Skip apply after matching.
+One or more wildcard patterns to match against project version names.
+The default is `*`, which matches all names.
+Each version is included once even if several patterns match it.
 
 ```yaml
 Type: String[]
@@ -153,8 +156,7 @@ HelpMessage: ''
 
 ### -PageSize
 
-Number of records requested per page.
-Use First to limit output and Skip to skip records.
+A positive number of versions to request per page when listing project versions.
 
 ```yaml
 Type: Int32
@@ -175,7 +177,8 @@ HelpMessage: ''
 
 ### -Project
 
-Project keys, IDs or typed project objects whose versions to list.
+The key, numeric ID, or project object for the project whose versions to list.
+Accepts pipeline input and has the alias `Key`.
 
 ```yaml
 Type: AtlassianPS.JiraPS.Project[]
@@ -197,7 +200,7 @@ HelpMessage: ''
 
 ### -Skip
 
-Number of matching records to skip before returning output.
+The number of matching versions to skip across all input projects.
 
 ```yaml
 Type: UInt64
@@ -218,14 +221,9 @@ HelpMessage: ''
 
 ### -Sort
 
-Define the order in which the versions should be sorted before returning.
-
-Possible values are:
-
-* sequence
-* name
-* startDate
-* releaseDate.
+The order in which Jira lists each project's versions.
+Accepted values are `sequence`, `name`, `startDate`, and `releaseDate`.
+The default is `name`.
 
 ```yaml
 Type: String
@@ -250,7 +248,8 @@ HelpMessage: ''
 
 ### -Version
 
-Numeric version IDs or typed version objects for exact lookup.
+The numeric ID or `AtlassianPS.JiraPS.Version` object to look up.
+Accepts pipeline input and has the alias `Id`.
 
 ```yaml
 Type: AtlassianPS.JiraPS.Version[]

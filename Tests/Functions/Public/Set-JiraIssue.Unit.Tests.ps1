@@ -172,6 +172,56 @@ InModuleScope JiraPS {
                 }
             }
 
+            Context 'Fix versions' {
+                It 'rejects a version from another site before sending the change' {
+                    $foreign = [AtlassianPS.JiraPS.Version]@{
+                        Id      = '71'
+                        RestUrl = 'https://other.invalid/rest/api/2/version/71'
+                    }
+
+                    { Set-JiraIssue -Issue IT-3676 -FixVersion $foreign } |
+                        Should -Throw -ErrorId 'JiraObjectOrigin.OtherConnection*'
+                    Should -Invoke Invoke-JiraRequest -Exactly 0
+                }
+
+                It 'replaces versions by ID or name using the plural alias' {
+                    $named = [AtlassianPS.JiraPS.Version]@{ Name = '2040' }
+                    Set-JiraIssue -Issue IT-3676 -FixVersions 73, $named
+
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1 -ParameterFilter {
+                        $change = (ConvertFrom-Json $Body).update.fixVersions
+                        $change.Count -eq 1 -and $change[0].set.Count -eq 2 -and
+                        $change[0].set[0].id -eq '73' -and $change[0].set[1].name -eq '2040'
+                    }
+                }
+
+                It 'clears versions with an empty array' {
+                    Set-JiraIssue -Issue IT-3676 -FixVersion @()
+
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1 -ParameterFilter {
+                        $values = (ConvertFrom-Json $Body).update.fixVersions[0].set
+                        $values -is [array] -and $values.Count -eq 0
+                    }
+                }
+
+                It 'keeps one version in an array' {
+                    Set-JiraIssue -Issue IT-3676 -FixVersion 'Autumn'
+
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1 -ParameterFilter {
+                        $values = (ConvertFrom-Json $Body).update.fixVersions[0].set
+                        $values -is [array] -and $values.Count -eq 1 -and $values[0].name -eq 'Autumn'
+                    }
+                }
+
+                It 'leaves versions untouched when updating another field' {
+                    Set-JiraIssue -Issue IT-3676 -Summary 'Ready'
+
+                    Should -Invoke Invoke-JiraRequest -Exactly -Times 1 -ParameterFilter {
+                        (ConvertFrom-Json $Body).update.PSObject.Properties.Name -notcontains 'fixVersions'
+                    }
+                }
+            }
+
             Context "Assignee Modification" {
                 It "Sets the assignee to a specified user" {
                     { Set-JiraIssue -Issue "IT-3676" -Assignee "testUser" } | Should -Not -Throw

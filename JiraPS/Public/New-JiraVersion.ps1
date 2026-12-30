@@ -47,59 +47,45 @@
     begin {
         Write-AtlassianVerboseMessage "Function started"
 
-        $RequestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
-
-        $resourceURi = "/rest/api/2/version"
+        $requestContext = Resolve-JiraOperationContext -BoundParameters $PSBoundParameters
     }
 
     process {
-        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description)
+        Write-AtlassianDebugMessage -BoundParameters (Protect-JiraUserContent -BoundParameters $PSBoundParameters -Name Description, InputObject)
 
-        Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $(if ($InputObject) { $InputObject.Name } else { $Name }))]"
+        if ($PSCmdlet.ParameterSetName -eq 'byObject') {
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $InputObject)]"
+            Confirm-JiraObjectOrigin -InputObject $InputObject -RequestContext $requestContext
 
-        $requestBody = @{}
-        switch ($PSCmdlet.ParameterSetName) {
-            'byObject' {
-                Confirm-JiraObjectOrigin -InputObject $InputObject -RequestContext $RequestContext
-                $requestBody["name"] = $InputObject.Name
-                $requestBody["description"] = $InputObject.Description
-                $requestBody["archived"] = [bool]($InputObject.Archived)
-                $requestBody["released"] = [bool]($InputObject.Released)
-                if ($InputObject.ReleaseDate) { $requestBody["releaseDate"] = $InputObject.ReleaseDate.ToString('yyyy-MM-dd') }
-                if ($InputObject.StartDate) { $requestBody["startDate"] = $InputObject.StartDate.ToString('yyyy-MM-dd') }
-                if ($InputObject.Project) { $requestBody["projectId"] = $InputObject.Project }
+            $fields = @{
+                Name        = $InputObject.Name
+                Description = $InputObject.Description
+                Archived    = $InputObject.Archived
+                Released    = $InputObject.Released
             }
-            'byParameters' {
-                Confirm-JiraObjectOrigin -InputObject $Project -RequestContext $RequestContext
-                $requestBody["name"] = $Name
-                if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Description")) { $requestBody["description"] = $Description }
-                if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Archived")) { $requestBody["archived"] = $Archived }
-                if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Released")) { $requestBody["released"] = $Released }
-                if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("ReleaseDate")) {
-                    $requestBody["releaseDate"] = Get-Date $ReleaseDate -Format 'yyyy-MM-dd'
-                }
-                if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("StartDate")) {
-                    $requestBody["startDate"] = Get-Date $StartDate -Format 'yyyy-MM-dd'
-                }
+            if ($null -ne $InputObject.ReleaseDate) { $fields.ReleaseDate = $InputObject.ReleaseDate }
+            if ($null -ne $InputObject.StartDate) { $fields.StartDate = $InputObject.StartDate }
 
-                # Prefer the numeric ID when the typed parameter has it (real
-                # Project object or a numeric scalar coerced by the transformer);
-                # otherwise fall back to the project key, which the v2/v3 create
-                # endpoint accepts under the "project" field.
-                if ($Project.Id) { $requestBody["projectId"] = $Project.Id }
-                elseif ($Project.Key) { $requestBody["project"] = $Project.Key }
-            }
+            $requestBody = Get-JiraVersionRequestBody -Fields $fields
+            if ($null -ne $InputObject.Project) { $requestBody.projectId = $InputObject.Project }
+        }
+        else {
+            Write-AtlassianVerboseMessage "Processing [$(Get-JiraIdentifier $Name)]"
+            Confirm-JiraObjectOrigin -InputObject $Project -RequestContext $requestContext
+
+            $requestBody = Get-JiraVersionRequestBody -Fields $PSBoundParameters
+            if ($Project.Id) { $requestBody.projectId = $Project.Id }
+            elseif ($Project.Key) { $requestBody.project = $Project.Key }
         }
 
-        $parameter = @{
-            URI    = $resourceURi
-            Method = "POST"
-            Body   = ConvertTo-Json -InputObject $requestBody
-        }
-        if ($PSCmdlet.ShouldProcess("$($requestBody['name']) on connection '$($RequestContext.Name)'", "Creating new Version on JIRA")) {
-            $result = Invoke-JiraRequest -RequestContext $RequestContext @parameter
-
-            Write-Output (ConvertTo-JiraVersion -InputObject $result)
+        if ($PSCmdlet.ShouldProcess("$($requestBody.name) on connection '$($requestContext.Name)'", 'Create version')) {
+            $parameter = @{
+                Uri    = '/rest/api/2/version'
+                Method = 'POST'
+                Body   = ConvertTo-Json -InputObject $requestBody
+            }
+            $result = Invoke-JiraRequest -RequestContext $requestContext @parameter
+            ConvertTo-JiraVersion -InputObject $result
         }
     }
 
