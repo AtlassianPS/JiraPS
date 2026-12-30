@@ -6,51 +6,83 @@ BeforeDiscovery {
 }
 
 InModuleScope JiraPS {
-    Describe 'Get-JiraVersion selectors and output limits' -Tag Unit {
+    Describe 'Get-JiraVersion' -Tag 'Unit' {
         BeforeEach {
-            Mock Get-JiraProject { [AtlassianPS.JiraPS.Project]@{ Key = 'PROJ'; Id = 10 } }
-            Mock Invoke-JiraRequest {
-                if ($Uri.OriginalString -like '*/project/*') {
-                    foreach ($name in @('other', 'release-1', 'release-2', 'other-2')) {
-                        [AtlassianPS.JiraPS.Version]@{ Id = '123'; Name = $name }
-                    }
+            Mock Invoke-JiraRequest -ModuleName JiraPS { throw 'Unexpected Jira request' }
+        }
+
+        It 'fetches a numeric ID through the Id alias and a typed version through the pipeline' {
+            Mock Invoke-JiraRequest -ModuleName JiraPS -ParameterFilter {
+                $Method -eq 'GET' -and $Uri -in '/rest/api/2/version/641', '/rest/api/2/version/642'
+            } {
+                [PSCustomObject]@{
+                    id        = $Uri.OriginalString.Split('/')[-1]
+                    name      = 'Harbor release'
+                    self      = "https://jira.example.test$Uri"
+                    projectId = 381
                 }
-                else { [PSCustomObject]@{ id = '123'; name = 'release' } }
+            }
+
+            $byId = Get-JiraVersion -Id 641
+            $byPipeline = [AtlassianPS.JiraPS.Version]@{ Id = 642 } | Get-JiraVersion
+
+            $byId | Should -BeOfType ([AtlassianPS.JiraPS.Version])
+            $byId.Id | Should -Be 641
+            $byId.Project | Should -Be 381
+            $byPipeline | Should -BeOfType ([AtlassianPS.JiraPS.Version])
+            $byPipeline.Id | Should -Be 642
+        }
+
+        It 'rejects a name-only version with guidance before issuing a request' {
+            $version = [AtlassianPS.JiraPS.Version]@{ Name = 'Harbor release' }
+            { Get-JiraVersion -Version $version -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage '*Use -Project and -Name*'
+            Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 0
+        }
+
+        It 'pages the resolved project endpoint with the requested sort and page size' {
+            Mock Get-JiraProject -ModuleName JiraPS { [AtlassianPS.JiraPS.Project]@{ Key = 'HARBOR' } }
+            Mock Invoke-JiraRequest -ModuleName JiraPS -ParameterFilter {
+                $Method -eq 'GET' -and $Uri -eq '/rest/api/2/project/HARBOR/version'
+            } { [AtlassianPS.JiraPS.Version]@{ Id = 641; Name = 'Harbor release' } }
+
+            $result = Get-JiraVersion -Project 'HARBOR' -Sort 'name' -PageSize 7
+
+            $result | Should -BeOfType ([AtlassianPS.JiraPS.Version])
+            $result.Id | Should -Be 641
+            Should -Invoke Get-JiraProject -ModuleName JiraPS -Exactly 1
+            Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 1 -ParameterFilter {
+                $Method -eq 'GET' -and $Uri -eq '/rest/api/2/project/HARBOR/version' -and
+                $Paging -and $OutputType -eq 'JiraVersion' -and
+                $GetParameter.orderBy -eq 'name' -and $GetParameter.maxResults -eq 7
             }
         }
 
-        It 'accepts a numeric ID or typed version from the pipeline' -ForEach @(
-            @{ Value = '123' }
-            @{ Value = [AtlassianPS.JiraPS.Version]@{ Id = '123' } }
-        ) {
-            $result = $Value | Get-JiraVersion
-            $result.Id | Should -Be '123'
-            Should -Invoke Invoke-JiraRequest -Exactly 1 -ParameterFilter { $Uri -eq '/rest/api/2/version/123' }
-        }
+        It 'filters once per version and applies total, skip and first across piped projects' {
+            $projects = @(
+                [AtlassianPS.JiraPS.Project]@{ Id = 381; Key = 'HARBOR' }
+                [AtlassianPS.JiraPS.Project]@{ Id = 382; Key = 'PIER' }
+            )
+            Mock Get-JiraProject -ModuleName JiraPS { $Project }
+            Mock Invoke-JiraRequest -ModuleName JiraPS -ParameterFilter {
+                $Method -eq 'GET' -and $Uri -eq '/rest/api/2/project/HARBOR/version'
+            } {
+                [AtlassianPS.JiraPS.Version]@{ Id = 641; Name = 'Harbor beta' }
+                [AtlassianPS.JiraPS.Version]@{ Id = 642; Name = 'Harbor stable' }
+            }
+            Mock Invoke-JiraRequest -ModuleName JiraPS -ParameterFilter {
+                $Method -eq 'GET' -and $Uri -eq '/rest/api/2/project/PIER/version'
+            } {
+                [AtlassianPS.JiraPS.Version]@{ Id = 643; Name = 'Pier beta' }
+                [AtlassianPS.JiraPS.Version]@{ Id = 644; Name = 'Pier beta preview' }
+            }
 
-        It 'applies First and Skip after matching names' {
-            $result = @(Get-JiraVersion -Project PROJ -Name 'release-*' -Skip 1 -First 1)
-            $result | Should -HaveCount 1
-            $result[0].Name | Should -Be 'release-2'
-            Should -Invoke Invoke-JiraRequest -Exactly 1 -ParameterFilter { $First -ne 1 -and $Skip -ne 1 }
-        }
+            $result = @($projects | Get-JiraVersion -Name 'Harbor b*', '*beta*' -Skip 1 -First 1 -IncludeTotalCount)
 
-        It 'uses any-match semantics for multiple patterns without duplicates' {
-            $result = @(Get-JiraVersion -Project PROJ -Name 'release-*', '*-1')
-            $result.Name -join ',' | Should -Be 'release-1,release-2'
-        }
-
-        It 'uses project objects from the pipeline and reports matched totals' {
-            $project = [AtlassianPS.JiraPS.Project]@{ Key = 'PROJ' }
-            $result = @($project | Get-JiraVersion -Name 'release-*' -IncludeTotalCount -First 1)
             $result | Should -HaveCount 2
-            $result[0] | Should -Be 2
-            $result[1].Name | Should -Be 'release-1'
-        }
-
-        It 'rejects name-only versions with exact-lookup guidance' {
-            { Get-JiraVersion -Version 'name-only' } | Should -Throw '*Use -Project and -Name*'
-            Should -Invoke Invoke-JiraRequest -Exactly 0
+            $result[0] | Should -Be 3
+            $result[1].Id | Should -Be 643
+            Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 2
         }
     }
 }

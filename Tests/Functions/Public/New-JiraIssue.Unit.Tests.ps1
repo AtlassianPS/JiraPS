@@ -109,6 +109,29 @@ InModuleScope JiraPS {
 
         Describe "Behavior" {
             Context "Typed issue field references" {
+                It 'keeps fix versions local to each pipeline input' {
+                    $issues = @(
+                        [PSCustomObject]@{ Summary = 'First'; FixVersion = 31, 32 }
+                        [PSCustomObject]@{ Summary = 'Second'; FixVersion = 'Autumn' }
+                        [PSCustomObject]@{ Summary = 'Third' }
+                    )
+
+                    $issues | New-JiraIssue -Project TEST -IssueType 1
+
+                    Should -Invoke Invoke-JiraRequest -Exactly 1 -ParameterFilter {
+                        $fields = (ConvertFrom-Json $Body).fields
+                        $fields.summary -eq 'First' -and ($fields.fixVersions.id -join ',') -eq '31,32'
+                    }
+                    Should -Invoke Invoke-JiraRequest -Exactly 1 -ParameterFilter {
+                        $fields = (ConvertFrom-Json $Body).fields
+                        $fields.summary -eq 'Second' -and $fields.fixVersions.Count -eq 1 -and $fields.fixVersions[0].name -eq 'Autumn'
+                    }
+                    Should -Invoke Invoke-JiraRequest -Exactly 1 -ParameterFilter {
+                        $fields = (ConvertFrom-Json $Body).fields
+                        $fields.summary -eq 'Third' -and $fields.PSObject.Properties.Name -notcontains 'fixVersions'
+                    }
+                }
+
                 It "sends IDs and names in the <deployment> create payload" -TestCases @(
                     @{ deployment = 'Cloud'; isCloud = $true; apiVersion = '3' }
                     @{ deployment = 'Data Center'; isCloud = $false; apiVersion = '2' }
@@ -151,7 +174,7 @@ InModuleScope JiraPS {
                     Mock Test-JiraCloudServer -ModuleName JiraPS { $isCloud }
                     $version = [AtlassianPS.JiraPS.Version]@{ Name = '2026' }
 
-                    New-JiraIssue -Project TEST -IssueType 1 -Summary 'Numeric version name' -FixVersion $version
+                    New-JiraIssue -Project TEST -IssueType 1 -Summary 'Numeric version name' -FixVersions $version
 
                     Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly -Times 1 -ParameterFilter {
                         $payload = ConvertFrom-Json -InputObject $Body

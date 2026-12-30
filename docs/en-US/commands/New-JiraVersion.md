@@ -6,11 +6,12 @@ locale: en-US
 layout: documentation
 permalink: /docs/JiraPS/commands/New-JiraVersion/
 ---
+
 # New-JiraVersion
 
 ## SYNOPSIS
 
-Creates a new FixVersion in Jira.
+Creates a version in a Jira project.
 
 ## SYNTAX
 
@@ -30,55 +31,55 @@ New-JiraVersion [-Name] <string> [-Project] <AtlassianPS.JiraPS.Project> [-Descr
 
 ## DESCRIPTION
 
-This function creates a new FixVersion in Jira.
+Creates a version from a name and project, or from an `AtlassianPS.JiraPS.Version` object supplied through `-InputObject`.
+Returns the new version as an `AtlassianPS.JiraPS.Version` object.
+When creating a version from individual parameters, the request sends only the fields you supply, including explicit false values and empty strings.
+Dates are sent in `yyyy-MM-dd` format.
+When creating from an input object, the command copies its version data, including any optional dates, and Jira assigns a new ID.
 
 ## EXAMPLES
 
 ### Example 1
 
 ```powershell
-New-JiraVersion -Name '1.0.0.0' -Project 'RD'
+New-JiraVersion -Name 'Trail Survey' -Project 'MAPLE'
 ```
 
-This example creates a new Jira version named "1.0.0.0" in project "RD".
+Creates a version named Trail Survey in the MAPLE project.
 
 ### Example 2
 
 ```powershell
-$project = Get-JiraProject -Project 'RD'
-New-JiraVersion -Name '1.0.0.0' -Project $project -ReleaseDate '2000-12-31'
+New-JiraVersion -Name 'Summer Atlas' -Project 'MAPLE' -StartDate '2027-05-04' -ReleaseDate '2027-06-18' -Released:$false
 ```
 
-Create a new version in project "RD" with a set release date.
+Creates an unreleased version with a planned start date of May 4 and release date of June 18, 2027.
 
 ### Example 3
 
 ```powershell
-$version = Get-JiraVersion -Name '1.0.0.0' -Project 'RD'
-$copy = @{
-    Name        = $version.Name
-    Project     = 'TEST'
-    Description = $version.Description
-    Archived    = $version.Archived
-    Released    = $version.Released
-}
-if ($null -ne $version.StartDate) {
-    $copy.StartDate = $version.StartDate
-}
-if ($null -ne $version.ReleaseDate) {
-    $copy.ReleaseDate = $version.ReleaseDate
-}
-New-JiraVersion @copy
+$source = Get-JiraVersion -Version 10427
+[long]$destinationProjectId = 10612
+
+[AtlassianPS.JiraPS.Version]@{
+    Name        = $source.Name
+    Project     = $destinationProjectId
+    Description = $source.Description
+    Archived    = $source.Archived
+    Released    = $source.Released
+    StartDate   = $source.StartDate
+    ReleaseDate = $source.ReleaseDate
+} | New-JiraVersion
 ```
 
-Copies the name, description and flags of version 1.0.0.0 from project RD to project TEST.
-Start and release dates are copied when present.
+Copies the source version's details into a new version in project 10612 while leaving the source object untouched.
 
 ## PARAMETERS
 
 ### -Archived
 
-Create the version as archived.
+Whether to create the version as archived.
+Use `-Archived:$false` to explicitly set it to unarchived.
 
 ```yaml
 Type: Boolean
@@ -144,7 +145,8 @@ HelpMessage: ''
 
 ### -Description
 
-Description of the version.
+The description of the new version.
+An empty string is sent when supplied explicitly.
 
 ```yaml
 Type: String
@@ -165,7 +167,9 @@ HelpMessage: ''
 
 ### -InputObject
 
-Version object that should be created on the server.
+An `AtlassianPS.JiraPS.Version` object whose version data will be copied.
+Its `Project` property must contain the destination project's numeric ID as a `long`.
+Accepts pipeline input.
 
 ```yaml
 Type: AtlassianPS.JiraPS.Version
@@ -186,7 +190,7 @@ HelpMessage: ''
 
 ### -Name
 
-Name of the version to create.
+The name of the new version.
 
 ```yaml
 Type: String
@@ -207,7 +211,7 @@ HelpMessage: ''
 
 ### -Project
 
-The project ID.
+The project key, numeric ID, or project object for the project where the version will be created.
 
 ```yaml
 Type: AtlassianPS.JiraPS.Project
@@ -228,7 +232,8 @@ HelpMessage: ''
 
 ### -Released
 
-Create the version as released.
+Whether to create the version as released.
+Use `-Released:$false` to explicitly set it to unreleased.
 
 ```yaml
 Type: Boolean
@@ -249,7 +254,7 @@ HelpMessage: ''
 
 ### -ReleaseDate
 
-Date of the release.
+The planned release date, sent to Jira in `yyyy-MM-dd` format.
 
 ```yaml
 Type: DateTime
@@ -270,7 +275,7 @@ HelpMessage: ''
 
 ### -StartDate
 
-Date of the release.
+The planned start date, sent to Jira in `yyyy-MM-dd` format.
 
 ```yaml
 Type: DateTime

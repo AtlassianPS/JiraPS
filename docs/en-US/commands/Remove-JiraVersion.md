@@ -6,11 +6,12 @@ locale: en-US
 layout: documentation
 permalink: /docs/JiraPS/commands/Remove-JiraVersion/
 ---
+
 # Remove-JiraVersion
 
 ## SYNOPSIS
 
-This function removes an existing version.
+Deletes one or more Jira versions.
 
 ## SYNTAX
 
@@ -20,25 +21,28 @@ Remove-JiraVersion [-Version] <AtlassianPS.JiraPS.Version[]> [[-Connection] <Obj
 
 ## DESCRIPTION
 
-This function removes an existing version in Jira.
+Looks up each version by ID before deleting it.
+The command has a high confirmation impact and prompts by default.
+Use `-WhatIf` to preview deletions.
+The command produces no output objects.
 
 ## EXAMPLES
 
 ### Example 1
 
 ```powershell
-Get-JiraVersion -Name '1.0.0.0' -Project $Project | Remove-JiraVersion
+Remove-JiraVersion -Version 10427, 10429 -Confirm
 ```
 
-This example removes the version given.
+Prompts for confirmation before deleting the versions with IDs 10427 and 10429.
 
 ### Example 2
 
 ```powershell
-Remove-JiraVersion -Version '66596'
+Get-JiraVersion -Project 'CEDAR' -Name 'Draft-*' | Remove-JiraVersion -WhatIf
 ```
 
-This example removes the version given.
+Previews deleting versions in CEDAR whose names start with `Draft-`.
 
 ## PARAMETERS
 
@@ -89,7 +93,9 @@ HelpMessage: ''
 
 ### -Version
 
-Version object or ID to delete.
+One or more numeric version IDs or `AtlassianPS.JiraPS.Version` objects.
+Accepts pipeline input.
+An ID is required for every target, so a name alone is rejected.
 
 ```yaml
 Type: AtlassianPS.JiraPS.Version[]
@@ -156,7 +162,10 @@ For anonymous access, create the connection with `Connect-Jira -Anonymous`.
 
 [about_JiraPS_Authentication](../../about/authentication.html)
 
-- [New-JiraVersion]()
-- [Get-JiraVersion]()
-- [Set-JiraVersion]()
+[New-JiraVersion](../New-JiraVersion/)
+
+[Get-JiraVersion](../Get-JiraVersion/)
+
+[Set-JiraVersion](../Set-JiraVersion/)
+
 [Move-JiraVersion](../Move-JiraVersion/)

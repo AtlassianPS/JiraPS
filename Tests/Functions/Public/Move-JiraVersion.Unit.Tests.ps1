@@ -12,50 +12,16 @@ InModuleScope JiraPS {
             . "$PSScriptRoot/../../Helpers/TestTools.ps1"
             # $VerbosePreference = 'Continue'  # Uncomment for mock debugging
 
-            #region Definitions
-            $script:jiraServer = 'https://jira.example.com'
-            $script:versionID1 = 16840
-            $script:versionID2 = 16940
-            $script:projectKey = 'LDD'
-            $script:projectId = '12101'
-
-            $script:JiraProjectData = @"
-[
-    {
-        "Key" : "$projectKey",
-        "Id": "$projectId"
-    },
-    {
-        "Key" : "foo",
-        "Id": "99"
-    }
-]
-"@
-            #endregion
+            $script:versionID1 = 81
+            $script:versionID2 = 82
 
             #region Mocks
-            Mock Get-JiraProject -ModuleName JiraPS {
-                Write-MockDebugInfo 'Get-JiraProject' 'Project'
-                $Projects = ConvertFrom-Json $JiraProjectData
-                $Projects.PSObject.TypeNames.Insert(0, 'AtlassianPS.JiraPS.Project')
-                $Projects | Where-Object { $_.Key -in $Project }
-            }
-
             Mock Get-JiraVersion -ModuleName JiraPS {
-                $Id = $Version.Id
-                Write-MockDebugInfo 'Get-JiraVersion' 'Id'
-                foreach ($_id in $Id) {
-                    $Version = [PSCustomObject]@{
-                        Id          = $_Id
-                        Name        = "v1"
-                        Description = "My Desccription"
-                        Project     = (Get-JiraProject -Project $projectKey)
-                        ReleaseDate = (Get-Date "2017-12-01")
-                        StartDate   = (Get-Date "2017-01-01")
-                        RestUrl     = "$jiraServer/rest/api/2/version/$_Id"
+                foreach ($target in $Version) {
+                    [AtlassianPS.JiraPS.Version]@{
+                        Id      = $target.Id
+                        RestUrl = "https://jira.example.com/rest/api/2/version/$($target.Id)"
                     }
-                    $Version.PSObject.TypeNames.Insert(0, 'AtlassianPS.JiraPS.Version')
-                    $Version
                 }
             }
 

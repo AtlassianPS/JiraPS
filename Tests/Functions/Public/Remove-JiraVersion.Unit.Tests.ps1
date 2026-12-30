@@ -2,141 +2,70 @@
 
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
-
     $script:moduleToTest = Initialize-TestEnvironment
 }
 
 InModuleScope JiraPS {
-    Describe "Remove-JiraVersion" -Tag 'Unit' {
-
-        BeforeAll {
-            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
-            # $VerbosePreference = 'Continue'
-
-            #region Definitions
-            $script:jiraServer = 'https://jira.example.com'
-            $script:versionName = '$versionName'
-            $script:versionID1 = 16840
-            $script:versionID2 = 16940
-            $script:projectKey = 'LDD'
-            $script:projectId = '12101'
-
-            $script:JiraProjectData = @"
-[
-    {
-        "Key" : "$projectKey",
-        "Id": "$projectId"
-    },
-    {
-        "Key" : "foo",
-        "Id": "99"
-    }
-]
-"@
-            #endregion Definitions
-
-            #region Mocks
-            Mock Get-JiraProject -ModuleName JiraPS {
-                Write-MockDebugInfo 'Get-JiraProject' 'Project'
-                $Projects = ConvertFrom-Json $JiraProjectData
-                $Projects.PSObject.TypeNames.Insert(0, 'AtlassianPS.JiraPS.Project')
-                $Projects | Where-Object { $_.Key -in $Project }
-            }
-
+    Describe 'Remove-JiraVersion' -Tag 'Unit' {
+        BeforeEach {
             Mock Get-JiraVersion -ModuleName JiraPS {
-                $Id = $Version.Id
-                Write-MockDebugInfo 'Get-JiraVersion' 'Id'
-                foreach ($_id in $Id) {
-                    $Version = [PSCustomObject]@{
-                        Id          = $_Id
-                        Name        = "v1"
-                        Description = "My Desccription"
-                        Project     = (Get-JiraProject -Project $projectKey)
-                        ReleaseDate = (Get-Date "2017-12-01")
-                        StartDate   = (Get-Date "2017-01-01")
-                        RestUrl     = "$jiraServer/rest/api/2/version/$_Id"
-                    }
-                    $Version.PSObject.TypeNames.Insert(0, 'AtlassianPS.JiraPS.Version')
-                    $Version
+                [AtlassianPS.JiraPS.Version]@{
+                    Id      = $Version.Id
+                    Name    = 'Orchard release'
+                    RestUrl = "https://jira.example.test/jira/rest/api/2/version/$($Version.Id)"
                 }
             }
-
-            Mock ConvertTo-JiraVersion -ModuleName JiraPS {
-                Write-MockDebugInfo 'ConvertTo-JiraVersion' 'InputObject'
-                $result = New-Object -TypeName PSObject -Property @{
-                    Id      = $InputObject.Id
-                    Name    = $InputObject.name
-                    Project = $InputObject.projectId
-                    RestUrl = $InputObject.self
-                }
-                $result.PSObject.TypeNames.Insert(0, 'AtlassianPS.JiraPS.Version')
-                $result
-            }
-
-            Mock Invoke-JiraRequest -ModuleName JiraPS -ParameterFilter { $Method -eq 'Delete' -and $URI -like "$jiraServer/rest/api/*/version/$versionID1" } {
-                Write-MockDebugInfo 'Invoke-JiraRequest' 'Method', 'Uri'
-            }
-
-            Mock Invoke-JiraRequest -ModuleName JiraPS -ParameterFilter { $Method -eq 'Delete' -and $URI -like "$jiraServer/rest/api/*/version/$versionID2" } {
-                Write-MockDebugInfo 'Invoke-JiraRequest' 'Method', 'Uri'
-            }
-
-            # Generic catch-all. This will throw an exception if we forgot to mock something.
-            Mock Invoke-JiraRequest -ModuleName JiraPS {
-                Write-MockDebugInfo 'Invoke-JiraRequest' 'Method', 'Uri'
-                throw "Unidentified call to Invoke-JiraRequest"
-            }
-            #endregion Mocks
+            Mock Invoke-JiraRequest -ModuleName JiraPS { throw 'Unexpected Jira request' }
+            Mock Invoke-JiraRequest -ModuleName JiraPS -ParameterFilter {
+                $Method -eq 'DELETE' -and $Uri -like 'https://jira.example.test/jira/rest/api/2/version/*'
+            } { [PSCustomObject]@{ deleted = $true } }
         }
 
-        Describe "Behavior" {
-            Context "Version Deletion" {
-                It 'removes a Version using its ID' {
-                    { Remove-JiraVersion -Version $versionID1 -Confirm:$false -ErrorAction Stop } | Should -Not -Throw
-                    Should -Invoke 'Get-JiraVersion' -Times 1 -ModuleName JiraPS -Exactly
-                    Should -Invoke 'Get-JiraProject' -Times 1 -ModuleName JiraPS -Exactly
-                    Should -Invoke 'Invoke-JiraRequest' -Times 1 -ModuleName JiraPS -Exactly -ParameterFilter { $Method -eq 'Delete' -and $URI -like "$jiraServer/rest/api/2/version/$versionID1" }
-                }
+        It 'resolves an array of numeric and typed versions and deletes without output' {
+            $versions = @(941, [AtlassianPS.JiraPS.Version]@{ Id = 942 })
 
-                It 'removes a Version using the Version Object' {
-                    {
-                        $version = Get-JiraVersion -Id $versionID1
-                        Remove-JiraVersion $version -Confirm:$false -ErrorAction Stop
-                    } | Should -Not -Throw
-                    Should -Invoke 'Get-JiraVersion' -Times 2 -ModuleName JiraPS -Exactly
-                    Should -Invoke 'Get-JiraProject' -Times 2 -ModuleName JiraPS -Exactly
-                    Should -Invoke 'Invoke-JiraRequest' -Times 1 -ModuleName JiraPS -Exactly -ParameterFilter { $Method -eq 'Delete' -and $URI -like "$jiraServer/rest/api/2/version/$versionID1" }
-                }
+            $result = @(Remove-JiraVersion -Version $versions -Confirm:$false)
 
-                It 'removes a Version using several Version Objects' {
-                    {
-                        $version = Get-JiraVersion -Id $versionID1, $versionID2
-                        Remove-JiraVersion -Version $version -Confirm:$false -ErrorAction Stop
-                    } | Should -Not -Throw
-                    Should -Invoke 'Get-JiraVersion' -Times 3 -ModuleName JiraPS -Exactly
-                    Should -Invoke 'Get-JiraProject' -Times 4 -ModuleName JiraPS -Exactly
-                    Should -Invoke 'Invoke-JiraRequest' -Times 1 -ModuleName JiraPS -Exactly -ParameterFilter { $Method -eq 'Delete' -and $URI -like "$jiraServer/rest/api/2/version/$versionID1" }
-                    Should -Invoke 'Invoke-JiraRequest' -Times 1 -ModuleName JiraPS -Exactly -ParameterFilter { $Method -eq 'Delete' -and $URI -like "$jiraServer/rest/api/2/version/$versionID2" }
-                }
-
-                It 'removes a Version using Version as input over the pipeline' {
-                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
-                    $versions = Get-JiraVersion -Id $versionID1, $versionID2
-                    { $versions | Remove-JiraVersion -Confirm:$false -ErrorAction Stop } | Should -Not -Throw
-                    Should -Invoke 'Get-JiraVersion' -Times 3 -ModuleName JiraPS -Exactly
-                    Should -Invoke 'Get-JiraProject' -Times 4 -ModuleName JiraPS -Exactly
-                    Should -Invoke 'Invoke-JiraRequest' -Times 1 -ModuleName JiraPS -Exactly -ParameterFilter { $Method -eq 'Delete' -and $URI -like "$jiraServer/rest/api/2/version/$versionID1" }
-                    Should -Invoke 'Invoke-JiraRequest' -Times 1 -ModuleName JiraPS -Exactly -ParameterFilter { $Method -eq 'Delete' -and $URI -like "$jiraServer/rest/api/2/version/$versionID2" }
-                }
-
-                It 'rejects a name-only Version stub where an ID is required' {
-                    { Remove-JiraVersion -Version ([AtlassianPS.JiraPS.Version]::new('My Version')) -Confirm:$false -ErrorAction Stop } |
-                        Should -Throw '*version ID*'
-
-                    Should -Invoke 'Invoke-JiraRequest' -Times 0 -ModuleName JiraPS -ParameterFilter { $Method -eq 'Delete' }
+            $result | Should -HaveCount 0
+            Should -Invoke Get-JiraVersion -ModuleName JiraPS -Exactly 2
+            foreach ($targetId in 941, 942) {
+                Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 1 -ParameterFilter {
+                    $Method -eq 'DELETE' -and $Uri -eq "https://jira.example.test/jira/rest/api/2/version/$targetId"
                 }
             }
         }
 
+        It 'accepts a typed version from the pipeline' {
+            [AtlassianPS.JiraPS.Version]@{ Id = 941 } | Remove-JiraVersion -Confirm:$false
+
+            Should -Invoke Get-JiraVersion -ModuleName JiraPS -Exactly 1
+            Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 1 -ParameterFilter { $Method -eq 'DELETE' }
+        }
+
+        It 'declares high confirmation impact' {
+            $binding = (Get-Command Remove-JiraVersion).ScriptBlock.Attributes |
+                Where-Object { $_ -is [System.Management.Automation.CmdletBindingAttribute] }
+            $binding.ConfirmImpact | Should -Be 'High'
+        }
+
+        It 'rejects a name-only version before deleting' {
+            $version = [AtlassianPS.JiraPS.Version]@{ Name = 'Orchard release' }
+            { Remove-JiraVersion -Version $version -Confirm:$false -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage '*version ID*'
+            Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 0
+        }
+
+        It 'rejects the whole batch before deleting a valid first version' {
+            $ErrorActionPreference = 'Continue'
+            { Remove-JiraVersion -Version 941, 'No ID' -Confirm:$false } |
+                Should -Throw -ErrorId 'ParameterValue.VersionIdRequired*'
+            Should -Invoke Get-JiraVersion -Exactly 0
+            Should -Invoke Invoke-JiraRequest -Exactly 0
+        }
+
+        It 'does not delete with WhatIf' {
+            Remove-JiraVersion -Version 941 -WhatIf
+            Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly 0
+        }
     }
 }
