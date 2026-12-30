@@ -105,33 +105,36 @@
             Write-Error @errorMessage
         }
 
-        $requestBody = @{
-            "project"   = @{"id" = $ProjectObj.Id }
-            "issuetype" = @{"id" = [String] $IssueTypeObj.Id }
-            "summary"   = $Summary
-        }
+        $priorityObj = $Priority
+        if ($null -ne $priorityObj -and $null -eq $priorityObj.Id) {
+            $priorityName = $priorityObj.Name
+            $priorityMatches = @(
+                Get-JiraPriority -Connection $RequestContext -ErrorAction Stop |
+                    Where-Object -FilterScript { $_.Name -eq $priorityName }
+            )
 
-        if ($Priority) {
-            $priorityId = $Priority.Id
-            if ($null -eq $priorityId) {
-                $matchingPriorities = @(
-                    Get-JiraPriority -Connection $RequestContext -ErrorAction Stop |
-                        Where-Object -FilterScript { $_.Name -eq $Priority.Name }
-                )
-
-                if ($matchingPriorities.Count -ne 1) {
-                    ThrowError -ExceptionType 'System.ArgumentException' `
-                        -ErrorId 'ParameterValue.InvalidPriority' `
-                        -Category InvalidArgument `
-                        -TargetObject $Priority `
-                        -Message "Priority '$($Priority.Name)' must identify exactly one priority. Use Get-JiraPriority to find a valid priority ID."
-                }
-                $priorityId = $matchingPriorities[0].Id
+            if ($priorityMatches.Count -ne 1) {
+                ThrowError -ExceptionType 'System.ArgumentException' `
+                    -ErrorId 'ParameterValue.InvalidPriority' `
+                    -Category InvalidArgument `
+                    -TargetObject $Priority `
+                    -Message "Priority '$priorityName' must identify exactly one priority. Use Get-JiraPriority to find a valid priority ID."
             }
-            $requestBody["priority"] = @{"id" = [String] $priorityId }
+
+            $priorityObj = $priorityMatches[0]
         }
 
-        if ($Description) { $requestBody["description"] = Resolve-JiraTextFieldPayload -Text $Description -IsCloud $isCloud }
+        $requestBody = @{
+            summary   = $Summary
+            project   = @{ id = $ProjectObj.Id }
+            issuetype = @{ id = [string]$IssueTypeObj.Id }
+        }
+
+        if ($null -ne $priorityObj) { $requestBody["priority"] = @{ id = [string]$priorityObj.Id } }
+
+        if (-not [string]::IsNullOrEmpty($Description)) {
+            $requestBody["description"] = Resolve-JiraTextFieldPayload -Text $Description -IsCloud $isCloud
+        }
 
         if ($PSCmdlet.MyInvocation.BoundParameters.ContainsKey("Reporter")) {
             if ($reporterUser = Resolve-JiraUser -InputObject $Reporter -RequestContext $RequestContext) {

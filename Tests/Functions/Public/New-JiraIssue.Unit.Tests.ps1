@@ -212,6 +212,44 @@ InModuleScope JiraPS {
                 }
             }
 
+            It 'builds priority and description from each pipeline record on <deployment>' -TestCases @(
+                @{ deployment = 'Cloud'; isCloud = $true }
+                @{ deployment = 'Data Center'; isCloud = $false }
+            ) {
+                param($isCloud)
+                Mock Test-JiraCloudServer -ModuleName JiraPS { $isCloud }
+                Mock Get-JiraPriority -ModuleName JiraPS { [AtlassianPS.JiraPS.Priority]@{ Id = 4; Name = 'Low' } }
+                $issues = @(
+                    [PSCustomObject]@{ Summary = 'Named'; Priority = 'low'; Description = '' }
+                    [PSCustomObject]@{ Summary = 'Whitespace'; Description = ' ' }
+                    [PSCustomObject]@{ Summary = 'Defaults' }
+                )
+
+                $issues | New-JiraIssue -Project TEST -IssueType 1
+
+                Should -Invoke Get-JiraPriority -ModuleName JiraPS -Exactly -Times 1
+                Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly -Times 1 -ParameterFilter {
+                    $fields = (ConvertFrom-Json $Body).fields
+                    $fields.summary -eq 'Named' -and
+                    $fields.priority.id -is [string] -and
+                    $fields.priority.id -eq '4' -and
+                    $fields.PSObject.Properties.Name -notcontains 'description'
+                }
+                Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly -Times 1 -ParameterFilter {
+                    $fields = (ConvertFrom-Json $Body).fields
+                    if ($fields.summary -ne 'Whitespace') { return $false }
+                    $text = if ($isCloud) { $fields.description.content[0].content[0].text } else { $fields.description }
+                    $text -eq ' ' -and
+                    $fields.PSObject.Properties.Name -notcontains 'priority'
+                }
+                Should -Invoke Invoke-JiraRequest -ModuleName JiraPS -Exactly -Times 1 -ParameterFilter {
+                    $fields = (ConvertFrom-Json $Body).fields
+                    $fields.summary -eq 'Defaults' -and
+                    $fields.PSObject.Properties.Name -notcontains 'priority' -and
+                    $fields.PSObject.Properties.Name -notcontains 'description'
+                }
+            }
+
             It "Creates an issue in JIRA" {
                 { New-JiraIssue @newParams } | Should -Not -Throw
                 # The String in the ParameterFilter is made from the keywords

@@ -214,7 +214,9 @@ HelpMessage: ''
 
 ### -Description
 
-Long description of the issue.
+Text to include in the issue description.
+If you omit this parameter or pass an empty string, the command leaves the description out of the request unless you supply it through `-Fields`.
+Whitespace counts as text.
 
 ```yaml
 Type: String
@@ -358,8 +360,10 @@ HelpMessage: ''
 
 Priority object, ID or unambiguous priority name.
 An object with an ID sends that ID without an additional lookup.
-A name must match exactly one result from `Get-JiraPriority`; the cmdlet sends the matching ID.
+A name must match exactly one result from `Get-JiraPriority`.
+The command sends the matching ID.
 A missing or ambiguous name terminates the command before an issue is created.
+If you omit this parameter, the command leaves priority out of the request unless you supply it through `-Fields`.
 
 ```yaml
 Type: AtlassianPS.JiraPS.Priority
